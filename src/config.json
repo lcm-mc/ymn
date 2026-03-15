@@ -1,0 +1,33 @@
+{
+    "theme": "default",
+    "font_family": "Microsoft YaHei",
+    "font_size": 10,
+    "window_width": 1243,
+    "window_height": 772,
+    "recent_files": [
+        "D:/XM/PythonProject/思路.MD",
+        "D:/XM/PythonProject/requirements.txt",
+        "D:/XM/PythonProject/src/config.json"
+    ],
+    "syntax_highlighting_enabled": true,
+    "syntax_checking_enabled": true,
+    "auto_save_enabled": false,
+    "auto_save_interval": 300,
+    "backup_enabled": true,
+    "supported_formats": [
+        "json",
+        "yaml",
+        "yml",
+        "xml",
+        "html",
+        "css",
+        "qss",
+        "md",
+        "markdown",
+        "ini",
+        "log",
+        "dat",
+        "txt",
+        "py"
+    ]
+}

@@ -1,0 +1,17 @@
+pillow
+#GUI
+PyQt6>=6.4.0
+PyYAML>=6.0
+cssutils>=2.6.0
+psutil>=5.8.0
+PyQtWebEngine>=5.15.7
+#Other
+requests>=2.31.0
+lxml>=4.9.3
+Pygments>=2.16.1
+PyYAML>=6.0
+cssutils>=2.6.0
+psutil>=5.8.0
+numpy>=2.4.1
+pandas>=3.0.0
+opencv-python>=4.13.0.90

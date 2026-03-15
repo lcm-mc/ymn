@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "Plik (&F)",
+        "edit": "Edycja (&E)",
+        "find": "Znajdź (&F)",
+        "format": "Format (&M)",
+        "preview": "Podgląd (&V)",
+        "system": "System (&S)",
+        "theme": "Motyw (&T)",
+        "plugin": "Wtyczka (&P)"
+    },
+    "file_menu": {
+        "new": "Nowy (&N)",
+        "open": "Otwórz (&O)",
+        "save": "Zapisz (&S)",
+        "save_as": "Zapisz &jako...",
+        "recent_files": "Ostatnie pliki",
+        "exit": "Wyjdź (&X)"
+    },
+    "edit_menu": {
+        "undo": "Cofnij (&U)",
+        "redo": "Ponów (&R)",
+        "cut": "Wytnij (&T)",
+        "copy": "Kopiuj (&C)",
+        "paste": "Wklej (&P)",
+        "select_all": "Zaznacz wszystko (&A)"
+    },
+    "find_menu": {
+        "find": "Znajdź (&F)",
+        "replace": "Zamień (&R)"
+    },
+    "format_menu": {
+        "font": "Czcionka (&F)",
+        "syntax_check": "Sprawdzanie składni (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Podgląd Markdown (&M)",
+        "html_preview": "Podgląd HTML (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Zarejestruj skojarzenia plików (&R)",
+        "unregister_assoc": "Wyrejestruj skojarzenia plików (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Domyślny motyw",
+        "dark_theme": "Ciemny motyw"
+    },
+    "plugin_menu": {
+        "load_plugin": "Załaduj wtyczkę",
+        "exec_plugin": "Uruchom wtyczkę",
+        "manage_plugins": "Zarządzaj wtyczkami",
+        "plugin_help": "Pomoc wtyczek"
+    },
+    "toolbar": {
+        "new": "Nowy",
+        "open": "Otwórz",
+        "save": "Zapisz",
+        "undo": "Cofnij",
+        "redo": "Ponów",
+        "cut": "Wytnij",
+        "copy": "Kopiuj",
+        "paste": "Wklej",
+        "syntax_check": "Sprawdzanie składni",
+        "preview": "Podgląd"
+    },
+    "status_bar": {
+        "ready": "Gotowy",
+        "format": "Format",
+        "line_col": "Wiersz: {line}, Kolumna: {col}",
+        "opened": "Otwarto: {path}",
+        "saved": "Zapisano: {path}",
+        "syntax_check_pass": "Sprawdzanie składni: Pomyślne",
+        "syntax_check_warning": "Sprawdzanie składni: Ostrzeżenia",
+        "syntax_check_error": "Sprawdzanie składni: Błędy"
+    },
+    "dialogs": {
+        "open_file": "Otwórz plik",
+        "save_file": "Zapisz jako",
+        "choose_font": "Wybierz czcionkę",
+        "find_replace": "Znajdź i zamień",
+        "find": "Znajdź",
+        "replace_with": "Zamień na",
+        "case_sensitive": "Uwzględnij wielkość liter",
+        "find_next": "Znajdź następny",
+        "replace": "Zamień",
+        "replace_all": "Zamień wszystko",
+        "close": "Zamknij",
+        "plugin_management": "Zarządzanie wtyczkami",
+        "refresh": "Odśwież",
+        "delete": "Usuń",
+        "select_plugin": "Wybierz wtyczkę do uruchomienia"
+    },
+    "messages": {
+        "confirm_register_assoc": "Czy na pewno chcesz zarejestrować skojarzenia plików? Spowoduje to, że Cloud Ink Notes stanie się jedną z domyślnych aplikacji dla obsługiwanych typów plików.\n\nObsługiwane typy plików: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "Pomyślnie zarejestrowano skojarzenia plików!",
+        "register_assoc_failed": "Nie udało się zarejestrować skojarzeń plików. Sprawdź uprawnienia lub dzienniki błędów.",
+        "confirm_unregister_assoc": "Czy na pewno chcesz wyrejestrować skojarzenia plików? Spowoduje to usunięcie Cloud Ink Notes jako domyślnej aplikacji dla typów plików.",
+        "unregister_assoc_success": "Pomyślnie wyrejestrowano skojarzenia plików!",
+        "unregister_assoc_failed": "Nie udało się wyrejestrować skojarzeń plików. Sprawdź uprawnienia lub dzienniki błędów.",
+        "file_not_found": "Plik nie istnieje: {path}",
+        "no_plugins_available": "Nie znaleziono dostępnych wtyczek",
+        "plugin_loaded_success": "Wtyczka {filename} została załadowana do katalogu wtyczek",
+        "plugin_load_failed": "Nie udało się załadować wtyczki: {error}",
+        "plugin_exec_success": "Pomyślnie wykonano wtyczkę {name}:\n{output}",
+        "plugin_exec_failed": "Nie udało się wykonać wtyczki {name}:\n{output}",
+        "plugin_help": "System wtyczek Cloud Ink Notes:\n\nObsługiwane typy wtyczek:\n- JavaScript (.js) - Wymaga środowiska Node.js\n- Batch (.bat) - Skrypt wsadowy Windows\n- VBScript (.vbs) - Skrypt Windows VBScript\n\nKatalog wtyczek: folder plugins/ w bieżącym katalogu\n\nWskazówki dotyczące bezpieczeństwa:\n- Uruchamiaj tylko zaufane wtyczki\n- Wtyczki mogą uzyskiwać dostęp do systemu plików i sieci\n- Zaleca się sprawdzenie kodu źródłowego wtyczki przed uruchomieniem\n\nWskazówki dotyczące programowania:\n- Użytkownicy mogą pisać wtyczki w JavaScript\n- Domyślne wsparcie dla bibliotek OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Inne biblioteki wymagają napisania przez użytkownika skryptów adaptacyjnych\n- Zaleca się pisanie skryptów poleceń EXE/BAT/VBS i wywoływanie ich za pomocą biblioteki OS",
+        "confirm_save_modified": "Dokument został zmodyfikowany. Czy chcesz go zapisać?",
+        "search_not_found": "Nie można znaleźć określonego tekstu",
+        "replace_completed": "Zamieniono {count} wystąpień",
+        "confirm_delete_plugin": "Czy na pewno chcesz usunąć wtyczkę {name}?",
+        "plugin_deleted": "Usunięto wtyczkę {name}",
+        "delete_plugin_failed": "Nie udało się usunąć wtyczki: {error}",
+        "syntax_check_pass": "Sprawdzanie składni {format} zakończone pomyślnie!",
+        "syntax_check_warnings": "Sprawdzanie składni {format} zakończone z ostrzeżeniami:",
+        "syntax_check_errors": "Sprawdzanie składni {format} znalazło błędy:"
+    },
+    "file_filters": {
+        "all_supported": "Wszystkie obsługiwane formaty (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "Pliki JSON (*.json)",
+        "yaml": "Pliki YAML (*.yaml *.yml)",
+        "xml": "Pliki XML (*.xml)",
+        "html": "Pliki HTML (*.html)",
+        "css": "Pliki CSS (*.css)",
+        "qss": "Pliki QSS (*.qss)",
+        "markdown": "Pliki Markdown (*.md *.markdown)",
+        "ini": "Pliki INI (*.ini)",
+        "log": "Pliki dziennika (*.log)",
+        "dat": "Pliki DAT (*.dat)",
+        "text": "Pliki tekstowe (*.txt)",
+        "python": "Pliki Python (*.py)",
+        "all_files": "Wszystkie pliki (*)",
+        "plugin_files": "Pliki wtyczek (*.js *.bat *.vbs)",
+        "javascript": "Pliki JavaScript (*.js)",
+        "batch": "Pliki wsadowe (*.bat)",
+        "vbscript": "Pliki VBScript (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "Nowy plik",
+        "untitled": "Bez tytułu"
+    },
+    "language_menu": {
+        "language": "Język (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Zmiana języka",
+        "language_changed_message": "Język został zmieniony. Musisz ponownie uruchomić aplikację, aby zmiany zostały w pełni zastosowane."
+    }
+}

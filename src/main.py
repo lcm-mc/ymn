@@ -109,57 +109,57 @@ class MainWindow(QMainWindow):
         menubar = self.menuBar()
 
         # 文件菜单
-        file_menu = menubar.addMenu('文件(&F)')
+        file_menu = menubar.addMenu(self.lang_mgr.t('menus', 'file'))
 
         # 新建文件
-        new_action = QAction('新建(&N)', self)
+        new_action = QAction(self.lang_mgr.t('file_menu', 'new'), self)
         new_action.setShortcut('Ctrl+N')
         new_action.triggered.connect(self.newFile)
         file_menu.addAction(new_action)
 
         # 打开文件
-        open_action = QAction('打开(&O)', self)
+        open_action = QAction(self.lang_mgr.t('file_menu', 'open'), self)
         open_action.setShortcut('Ctrl+O')
         open_action.triggered.connect(self.openFile)
         file_menu.addAction(open_action)
 
         # 保存文件
-        save_action = QAction('保存(&S)', self)
+        save_action = QAction(self.lang_mgr.t('file_menu', 'save'), self)
         save_action.setShortcut('Ctrl+S')
         save_action.triggered.connect(self.saveFile)
         file_menu.addAction(save_action)
 
         # 另存为
-        save_as_action = QAction('另存为(&A)...', self)
+        save_as_action = QAction(self.lang_mgr.t('file_menu', 'save_as'), self)
         save_as_action.setShortcut('Ctrl+Shift+S')
         save_as_action.triggered.connect(self.saveAsFile)
         file_menu.addAction(save_as_action)
 
         # 最近打开的文件
         file_menu.addSeparator()
-        recent_menu = file_menu.addMenu('最近打开的文件')
+        recent_menu = file_menu.addMenu(self.lang_mgr.t('file_menu', 'recent_files'))
         self.updateRecentFilesMenu(recent_menu)
 
         # 分割线
         file_menu.addSeparator()
 
         # 退出
-        exit_action = QAction('退出(&X)', self)
+        exit_action = QAction(self.lang_mgr.t('file_menu', 'exit'), self)
         exit_action.setShortcut('Ctrl+Q')
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
         # 编辑菜单
-        edit_menu = menubar.addMenu('编辑(&E)')
+        edit_menu = menubar.addMenu(self.lang_mgr.t('menus', 'edit'))
 
         # 撤销
-        undo_action = QAction('撤销(&U)', self)
+        undo_action = QAction(self.lang_mgr.t('edit_menu', 'undo'), self)
         undo_action.setShortcut('Ctrl+Z')
         undo_action.triggered.connect(self.text_edit.undo)
         edit_menu.addAction(undo_action)
 
         # 重做
-        redo_action = QAction('重做(&R)', self)
+        redo_action = QAction(self.lang_mgr.t('edit_menu', 'redo'), self)
         redo_action.setShortcut('Ctrl+Y')
         redo_action.triggered.connect(self.text_edit.redo)
         edit_menu.addAction(redo_action)
@@ -168,116 +168,129 @@ class MainWindow(QMainWindow):
         edit_menu.addSeparator()
 
         # 剪切
-        cut_action = QAction('剪切(&T)', self)
+        cut_action = QAction(self.lang_mgr.t('edit_menu', 'cut'), self)
         cut_action.setShortcut('Ctrl+X')
         cut_action.triggered.connect(self.text_edit.cut)
         edit_menu.addAction(cut_action)
 
         # 复制
-        copy_action = QAction('复制(&C)', self)
+        copy_action = QAction(self.lang_mgr.t('edit_menu', 'copy'), self)
         copy_action.setShortcut('Ctrl+C')
         copy_action.triggered.connect(self.text_edit.copy)
         edit_menu.addAction(copy_action)
 
         # 粘贴
-        paste_action = QAction('粘贴(&P)', self)
+        paste_action = QAction(self.lang_mgr.t('edit_menu', 'paste'), self)
         paste_action.setShortcut('Ctrl+V')
         paste_action.triggered.connect(self.text_edit.paste)
         edit_menu.addAction(paste_action)
 
         # 全选
-        select_all_action = QAction('全选(&A)', self)
+        select_all_action = QAction(self.lang_mgr.t('edit_menu', 'select_all'), self)
         select_all_action.setShortcut('Ctrl+A')
         select_all_action.triggered.connect(self.text_edit.selectAll)
         edit_menu.addAction(select_all_action)
 
         # 查找替换菜单
-        find_menu = menubar.addMenu('查找(&F)')
+        find_menu = menubar.addMenu(self.lang_mgr.t('menus', 'find'))
 
         # 查找
-        find_action = QAction('查找(&F)', self)
+        find_action = QAction(self.lang_mgr.t('find_menu', 'find'), self)
         find_action.setShortcut('Ctrl+F')
         find_action.triggered.connect(self.findText)
         find_menu.addAction(find_action)
 
         # 替换
-        replace_action = QAction('替换(&R)', self)
+        replace_action = QAction(self.lang_mgr.t('find_menu', 'replace'), self)
         replace_action.setShortcut('Ctrl+H')
         replace_action.triggered.connect(self.replaceText)
         find_menu.addAction(replace_action)
 
         # 格式菜单
-        format_menu = menubar.addMenu('格式(&M)')
+        format_menu = menubar.addMenu(self.lang_mgr.t('menus', 'format'))
 
         # 字体设置
-        font_action = QAction('字体(&F)', self)
+        font_action = QAction(self.lang_mgr.t('format_menu', 'font'), self)
         font_action.triggered.connect(self.setFont)
         format_menu.addAction(font_action)
 
         # 语法检查
-        syntax_check_action = QAction('语法检查(&C)', self)
+        syntax_check_action = QAction(self.lang_mgr.t('format_menu', 'syntax_check'), self)
         syntax_check_action.setShortcut('F5')
         syntax_check_action.triggered.connect(self.performSyntaxCheck)
         format_menu.addAction(syntax_check_action)
 
         # 预览菜单
-        preview_menu = menubar.addMenu('预览(&V)')
+        preview_menu = menubar.addMenu(self.lang_mgr.t('menus', 'preview'))
 
-        # Markdown预览
-        markdown_preview_action = QAction('Markdown预览(&M)', self)
-        markdown_preview_action.setShortcut('Ctrl+M')
-        markdown_preview_action.triggered.connect(lambda: self.previewContent('markdown'))
+        # Markdown 分屏预览（实时）
+        markdown_split_action = QAction('Markdown 分屏实时预览 (&M)', self)
+        markdown_split_action.setShortcut('Ctrl+M')
+        markdown_split_action.triggered.connect(lambda: self.previewContent('markdown', split_screen=True))
+        preview_menu.addAction(markdown_split_action)
+        
+        # HTML 分屏预览（实时）
+        html_split_action = QAction('HTML 分屏实时预览 (&H)', self)
+        html_split_action.setShortcut('Ctrl+J')
+        html_split_action.triggered.connect(lambda: self.previewContent('html', split_screen=True))
+        preview_menu.addAction(html_split_action)
+        
+        # 分割线
+        preview_menu.addSeparator()
+        
+        # Markdown 传统预览（手动更新）
+        markdown_preview_action = QAction(self.lang_mgr.t('preview_menu', 'markdown_preview'), self)
+        markdown_preview_action.triggered.connect(lambda: self.previewContent('markdown', split_screen=False))
         preview_menu.addAction(markdown_preview_action)
 
-        # HTML预览
-        html_preview_action = QAction('HTML预览(&H)', self)
-        html_preview_action.setShortcut('Ctrl+J')  # 使用Ctrl+J避免与Ctrl+H(替换)冲突
-        html_preview_action.triggered.connect(lambda: self.previewContent('html'))
+        # HTML 传统预览（手动更新）
+        html_preview_action = QAction(self.lang_mgr.t('preview_menu', 'html_preview'), self)
+        html_preview_action.triggered.connect(lambda: self.previewContent('html', split_screen=False))
         preview_menu.addAction(html_preview_action)
 
         # 系统集成菜单
-        system_integration_menu = menubar.addMenu('系统(&S)')
+        system_integration_menu = menubar.addMenu(self.lang_mgr.t('menus', 'system'))
 
         # 注册文件关联
-        register_assoc_action = QAction('注册文件关联(&R)', self)
+        register_assoc_action = QAction(self.lang_mgr.t('system_menu', 'register_assoc'), self)
         register_assoc_action.triggered.connect(self.registerFileAssociations)
         system_integration_menu.addAction(register_assoc_action)
 
         # 注销文件关联
-        unregister_assoc_action = QAction('注销文件关联(&U)', self)
+        unregister_assoc_action = QAction(self.lang_mgr.t('system_menu', 'unregister_assoc'), self)
         unregister_assoc_action.triggered.connect(self.unregisterFileAssociations)
         system_integration_menu.addAction(unregister_assoc_action)
 
         # 主题菜单
-        theme_menu = menubar.addMenu('主题(&T)')
+        theme_menu = menubar.addMenu(self.lang_mgr.t('menus', 'theme'))
 
         # 默认主题
-        default_theme = QAction('默认主题', self, checkable=True)
+        default_theme = QAction(self.lang_mgr.t('theme_menu', 'default_theme'), self, checkable=True)
         default_theme.setChecked(config_manager.get("theme", "default") == "default")
         default_theme.triggered.connect(lambda: self.changeTheme('default'))
         theme_menu.addAction(default_theme)
 
         # 深色主题
-        dark_theme = QAction('深色主题', self, checkable=True)
+        dark_theme = QAction(self.lang_mgr.t('theme_menu', 'dark_theme'), self, checkable=True)
         dark_theme.setChecked(config_manager.get("theme", "default") == "dark")
         dark_theme.triggered.connect(lambda: self.changeTheme('dark'))
         theme_menu.addAction(dark_theme)
 
         # 插件菜单
-        plugin_menu = menubar.addMenu('插件(&P)')
+        plugin_menu = menubar.addMenu(self.lang_mgr.t('menus', 'plugin'))
 
         # 加载插件
-        load_plugin_action = QAction('加载插件', self)
+        load_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'load_plugin'), self)
         load_plugin_action.triggered.connect(self.loadPlugin)
         plugin_menu.addAction(load_plugin_action)
 
         # 执行插件
-        exec_plugin_action = QAction('执行插件', self)
+        exec_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'exec_plugin'), self)
         exec_plugin_action.triggered.connect(self.executePlugin)
         plugin_menu.addAction(exec_plugin_action)
 
         # 插件管理
-        manage_plugin_action = QAction('插件管理', self)
+        manage_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'manage_plugins'), self)
         manage_plugin_action.triggered.connect(self.managePlugins)
         plugin_menu.addAction(manage_plugin_action)
 
@@ -285,12 +298,12 @@ class MainWindow(QMainWindow):
         plugin_menu.addSeparator()
 
         # 查看支持的插件类型
-        plugin_help_action = QAction('插件帮助', self)
+        plugin_help_action = QAction(self.lang_mgr.t('plugin_menu', 'plugin_help'), self)
         plugin_help_action.triggered.connect(self.showPluginHelp)
         plugin_menu.addAction(plugin_help_action)
 
         # 语言菜单
-        language_menu = menubar.addMenu(self.lang_mgr.t('language_menu', 'language', default='语言 (&L)'))
+        language_menu = menubar.addMenu(self.lang_mgr.t('language_menu', 'language'))
         self._createLanguageMenu(language_menu)
 
     def _createLanguageMenu(self, menu):
@@ -305,6 +318,35 @@ class MainWindow(QMainWindow):
             action.setChecked(lang_code == current_lang)
             action.triggered.connect(lambda checked, code=lang_code: self.changeLanguage(code))
             menu.addAction(action)
+    
+    def _getFileFilters(self):
+        """获取文件过滤器字符串"""
+        return (
+            self.lang_mgr.t('file_filters', 'all_supported') + ';;' +
+            self.lang_mgr.t('file_filters', 'json') + ';;' +
+            self.lang_mgr.t('file_filters', 'yaml') + ';;' +
+            self.lang_mgr.t('file_filters', 'xml') + ';;' +
+            self.lang_mgr.t('file_filters', 'html') + ';;' +
+            self.lang_mgr.t('file_filters', 'css') + ';;' +
+            self.lang_mgr.t('file_filters', 'qss') + ';;' +
+            self.lang_mgr.t('file_filters', 'markdown') + ';;' +
+            self.lang_mgr.t('file_filters', 'ini') + ';;' +
+            self.lang_mgr.t('file_filters', 'log') + ';;' +
+            self.lang_mgr.t('file_filters', 'dat') + ';;' +
+            self.lang_mgr.t('file_filters', 'text') + ';;' +
+            self.lang_mgr.t('file_filters', 'python') + ';;' +
+            self.lang_mgr.t('file_filters', 'all_files')
+        )
+    
+    def _getPluginFilters(self):
+        """获取插件文件过滤器字符串"""
+        return (
+            self.lang_mgr.t('file_filters', 'plugin_files') + ';;' +
+            self.lang_mgr.t('file_filters', 'javascript') + ';;' +
+            self.lang_mgr.t('file_filters', 'batch') + ';;' +
+            self.lang_mgr.t('file_filters', 'vbscript') + ';;' +
+            self.lang_mgr.t('file_filters', 'all_files')
+        )
     
     def changeLanguage(self, language_code):
         """切换语言"""
@@ -327,17 +369,17 @@ class MainWindow(QMainWindow):
         toolbar = self.addToolBar('Main')
 
         # 新建
-        new_btn = QAction('新建', self)
+        new_btn = QAction(self.lang_mgr.t('toolbar', 'new'), self)
         new_btn.triggered.connect(self.newFile)
         toolbar.addAction(new_btn)
 
         # 打开
-        open_btn = QAction('打开', self)
+        open_btn = QAction(self.lang_mgr.t('toolbar', 'open'), self)
         open_btn.triggered.connect(self.openFile)
         toolbar.addAction(open_btn)
 
         # 保存
-        save_btn = QAction('保存', self)
+        save_btn = QAction(self.lang_mgr.t('toolbar', 'save'), self)
         save_btn.triggered.connect(self.saveFile)
         toolbar.addAction(save_btn)
 
@@ -345,12 +387,12 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
 
         # 撤销
-        undo_btn = QAction('撤销', self)
+        undo_btn = QAction(self.lang_mgr.t('toolbar', 'undo'), self)
         undo_btn.triggered.connect(self.text_edit.undo)
         toolbar.addAction(undo_btn)
 
         # 重做
-        redo_btn = QAction('重做', self)
+        redo_btn = QAction(self.lang_mgr.t('toolbar', 'redo'), self)
         redo_btn.triggered.connect(self.text_edit.redo)
         toolbar.addAction(redo_btn)
 
@@ -358,44 +400,56 @@ class MainWindow(QMainWindow):
         toolbar.addSeparator()
 
         # 剪切
-        cut_btn = QAction('剪切', self)
+        cut_btn = QAction(self.lang_mgr.t('toolbar', 'cut'), self)
         cut_btn.triggered.connect(self.text_edit.cut)
         toolbar.addAction(cut_btn)
 
         # 复制
-        copy_btn = QAction('复制', self)
+        copy_btn = QAction(self.lang_mgr.t('toolbar', 'copy'), self)
         copy_btn.triggered.connect(self.text_edit.copy)
         toolbar.addAction(copy_btn)
 
         # 粘贴
-        paste_btn = QAction('粘贴', self)
+        paste_btn = QAction(self.lang_mgr.t('toolbar', 'paste'), self)
         paste_btn.triggered.connect(self.text_edit.paste)
         toolbar.addAction(paste_btn)
 
         # 语法检查按钮
-        syntax_check_btn = QAction('语法检查', self)
+        syntax_check_btn = QAction(self.lang_mgr.t('toolbar', 'syntax_check'), self)
         syntax_check_btn.triggered.connect(self.performSyntaxCheck)
         toolbar.addAction(syntax_check_btn)
 
-        # 预览按钮
-        preview_btn = QAction('预览', self)
-        preview_btn.triggered.connect(lambda: self.previewContent(self.text_edit.get_current_file_format()))
+        # 预览按钮（根据当前文件格式自动选择）
+        preview_btn = QAction(self.lang_mgr.t('toolbar', 'preview'), self)
+        preview_btn.triggered.connect(lambda: self.previewContent(None, split_screen=True))
         toolbar.addAction(preview_btn)
+        
+        # Markdown 分屏预览按钮
+        markdown_preview_btn = QAction('📝 MD 预览', self)
+        markdown_preview_btn.setToolTip('Markdown 分屏实时预览')
+        markdown_preview_btn.triggered.connect(lambda: self.previewContent('markdown', split_screen=True))
+        toolbar.addAction(markdown_preview_btn)
+        
+        # HTML 分屏预览按钮
+        html_preview_btn = QAction('🌐 HTML 预览', self)
+        html_preview_btn.setToolTip('HTML 分屏实时预览')
+        html_preview_btn.triggered.connect(lambda: self.previewContent('html', split_screen=True))
+        toolbar.addAction(html_preview_btn)
 
     def createStatusBar(self):
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
 
         # 添加状态标签
-        self.status_label = QLabel('就绪')
+        self.status_label = QLabel(self.lang_mgr.t('status_bar', 'ready'))
         self.status_bar.addWidget(self.status_label)
 
         # 添加文件格式信息
-        self.format_label = QLabel('格式: 文本')
+        self.format_label = QLabel(f"{self.lang_mgr.t('status_bar', 'format')}: 文本")
         self.status_bar.addWidget(self.format_label)
 
         # 添加光标位置信息
-        self.cursor_pos_label = QLabel('行: 1, 列: 1')
+        self.cursor_pos_label = QLabel(self.lang_mgr.t('status_bar', 'line_col', line=1, col=1))
         self.status_bar.addPermanentWidget(self.cursor_pos_label)
 
         # 添加版本信息标签
@@ -403,7 +457,7 @@ class MainWindow(QMainWindow):
         self.update_version_info()
         self.status_bar.addPermanentWidget(self.version_label)
 
-        # 添加RAM和CPU使用率标签
+        # 添加 RAM 和 CPU 使用率标签
         self.ram_cpu_label = QLabel()
         self.status_bar.addPermanentWidget(self.ram_cpu_label)
 
@@ -460,39 +514,55 @@ class MainWindow(QMainWindow):
     def registerFileAssociations(self):
         """注册文件关联"""
         reply = QMessageBox.question(
-            self, '确认注册',
-            '确定要注册文件关联吗？这将使云墨笔记成为支持文件类型的默认打开方式之一。\n\n' +
-            '支持的文件类型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs',
+            self, self.lang_mgr.t('messages', 'confirm_register_assoc_title', default='确认注册'),
+            self.lang_mgr.t('messages', 'confirm_register_assoc'),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
 
         if reply == QMessageBox.StandardButton.Yes:
             success = system_integration.register_file_associations()
             if success:
-                QMessageBox.information(self, '成功', '文件关联注册成功！')
+                QMessageBox.information(self, self.lang_mgr.t('messages', 'success', default='成功'), self.lang_mgr.t('messages', 'register_assoc_success'))
             else:
-                QMessageBox.critical(self, '失败', '文件关联注册失败，请检查权限或查看错误日志。')
+                QMessageBox.critical(self, self.lang_mgr.t('messages', 'failed', default='失败'), self.lang_mgr.t('messages', 'register_assoc_failed'))
 
     def unregisterFileAssociations(self):
         """注销文件关联"""
         reply = QMessageBox.question(
-            self, '确认注销',
-            '确定要注销文件关联吗？这将移除云墨笔记作为文件类型的默认打开方式。',
+            self, self.lang_mgr.t('messages', 'confirm_unregister_assoc_title', default='确认注销'),
+            self.lang_mgr.t('messages', 'confirm_unregister_assoc'),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
 
         if reply == QMessageBox.StandardButton.Yes:
             success = system_integration.unregister_file_associations()
             if success:
-                QMessageBox.information(self, '成功', '文件关联注销成功！')
+                QMessageBox.information(self, self.lang_mgr.t('messages', 'success', default='成功'), self.lang_mgr.t('messages', 'unregister_assoc_success'))
             else:
-                QMessageBox.critical(self, '失败', '文件关联注销失败，请检查权限或查看错误日志。')
+                QMessageBox.critical(self, self.lang_mgr.t('messages', 'failed', default='失败'), self.lang_mgr.t('messages', 'unregister_assoc_failed'))
 
-    def previewContent(self, file_type):
-        """预览内容"""
+    def previewContent(self, file_type, split_screen=True):
+        """预览内容
+        
+        Args:
+            file_type: 文件类型 ('markdown', 'html' 等)
+            split_screen: 是否使用分屏模式（默认 True）
+        """
         content = self.text_edit.toPlainText()
-        preview_window = PreviewWindow(self, content, file_type)
-        preview_window.exec()
+        current_format = self.text_edit.get_current_file_format()
+        
+        # 如果没有指定文件类型，使用当前文件格式
+        if not file_type:
+            file_type = current_format
+        
+        if split_screen:
+            # 创建分屏实时预览窗口
+            preview_window = PreviewWindow(self, content, file_type, auto_update=True)
+            preview_window.show()  # 使用 show 而不是 exec，使其成为独立窗口
+        else:
+            # 传统模式，弹出对话框
+            preview_window = PreviewWindow(self, content, file_type, auto_update=False)
+            preview_window.exec()
 
     def openSpecificFile(self, file_path):
         """打开指定的文件"""
@@ -517,18 +587,18 @@ class MainWindow(QMainWindow):
     def openFile(self):
         """打开文件"""
         file_path, _ = QFileDialog.getOpenFileName(
-            self, '打开文件', '',
-            '所有支持的格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py);;JSON文件 (*.json);;YAML文件 (*.yaml *.yml);;XML文件 (*.xml);;HTML文件 (*.html);;CSS文件 (*.css);;QSS文件 (*.qss);;Markdown文件 (*.md *.markdown);;INI文件 (*.ini);;日志文件 (*.log);;DAT文件 (*.dat);;文本文件 (*.txt);;Python文件 (*.py);;所有文件 (*)'
+            self, self.lang_mgr.t('dialogs', 'open_file'), '',
+            self._getFileFilters()
         )
-
+        
         if file_path:
             # 使用高级文本编辑器加载文件
             if self.text_edit.load_file_with_highlighting(file_path):
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f'云墨笔记 - {file_path}')
-                self.status_label.setText(f'已打开: {file_path}')
-                self.format_label.setText(f'格式: {file_ext}')
+                self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path))
+                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
 
                 # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
@@ -537,24 +607,24 @@ class MainWindow(QMainWindow):
         """保存文件"""
         if self.current_file_path:
             if self.text_edit.save_file():
-                self.status_label.setText(f'已保存: {self.current_file_path}')
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=self.current_file_path))
         else:
             self.saveAsFile()
 
     def saveAsFile(self):
         """另存为文件"""
         file_path, _ = QFileDialog.getSaveFileName(
-            self, '另存为', '',
-            '所有支持的格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py);;JSON文件 (*.json);;YAML文件 (*.yaml *.yml);;XML文件 (*.xml);;HTML文件 (*.html);;CSS文件 (*.css);;QSS文件 (*.qss);;Markdown文件 (*.md *.markdown);;INI文件 (*.ini);;日志文件 (*.log);;DAT文件 (*.dat);;文本文件 (*.txt);;Python文件 (*.py);;所有文件 (*)'
+            self, self.lang_mgr.t('dialogs', 'save_file'), '',
+            self._getFileFilters()
         )
 
         if file_path:
             if self.text_edit.save_file(file_path):
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f'云墨笔记 - {file_path}')
-                self.status_label.setText(f'已保存: {file_path}')
-                self.format_label.setText(f'格式: {file_ext}')
+                self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
+                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
 
                 # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
@@ -704,8 +774,8 @@ class MainWindow(QMainWindow):
     def loadPlugin(self):
         """加载插件"""
         plugin_path, _ = QFileDialog.getOpenFileName(
-            self, '选择插件', 'plugins/',
-            '插件文件 (*.js *.bat *.vbs);;JavaScript文件 (*.js);;批处理文件 (*.bat);;VBScript文件 (*.vbs);;所有文件 (*)'
+            self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
+            self._getPluginFilters()
         )
 
         if plugin_path:

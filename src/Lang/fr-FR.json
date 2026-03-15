@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "Fichier (&F)",
+        "edit": "Édition (&E)",
+        "find": "Recherche (&F)",
+        "format": "Format (&M)",
+        "preview": "Aperçu (&V)",
+        "system": "Système (&S)",
+        "theme": "Thème (&T)",
+        "plugin": "Plugin (&P)"
+    },
+    "file_menu": {
+        "new": "Nouveau (&N)",
+        "open": "Ouvrir (&O)",
+        "save": "Enregistrer (&S)",
+        "save_as": "Enregistrer &sous...",
+        "recent_files": "Fichiers récents",
+        "exit": "Quitter (&X)"
+    },
+    "edit_menu": {
+        "undo": "Annuler (&U)",
+        "redo": "Rétablir (&R)",
+        "cut": "Couper (&T)",
+        "copy": "Copier (&C)",
+        "paste": "Coller (&P)",
+        "select_all": "Tout sélectionner (&A)"
+    },
+    "find_menu": {
+        "find": "Rechercher (&F)",
+        "replace": "Remplacer (&R)"
+    },
+    "format_menu": {
+        "font": "Police (&F)",
+        "syntax_check": "Vérification syntaxe (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Aperçu Markdown (&M)",
+        "html_preview": "Aperçu HTML (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Enregistrer associations fichiers (&R)",
+        "unregister_assoc": "Supprimer associations fichiers (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Thème par défaut",
+        "dark_theme": "Thème sombre"
+    },
+    "plugin_menu": {
+        "load_plugin": "Charger plugin",
+        "exec_plugin": "Exécuter plugin",
+        "manage_plugins": "Gérer plugins",
+        "plugin_help": "Aide plugin"
+    },
+    "toolbar": {
+        "new": "Nouveau",
+        "open": "Ouvrir",
+        "save": "Enregistrer",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "cut": "Couper",
+        "copy": "Copier",
+        "paste": "Coller",
+        "syntax_check": "Vérification syntaxe",
+        "preview": "Aperçu"
+    },
+    "status_bar": {
+        "ready": "Prêt",
+        "format": "Format",
+        "line_col": "Ligne: {line}, Colonne: {col}",
+        "opened": "Ouvert: {path}",
+        "saved": "Enregistré: {path}",
+        "syntax_check_pass": "Vérification syntaxe: Réussi",
+        "syntax_check_warning": "Vérification syntaxe: Avertissements",
+        "syntax_check_error": "Vérification syntaxe: Erreurs"
+    },
+    "dialogs": {
+        "open_file": "Ouvrir fichier",
+        "save_file": "Enregistrer sous",
+        "choose_font": "Choisir police",
+        "find_replace": "Rechercher et remplacer",
+        "find": "Rechercher",
+        "replace_with": "Remplacer par",
+        "case_sensitive": "Respecter casse",
+        "find_next": "Suivant",
+        "replace": "Remplacer",
+        "replace_all": "Tout remplacer",
+        "close": "Fermer",
+        "plugin_management": "Gestion plugins",
+        "refresh": "Actualiser",
+        "delete": "Supprimer",
+        "select_plugin": "Sélectionner plugin à exécuter"
+    },
+    "messages": {
+        "confirm_register_assoc": "Voulez-vous vraiment enregistrer les associations de fichiers ? Cela fera de Cloud Ink Notes l'une des applications par défaut pour les types de fichiers pris en charge.\n\nTypes de fichiers pris en charge : .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "Associations de fichiers enregistrées avec succès !",
+        "register_assoc_failed": "Échec de l'enregistrement des associations de fichiers. Veuillez vérifier les permissions ou les journaux d'erreurs.",
+        "confirm_unregister_assoc": "Voulez-vous vraiment supprimer les associations de fichiers ? Cela supprimera Cloud Ink Notes comme application par défaut pour les types de fichiers.",
+        "unregister_assoc_success": "Associations de fichiers supprimées avec succès !",
+        "unregister_assoc_failed": "Échec de la suppression des associations de fichiers. Veuillez vérifier les permissions ou les journaux d'erreurs.",
+        "file_not_found": "Le fichier n'existe pas : {path}",
+        "no_plugins_available": "Aucun plugin disponible trouvé",
+        "plugin_loaded_success": "Le plugin {filename} a été chargé dans le répertoire plugins",
+        "plugin_load_failed": "Échec du chargement du plugin : {error}",
+        "plugin_exec_success": "Plugin {name} exécuté avec succès :\n{output}",
+        "plugin_exec_failed": "Échec de l'exécution du plugin {name} :\n{output}",
+        "plugin_help": "Système de plugins Cloud Ink Notes :\n\nTypes de plugins pris en charge :\n- JavaScript (.js) - Nécessite un environnement Node.js\n- Batch (.bat) - Script batch Windows\n- VBScript (.vbs) - Script Windows VBScript\n\nRépertoire des plugins : dossier plugins/ dans le répertoire actuel\n\nNotes de sécurité :\n- N'exécutez que des plugins de confiance\n- Les plugins peuvent accéder à votre système de fichiers et réseau\n- Il est recommandé d'inspecter le code source du plugin avant exécution\n\nNotes de développement :\n- Les utilisateurs peuvent écrire des plugins en JavaScript\n- Support par défaut pour OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Autres bibliothèques nécessitent des scripts d'adaptation\n- Il est recommandé d'écrire des scripts EXE/BAT/VBS et de les appeler via la bibliothèque OS",
+        "confirm_save_modified": "Le document a été modifié. Voulez-vous l'enregistrer ?",
+        "search_not_found": "Impossible de trouver le texte spécifié",
+        "replace_completed": "{count} occurrence(s) remplacée(s)",
+        "confirm_delete_plugin": "Voulez-vous vraiment supprimer le plugin {name} ?",
+        "plugin_deleted": "Plugin {name} supprimé",
+        "delete_plugin_failed": "Échec de la suppression du plugin : {error}",
+        "syntax_check_pass": "Vérification syntaxe {format} réussie !",
+        "syntax_check_warnings": "Vérification syntaxe {format} terminée avec avertissements :",
+        "syntax_check_errors": "La vérification syntaxe {format} a trouvé des erreurs :"
+    },
+    "file_filters": {
+        "all_supported": "Tous formats pris en charge (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "Fichiers JSON (*.json)",
+        "yaml": "Fichiers YAML (*.yaml *.yml)",
+        "xml": "Fichiers XML (*.xml)",
+        "html": "Fichiers HTML (*.html)",
+        "css": "Fichiers CSS (*.css)",
+        "qss": "Fichiers QSS (*.qss)",
+        "markdown": "Fichiers Markdown (*.md *.markdown)",
+        "ini": "Fichiers INI (*.ini)",
+        "log": "Fichiers log (*.log)",
+        "dat": "Fichiers DAT (*.dat)",
+        "text": "Fichiers texte (*.txt)",
+        "python": "Fichiers Python (*.py)",
+        "all_files": "Tous les fichiers (*)",
+        "plugin_files": "Fichiers plugin (*.js *.bat *.vbs)",
+        "javascript": "Fichiers JavaScript (*.js)",
+        "batch": "Fichiers batch (*.bat)",
+        "vbscript": "Fichiers VBScript (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "Nouveau fichier",
+        "untitled": "Sans titre"
+    },
+    "language_menu": {
+        "language": "Langue (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Changement de langue",
+        "language_changed_message": "La langue a été changée. Vous devez redémarrer l'application pour que le changement prenne effet complètement."
+    }
+}

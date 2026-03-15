@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "Datei (&F)",
+        "edit": "Bearbeiten (&E)",
+        "find": "Suchen (&F)",
+        "format": "Format (&M)",
+        "preview": "Vorschau (&V)",
+        "system": "System (&S)",
+        "theme": "Design (&T)",
+        "plugin": "Plugin (&P)"
+    },
+    "file_menu": {
+        "new": "Neu (&N)",
+        "open": "Öffnen (&O)",
+        "save": "Speichern (&S)",
+        "save_as": "Speichern unter... (&A)",
+        "recent_files": "Zuletzt geöffnete Dateien",
+        "exit": "Beenden (&X)"
+    },
+    "edit_menu": {
+        "undo": "Rückgängig (&U)",
+        "redo": "Wiederholen (&R)",
+        "cut": "Ausschneiden (&T)",
+        "copy": "Kopieren (&C)",
+        "paste": "Einfügen (&P)",
+        "select_all": "Alles auswählen (&A)"
+    },
+    "find_menu": {
+        "find": "Suchen (&F)",
+        "replace": "Ersetzen (&R)"
+    },
+    "format_menu": {
+        "font": "Schriftart (&F)",
+        "syntax_check": "Syntaxprüfung (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown-Vorschau (&M)",
+        "html_preview": "HTML-Vorschau (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Dateiverknüpfungen registrieren (&R)",
+        "unregister_assoc": "Dateiverknüpfungen aufheben (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Standarddesign",
+        "dark_theme": "Dunkles Design"
+    },
+    "plugin_menu": {
+        "load_plugin": "Plugin laden",
+        "exec_plugin": "Plugin ausführen",
+        "manage_plugins": "Plugins verwalten",
+        "plugin_help": "Plugin-Hilfe"
+    },
+    "toolbar": {
+        "new": "Neu",
+        "open": "Öffnen",
+        "save": "Speichern",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
+        "cut": "Ausschneiden",
+        "copy": "Kopieren",
+        "paste": "Einfügen",
+        "syntax_check": "Syntaxprüfung",
+        "preview": "Vorschau"
+    },
+    "status_bar": {
+        "ready": "Bereit",
+        "format": "Format",
+        "line_col": "Zeile: {line}, Spalte: {col}",
+        "opened": "Geöffnet: {path}",
+        "saved": "Gespeichert: {path}",
+        "syntax_check_pass": "Syntaxprüfung: Erfolgreich",
+        "syntax_check_warning": "Syntaxprüfung: Warnungen",
+        "syntax_check_error": "Syntaxprüfung: Fehler"
+    },
+    "dialogs": {
+        "open_file": "Datei öffnen",
+        "save_file": "Speichern unter",
+        "choose_font": "Schriftart wählen",
+        "find_replace": "Suchen und Ersetzen",
+        "find": "Suchen",
+        "replace_with": "Ersetzen durch",
+        "case_sensitive": "Groß-/Kleinschreibung beachten",
+        "find_next": "Weitersuchen",
+        "replace": "Ersetzen",
+        "replace_all": "Alle ersetzen",
+        "close": "Schließen",
+        "plugin_management": "Plugin-Verwaltung",
+        "refresh": "Aktualisieren",
+        "delete": "Löschen",
+        "select_plugin": "Plugin zur Ausführung auswählen"
+    },
+    "messages": {
+        "confirm_register_assoc": "Möchten Sie wirklich Dateiverknüpfungen registrieren? Dadurch wird Cloud Ink Notes zu einer der Standardanwendungen für unterstützte Dateitypen.\n\nUnterstützte Dateitypen: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "Dateiverknüpfungen erfolgreich registriert!",
+        "register_assoc_failed": "Registrierung der Dateiverknüpfungen fehlgeschlagen. Bitte überprüfen Sie die Berechtigungen oder Fehlerprotokolle.",
+        "confirm_unregister_assoc": "Möchten Sie wirklich die Dateiverknüpfungen aufheben? Dadurch wird Cloud Ink Notes als Standardanwendung für Dateitypen entfernt.",
+        "unregister_assoc_success": "Dateiverknüpfungen erfolgreich aufgehoben!",
+        "unregister_assoc_failed": "Aufheben der Dateiverknüpfungen fehlgeschlagen. Bitte überprüfen Sie die Berechtigungen oder Fehlerprotokolle.",
+        "file_not_found": "Datei existiert nicht: {path}",
+        "no_plugins_available": "Keine verfügbaren Plugins gefunden",
+        "plugin_loaded_success": "Plugin {filename} wurde in das Plugin-Verzeichnis geladen",
+        "plugin_load_failed": "Plugin konnte nicht geladen werden: {error}",
+        "plugin_exec_success": "Plugin {name} erfolgreich ausgeführt:\n{output}",
+        "plugin_exec_failed": "Ausführung von Plugin {name} fehlgeschlagen:\n{output}",
+        "plugin_help": "Cloud Ink Notes Plugin-System:\n\nUnterstützte Plugin-Typen:\n- JavaScript (.js) - Erfordert Node.js-Umgebung\n- Batch (.bat) - Windows-Batch-Skript\n- VBScript (.vbs) - Windows-VBScript\n\nPlugin-Verzeichnis: plugins/ Ordner im aktuellen Verzeichnis\n\nSicherheitshinweise:\n- Führen Sie nur Plugins aus, denen Sie vertrauen\n- Plugins können auf Ihr Dateisystem und Netzwerk zugreifen\n- Es wird empfohlen, den Plugin-Quellcode vor der Ausführung zu überprüfen\n\nEntwicklungshinweise:\n- Benutzer können Plugins mit JavaScript schreiben\n- Standardmäßige Unterstützung für OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math Bibliotheken\n- Andere Bibliotheken erfordern das Schreiben von Anpassungsskripten durch den Benutzer\n- Es wird empfohlen, EXE/BAT/VBS-Befehlsskripte zu schreiben und diese über die OS-Bibliothek aufzurufen",
+        "confirm_save_modified": "Das Dokument wurde geändert. Möchten Sie es speichern?",
+        "search_not_found": "Der angegebene Text kann nicht gefunden werden",
+        "replace_completed": "{count} Vorkommen ersetzt",
+        "confirm_delete_plugin": "Möchten Sie das Plugin {name} wirklich löschen?",
+        "plugin_deleted": "Plugin {name} wurde gelöscht",
+        "delete_plugin_failed": "Löschen des Plugins fehlgeschlagen: {error}",
+        "syntax_check_pass": "{format} Syntaxprüfung erfolgreich!",
+        "syntax_check_warnings": "{format} Syntaxprüfung mit Warnungen abgeschlossen:",
+        "syntax_check_errors": "{format} Syntaxprüfung hat Fehler gefunden:"
+    },
+    "file_filters": {
+        "all_supported": "Alle unterstützten Formate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON-Dateien (*.json)",
+        "yaml": "YAML-Dateien (*.yaml *.yml)",
+        "xml": "XML-Dateien (*.xml)",
+        "html": "HTML-Dateien (*.html)",
+        "css": "CSS-Dateien (*.css)",
+        "qss": "QSS-Dateien (*.qss)",
+        "markdown": "Markdown-Dateien (*.md *.markdown)",
+        "ini": "INI-Dateien (*.ini)",
+        "log": "Logdateien (*.log)",
+        "dat": "DAT-Dateien (*.dat)",
+        "text": "Textdateien (*.txt)",
+        "python": "Python-Dateien (*.py)",
+        "all_files": "Alle Dateien (*)",
+        "plugin_files": "Plugin-Dateien (*.js *.bat *.vbs)",
+        "javascript": "JavaScript-Dateien (*.js)",
+        "batch": "Batch-Dateien (*.bat)",
+        "vbscript": "VBScript-Dateien (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "Neue Datei",
+        "untitled": "Unbenannt"
+    },
+    "language_menu": {
+        "language": "Sprache (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Sprachwechsel",
+        "language_changed_message": "Die Sprache wurde geändert. Sie müssen die Anwendung neu starten, damit die Änderung vollständig wirksam wird."
+    }
+}

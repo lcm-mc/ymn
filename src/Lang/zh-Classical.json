@@ -1,0 +1,150 @@
+{
+    "app_name": "雲墨劄記",
+    "window_title": "雲墨劄記 - Yunmo Note",
+    "menus": {
+        "file": "卷帙 (&F)",
+        "edit": "修纂 (&E)",
+        "find": "尋覓 (&F)",
+        "format": "格式 (&M)",
+        "preview": "預覽 (&V)",
+        "system": "系統 (&S)",
+        "theme": "主題 (&T)",
+        "plugin": "插件 (&P)"
+    },
+    "file_menu": {
+        "new": "新建 (&N)",
+        "open": "開啟 (&O)",
+        "save": "儲存 (&S)",
+        "save_as": "另存 (&A)...",
+        "recent_files": "近開卷帙",
+        "exit": "離去 (&X)"
+    },
+    "edit_menu": {
+        "undo": "撤銷 (&U)",
+        "redo": "重做 (&R)",
+        "cut": "剪下 (&T)",
+        "copy": "複製 (&C)",
+        "paste": "貼上 (&P)",
+        "select_all": "全選 (&A)"
+    },
+    "find_menu": {
+        "find": "尋覓 (&F)",
+        "replace": "取代 (&R)"
+    },
+    "format_menu": {
+        "font": "字體 (&F)",
+        "syntax_check": "文法檢查 (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown 預覽 (&M)",
+        "html_preview": "HTML 預覽 (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "註冊卷帙關聯 (&R)",
+        "unregister_assoc": "註銷卷帙關聯 (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "默認主題",
+        "dark_theme": "深色主題"
+    },
+    "plugin_menu": {
+        "load_plugin": "載入插件",
+        "exec_plugin": "執行插件",
+        "manage_plugins": "插件管理",
+        "plugin_help": "插件說明"
+    },
+    "toolbar": {
+        "new": "新建",
+        "open": "開啟",
+        "save": "儲存",
+        "undo": "撤銷",
+        "redo": "重做",
+        "cut": "剪下",
+        "copy": "複製",
+        "paste": "貼上",
+        "syntax_check": "文法檢查",
+        "preview": "預覽"
+    },
+    "status_bar": {
+        "ready": "就緒",
+        "format": "格式",
+        "line_col": "行：{line}, 列：{col}",
+        "opened": "已啟：{path}",
+        "saved": "已儲：{path}",
+        "syntax_check_pass": "文法檢查：通過",
+        "syntax_check_warning": "文法檢查：有警",
+        "syntax_check_error": "文法檢查：有誤"
+    },
+    "dialogs": {
+        "open_file": "開啟卷帙",
+        "save_file": "另存新檔",
+        "choose_font": "選擇字體",
+        "find_replace": "尋覓同取代",
+        "find": "尋覓",
+        "replace_with": "取代為",
+        "case_sensitive": "區分大小寫",
+        "find_next": "尋覓下個",
+        "replace": "取代",
+        "replace_all": "全部取代",
+        "close": "關閉",
+        "plugin_management": "插件管理",
+        "refresh": "重新整理",
+        "delete": "刪除",
+        "select_plugin": "選擇欲執行之插件"
+    },
+    "messages": {
+        "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "卷帙關聯註冊成功！",
+        "register_assoc_failed": "卷帙關聯註冊失敗，請檢查權限或檢視錯誤日誌。",
+        "confirm_unregister_assoc": "汝確定欲註銷卷帙關聯乎？此將移除雲墨劄記作為卷帙類型之默認開啟方式。",
+        "unregister_assoc_success": "卷帙關聯註銷成功！",
+        "unregister_assoc_failed": "卷帙關聯註銷失敗，請檢查權限或檢視錯誤日誌。",
+        "file_not_found": "卷帙不存在：{path}",
+        "no_plugins_available": "未覓得可用之插件",
+        "plugin_loaded_success": "插件 {filename} 已載入至插件目錄",
+        "plugin_load_failed": "載入插件失敗：{error}",
+        "plugin_exec_success": "插件 {name} 執行成功:\n{output}",
+        "plugin_exec_failed": "插件 {name} 執行失敗:\n{output}",
+        "plugin_help": "雲墨劄記插件系統說明：\n\n支援之插件類型：\n- JavaScript (.js) - 需 Node.js 環境\n- 批次處理 (.bat) - Windows 批次腳本\n- VBScript (.vbs) - Windows VBScript 腳本\n\n插件目錄：當前目錄下之 plugins/ 資料夾\n\n安全說明：\n- 僅執行汝信任之插件\n- 插件可能存取汝之卷帙系統同網路\n- 建議於執行前檢查插件原始碼\n\n開發說明：\n- 使用者可使用 JavaScript 編寫插件\n- 默認提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等庫支援\n- 其他庫需使用者自行編寫配適腳本\n- 建議使用者編寫 EXE/BAT/VBS 命令腳本，然後利用 OS 庫調用",
+        "confirm_save_modified": "文檔已被修改，是否儲存？",
+        "search_not_found": "尋無指定之文字",
+        "replace_completed": "共取代 {count} 處匹配項",
+        "confirm_delete_plugin": "汝確定欲刪除插件 {name} 乎？",
+        "plugin_deleted": "插件 {name} 已刪除",
+        "delete_plugin_failed": "刪除插件失敗：{error}",
+        "syntax_check_pass": "{format} 文法檢查通過！",
+        "syntax_check_warnings": "{format} 文法檢查完成，發現一些警告：",
+        "syntax_check_errors": "{format} 文法檢查發現問題："
+    },
+    "file_filters": {
+        "all_supported": "所有支援之格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON 卷帙 (*.json)",
+        "yaml": "YAML 卷帙 (*.yaml *.yml)",
+        "xml": "XML 卷帙 (*.xml)",
+        "html": "HTML 卷帙 (*.html)",
+        "css": "CSS 卷帙 (*.css)",
+        "qss": "QSS 卷帙 (*.qss)",
+        "markdown": "Markdown 卷帙 (*.md *.markdown)",
+        "ini": "INI 卷帙 (*.ini)",
+        "log": "日誌卷帙 (*.log)",
+        "dat": "DAT 卷帙 (*.dat)",
+        "text": "文字卷帙 (*.txt)",
+        "python": "Python 卷帙 (*.py)",
+        "all_files": "所有卷帙 (*)",
+        "plugin_files": "插件卷帙 (*.js *.bat *.vbs)",
+        "javascript": "JavaScript 卷帙 (*.js)",
+        "batch": "批次卷帙 (*.bat)",
+        "vbscript": "VBScript 卷帙 (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "新建卷帙",
+        "untitled": "未命名"
+    },
+    "language_menu": {
+        "language": "語言 (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "語言切換",
+        "language_changed_message": "語言已切換，需重啟應用程式方能完全生效。"
+    }
+}

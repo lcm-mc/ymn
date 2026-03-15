@@ -3,26 +3,35 @@
 用于预览Markdown和HTML内容
 """
 
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QTextEdit
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QTextEdit, QPushButton
 try:
-    # 尝试导入PyQt6的WebEngine组件
+    # 尝试导入 PyQt6 的 WebEngine 组件
     from PyQt6.QtWebEngineWidgets import QWebEngineView
 except ImportError:
-    # 如果无法导入WebEngine，则使用普通的QTextBrowser作为备选
+    # 如果无法导入 WebEngine，则使用普通的 QTextBrowser 作为备选
     from PyQt6.QtWidgets import QTextBrowser as QWebEngineView
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 import markdown
 import html
 
 
 class PreviewWindow(QDialog):
-    """预览窗口类，支持Markdown和HTML预览"""
+    """预览窗口类，支持 Markdown 和 HTML 预览"""
     
-    def __init__(self, parent=None, content="", file_type="markdown"):
+    def __init__(self, parent=None, content="", file_type="markdown", auto_update=True):
         super().__init__(parent)
         self.content = content
         self.file_type = file_type.lower()
+        self.auto_update = auto_update
+        self.update_timer = None
+        
+        if auto_update:
+            # 设置自动更新定时器
+            self.update_timer = QTimer(self)
+            self.update_timer.setSingleShot(True)
+            self.update_timer.timeout.connect(self.update_preview)
+        
         self.initUI()
         
     def initUI(self):
@@ -35,7 +44,11 @@ class PreviewWindow(QDialog):
         # 左侧显示原始内容
         self.original_view = QTextEdit()
         self.original_view.setPlainText(self.content)
-        self.original_view.setReadOnly(True)
+        self.original_view.setReadOnly(False)  # 允许编辑
+        
+        # 如果启用自动更新，监听文本变化
+        if self.auto_update:
+            self.original_view.textChanged.connect(self._schedule_preview_update)
         
         # 右侧显示渲染后的内容
         self.preview_view = QWebEngineView()
@@ -45,6 +58,9 @@ class PreviewWindow(QDialog):
         splitter.addWidget(self.preview_view)
         splitter.setSizes([500, 500])  # 平均分配空间
         
+        # 添加标题
+        self.setWindowTitle(f'{self.file_type.capitalize()} 预览 - 左右分屏（自动更新）')
+        
         # 创建布局
         layout = QVBoxLayout()
         layout.addWidget(splitter)
@@ -52,10 +68,16 @@ class PreviewWindow(QDialog):
         # 添加更新按钮
         button_layout = QHBoxLayout()
         
-        from PyQt6.QtWidgets import QPushButton
-        update_btn = QPushButton('更新预览')
-        update_btn.clicked.connect(self.update_preview)
-        button_layout.addWidget(update_btn)
+        if not self.auto_update:
+            update_btn = QPushButton('更新预览')
+            update_btn.clicked.connect(self.update_preview)
+            button_layout.addWidget(update_btn)
+        else:
+            # 显示自动更新状态
+            from PyQt6.QtWidgets import QLabel
+            status_label = QLabel('🔄 自动更新已启用 (300ms 延迟)')
+            status_label.setStyleSheet('color: #27ae60; font-weight: bold;')
+            button_layout.addWidget(status_label)
         
         close_btn = QPushButton('关闭')
         close_btn.clicked.connect(self.close)
@@ -65,10 +87,23 @@ class PreviewWindow(QDialog):
         
         self.setLayout(layout)
     
+    def _schedule_preview_update(self):
+        """延迟更新预览"""
+        if self.update_timer:
+            if self.update_timer.isActive():
+                self.update_timer.stop()
+            self.update_timer.start(300)  # 300ms 延迟
+    
     def update_preview(self):
         """更新预览内容"""
+        # 获取最新的原始内容
+        self.content = self.original_view.toPlainText()
         html_content = self.generate_html()
         self.preview_view.setHtml(html_content)
+    
+    def get_content(self):
+        """获取当前编辑的内容"""
+        return self.original_view.toPlainText()
     
     def generate_html(self):
         """根据文件类型生成HTML内容"""

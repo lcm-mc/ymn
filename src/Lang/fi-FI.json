@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "Tiedosto (&F)",
+        "edit": "Muokkaa (&E)",
+        "find": "Etsi (&F)",
+        "format": "Muotoile (&M)",
+        "preview": "Esikatsele (&V)",
+        "system": "Järjestelmä (&S)",
+        "theme": "Teema (&T)",
+        "plugin": "Liitännäinen (&P)"
+    },
+    "file_menu": {
+        "new": "Uusi (&N)",
+        "open": "Avaa (&O)",
+        "save": "Tallenna (&S)",
+        "save_as": "Tallenna &nimellä...",
+        "recent_files": "Viimeisimmät tiedostot",
+        "exit": "Poistu (&X)"
+    },
+    "edit_menu": {
+        "undo": "Kumoa (&U)",
+        "redo": "Tee uudelleen (&R)",
+        "cut": "Leikkaa (&T)",
+        "copy": "Kopioi (&C)",
+        "paste": "Liitä (&P)",
+        "select_all": "Valitse kaikki (&A)"
+    },
+    "find_menu": {
+        "find": "Etsi (&F)",
+        "replace": "Korvaa (&R)"
+    },
+    "format_menu": {
+        "font": "Fontti (&F)",
+        "syntax_check": "Syntaksintarkistus (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown-esikatselu (&M)",
+        "html_preview": "HTML-esikatselu (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Rekisteröi tiedostoyhdistykset (&R)",
+        "unregister_assoc": "Poista tiedostoyhdistykset (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Oletusteema",
+        "dark_theme": "Tumma teema"
+    },
+    "plugin_menu": {
+        "load_plugin": "Lataa liitännäinen",
+        "exec_plugin": "Suorita liitännäinen",
+        "manage_plugins": "Hallinnoi liitännäisiä",
+        "plugin_help": "Liitännäisten ohje"
+    },
+    "toolbar": {
+        "new": "Uusi",
+        "open": "Avaa",
+        "save": "Tallenna",
+        "undo": "Kumoa",
+        "redo": "Tee uudelleen",
+        "cut": "Leikkaa",
+        "copy": "Kopioi",
+        "paste": "Liitä",
+        "syntax_check": "Syntaksintarkistus",
+        "preview": "Esikatsele"
+    },
+    "status_bar": {
+        "ready": "Valmis",
+        "format": "Muoto",
+        "line_col": "Rivi: {line}, Sarake: {col}",
+        "opened": "Avattu: {path}",
+        "saved": "Tallennettu: {path}",
+        "syntax_check_pass": "Syntaksintarkistus: Hyväksytty",
+        "syntax_check_warning": "Syntaksintarkistus: Varoituksia",
+        "syntax_check_error": "Syntaksintarkistus: Virheitä"
+    },
+    "dialogs": {
+        "open_file": "Avaa tiedosto",
+        "save_file": "Tallenna nimellä",
+        "choose_font": "Valitse fontti",
+        "find_replace": "Etsi ja korvaa",
+        "find": "Etsi",
+        "replace_with": "Korvaa",
+        "case_sensitive": "Huomioi kirjainkoko",
+        "find_next": "Etsi seuraava",
+        "replace": "Korvaa",
+        "replace_all": "Korvaa kaikki",
+        "close": "Sulje",
+        "plugin_management": "Liitännäisten hallinta",
+        "refresh": "Päivitä",
+        "delete": "Poista",
+        "select_plugin": "Valitse suoritettava liitännäinen"
+    },
+    "messages": {
+        "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "Tiedostoyhdistykset rekisteröity onnistuneesti!",
+        "register_assoc_failed": "Tiedostoyhdistysten rekisteröinti epäonnistui. Tarkista käyttöoikeudet tai virhelokit.",
+        "confirm_unregister_assoc": "Haluatko varmasti poistaa tiedostoyhdistykset? Tämä poistaa Cloud Ink Notesin oletussovelluksena tiedostotyypeiltä.",
+        "unregister_assoc_success": "Tiedostoyhdistykset poistettu onnistuneesti!",
+        "unregister_assoc_failed": "Tiedostoyhdistysten poistaminen epäonnistui. Tarkista käyttöoikeudet tai virhelokit.",
+        "file_not_found": "Tiedostoa ei ole olemassa: {path}",
+        "no_plugins_available": "Ei löytynyt käytettävissä olevia liitännäisiä",
+        "plugin_loaded_success": "Liitännäinen {filename} ladattu liitännäisten hakemistoon",
+        "plugin_load_failed": "Liitännäisen lataus epäonnistui: {error}",
+        "plugin_exec_success": "Liitännäinen {name} suoritettu onnistuneesti:\n{output}",
+        "plugin_exec_failed": "Liitännäisen {name} suoritus epäonnistui:\n{output}",
+        "plugin_help": "Cloud Ink Notes -liitännäisjärjestelmä:\n\nTuetut liitännäistyypit:\n- JavaScript (.js) - Vaatii Node.js-ympäristön\n- Eräajo (.bat) - Windows-eräajotiedosto\n- VBScript (.vbs) - Windows-VBScript\n\nLiitännäisten hakemisto: plugins/-kansio nykyisessä hakemistossa\n\nTurvallisuusohjeet:\n- Suorita vain luotettavia liitännäisiä\n- Liitännäiset voivat käyttää tiedostojärjestelmääsi ja verkkoasi\n- On suositeltavaa tarkistaa liitännäisen lähdekoodi ennen suorittamista\n\nKehitysohjeet:\n- Käyttäjät voivat kirjoittaa liitännäisiä JavaScriptillä\n- Oletustuki OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math -kirjastoille\n- Muut kirjastot vaativat käyttäjän sopeutusskriptejä\n- On suositeltavaa kirjoittaa EXE/BAT/VBS-komentoskriptejä ja kutsua niitä OS-kirjaston avulla",
+        "confirm_save_modified": "Asiakirjaa on muutettu. Haluatko tallentaa sen?",
+        "search_not_found": "Määritettyä tekstiä ei löydy",
+        "replace_completed": "Korvattu {count} esiintymää",
+        "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {name}?",
+        "plugin_deleted": "Liitännäinen {name} poistettu",
+        "delete_plugin_failed": "Liitännäisen poistaminen epäonnistui: {error}",
+        "syntax_check_pass": "{format}-syntaksintarkistus hyväksytty!",
+        "syntax_check_warnings": "{format}-syntaksintarkistus valmistui varoituksilla:",
+        "syntax_check_errors": "{format}-syntaksintarkistus löysi virheitä:"
+    },
+    "file_filters": {
+        "all_supported": "Kaikki tuetut muodot (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON-tiedostot (*.json)",
+        "yaml": "YAML-tiedostot (*.yaml *.yml)",
+        "xml": "XML-tiedostot (*.xml)",
+        "html": "HTML-tiedostot (*.html)",
+        "css": "CSS-tiedostot (*.css)",
+        "qss": "QSS-tiedostot (*.qss)",
+        "markdown": "Markdown-tiedostot (*.md *.markdown)",
+        "ini": "INI-tiedostot (*.ini)",
+        "log": "Lokitiedostot (*.log)",
+        "dat": "DAT-tiedostot (*.dat)",
+        "text": "Tekstitiedostot (*.txt)",
+        "python": "Python-tiedostot (*.py)",
+        "all_files": "Kaikki tiedostot (*)",
+        "plugin_files": "Liitännäistiedostot (*.js *.bat *.vbs)",
+        "javascript": "JavaScript-tiedostot (*.js)",
+        "batch": "Eräajotiedostot (*.bat)",
+        "vbscript": "VBScript-tiedostot (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "Uusi tiedosto",
+        "untitled": "Nimetön"
+    },
+    "language_menu": {
+        "language": "Kieli (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Kielen vaihto",
+        "language_changed_message": "Kieli on vaihdettu. Sinun on käynnistettävä sovellus uudelleen, jotta muutos tulee täysin voimaan."
+    }
+}

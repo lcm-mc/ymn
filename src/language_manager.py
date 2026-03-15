@@ -17,7 +17,17 @@ class LanguageManager:
         'zh-TW': '繁體中文 (台灣)',
         'zh-HK': '粵語 (香港)',
         'en-US': 'English (US)',
-        'en-UK': 'English (UK)'
+        'en-UK': 'English (UK)',
+        'de-DE': 'Deutsch (Deutschland)',
+        'ru-RU': 'Русский',
+        'zh-Classical': '文言 (華夏)',
+        'de-AT': 'Deutsch (Österreich)',
+        'fr-FR': 'Français',
+        'es-ES': 'Español',
+        'ja-JP': '日本語',
+        'ko-KR': '한국어',
+        'fi-FI': 'Suomi',
+        'pl-PL': 'Polski'
     }
     
     def __init__(self, default_language='zh-CN'):

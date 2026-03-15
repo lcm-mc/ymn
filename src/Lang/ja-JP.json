@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "ファイル (&F)",
+        "edit": "編集 (&E)",
+        "find": "検索 (&F)",
+        "format": "書式 (&M)",
+        "preview": "プレビュー (&V)",
+        "system": "システム (&S)",
+        "theme": "テーマ (&T)",
+        "plugin": "プラグイン (&P)"
+    },
+    "file_menu": {
+        "new": "新規 (&N)",
+        "open": "開く (&O)",
+        "save": "保存 (&S)",
+        "save_as": "名前を付けて保存... (&A)",
+        "recent_files": "最近使用したファイル",
+        "exit": "終了 (&X)"
+    },
+    "edit_menu": {
+        "undo": "元に戻す (&U)",
+        "redo": "やり直し (&R)",
+        "cut": "切り取り (&T)",
+        "copy": "コピー (&C)",
+        "paste": "貼り付け (&P)",
+        "select_all": "すべて選択 (&A)"
+    },
+    "find_menu": {
+        "find": "検索 (&F)",
+        "replace": "置換 (&R)"
+    },
+    "format_menu": {
+        "font": "フォント (&F)",
+        "syntax_check": "構文チェック (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown プレビュー (&M)",
+        "html_preview": "HTML プレビュー (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "ファイル関連付けを登録 (&R)",
+        "unregister_assoc": "ファイル関連付けを解除 (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "デフォルトテーマ",
+        "dark_theme": "ダークテーマ"
+    },
+    "plugin_menu": {
+        "load_plugin": "プラグインを読み込み",
+        "exec_plugin": "プラグインを実行",
+        "manage_plugins": "プラグイン管理",
+        "plugin_help": "プラグインヘルプ"
+    },
+    "toolbar": {
+        "new": "新規",
+        "open": "開く",
+        "save": "保存",
+        "undo": "元に戻す",
+        "redo": "やり直し",
+        "cut": "切り取り",
+        "copy": "コピー",
+        "paste": "貼り付け",
+        "syntax_check": "構文チェック",
+        "preview": "プレビュー"
+    },
+    "status_bar": {
+        "ready": "準備完了",
+        "format": "形式",
+        "line_col": "行：{line}, 列：{col}",
+        "opened": "開きました：{path}",
+        "saved": "保存しました：{path}",
+        "syntax_check_pass": "構文チェック：合格",
+        "syntax_check_warning": "構文チェック：警告あり",
+        "syntax_check_error": "構文チェック：エラーあり"
+    },
+    "dialogs": {
+        "open_file": "ファイルを開く",
+        "save_file": "名前を付けて保存",
+        "choose_font": "フォントを選択",
+        "find_replace": "検索と置換",
+        "find": "検索",
+        "replace_with": "置換後",
+        "case_sensitive": "大文字・小文字を区別",
+        "find_next": "次を検索",
+        "replace": "置換",
+        "replace_all": "すべて置換",
+        "close": "閉じる",
+        "plugin_management": "プラグイン管理",
+        "refresh": "更新",
+        "delete": "削除",
+        "select_plugin": "実行するプラグインを選択"
+    },
+    "messages": {
+        "confirm_register_assoc": "ファイルの関連付けを登録しますか？これにより、Cloud Ink Notes がサポートされているファイルタイプのデフォルトアプリケーションの一つになります。\n\nサポートされているファイルタイプ：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "ファイルの関連付けが正常に登録されました！",
+        "register_assoc_failed": "ファイルの関連付けの登録に失敗しました。権限またはエラーログを確認してください。",
+        "confirm_unregister_assoc": "ファイルの関連付けを解除しますか？これにより、ファイルタイプのデフォルトアプリケーションから Cloud Ink Notes が削除されます。",
+        "unregister_assoc_success": "ファイルの関連付けが正常に解除されました！",
+        "unregister_assoc_failed": "ファイルの関連付けの解除に失敗しました。権限またはエラーログを確認してください。",
+        "file_not_found": "ファイルが存在しません：{path}",
+        "no_plugins_available": "利用可能なプラグインが見つかりません",
+        "plugin_loaded_success": "プラグイン {filename} がプラグインディレクトリにロードされました",
+        "plugin_load_failed": "プラグインのロードに失敗しました：{error}",
+        "plugin_exec_success": "プラグイン {name} が正常に実行されました:\n{output}",
+        "plugin_exec_failed": "プラグイン {name} の実行に失敗しました:\n{output}",
+        "plugin_help": "Cloud Ink Notes プラグインシステム:\n\nサポートされているプラグインタイプ:\n- JavaScript (.js) - Node.js 環境が必要\n- バッチ (.bat) - Windows バッチスクリプト\n- VBScript (.vbs) - Windows VBScript\n\nプラグインディレクトリ：現在のディレクトリの plugins/ フォルダ\n\nセキュリティに関する注意:\n- 信頼できるプラグインのみを実行してください\n- プラグインはファイルシステムやネットワークにアクセスする可能性があります\n- 実行前にプラグインのソースコードを確認することを推奨します\n\n開発に関する注意:\n- ユーザーは JavaScript でプラグインを作成できます\n- OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math ライブラリのデフォルトサポート\n- 他のライブラリにはユーザーによる適応スクリプトの作成が必要\n- EXE/BAT/VBS コマンドスクリプトを作成し、OS ライブラリを使用して呼び出すことを推奨します",
+        "confirm_save_modified": "ドキュメントが変更されています。保存しますか？",
+        "search_not_found": "指定されたテキストが見つかりません",
+        "replace_completed": "{count} 件置換しました",
+        "confirm_delete_plugin": "プラグイン {name} を削除しますか？",
+        "plugin_deleted": "プラグイン {name} を削除しました",
+        "delete_plugin_failed": "プラグインの削除に失敗しました：{error}",
+        "syntax_check_pass": "{format} の構文チェックに合格しました！",
+        "syntax_check_warnings": "{format} の構文チェックが完了しましたが、警告があります：",
+        "syntax_check_errors": "{format} の構文チェックでエラーが見つかりました："
+    },
+    "file_filters": {
+        "all_supported": "すべてのサポート形式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON ファイル (*.json)",
+        "yaml": "YAML ファイル (*.yaml *.yml)",
+        "xml": "XML ファイル (*.xml)",
+        "html": "HTML ファイル (*.html)",
+        "css": "CSS ファイル (*.css)",
+        "qss": "QSS ファイル (*.qss)",
+        "markdown": "Markdown ファイル (*.md *.markdown)",
+        "ini": "INI ファイル (*.ini)",
+        "log": "ログファイル (*.log)",
+        "dat": "DAT ファイル (*.dat)",
+        "text": "テキストファイル (*.txt)",
+        "python": "Python ファイル (*.py)",
+        "all_files": "すべてのファイル (*)",
+        "plugin_files": "プラグインファイル (*.js *.bat *.vbs)",
+        "javascript": "JavaScript ファイル (*.js)",
+        "batch": "バッチファイル (*.bat)",
+        "vbscript": "VBScript ファイル (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "新しいファイル",
+        "untitled": "無題"
+    },
+    "language_menu": {
+        "language": "言語 (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "言語の切り替え",
+        "language_changed_message": "言語が切り替えられました。完全に有効にするにはアプリケーションを再起動する必要があります。"
+    }
+}

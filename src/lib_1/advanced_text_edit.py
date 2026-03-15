@@ -24,7 +24,7 @@ Domestic mirror download methods will be provided when the first release is publ
 """
 
 from PyQt6.QtWidgets import QTextEdit, QMessageBox, QFileDialog
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import pyqtSignal, QTimer
 from PyQt6.QtGui import QTextCursor
 import os
 import sys
@@ -69,8 +69,34 @@ class AdvancedTextEdit(QTextEdit):
         self.highlighter = None
         
         # 启用语法检查定时器
-        # TODO: 实现语法检查定时器
+        self.syntax_check_timer = QTimer(self)
+        self.syntax_check_timer.setSingleShot(True)  # 单次触发
+        self.syntax_check_timer.timeout.connect(self._delayed_syntax_check)
         
+        # 监听文本变化，实现实时更新
+        self.textChanged.connect(self._on_text_changed)
+        
+        # 配置定时器延迟（毫秒）
+        self.update_delay = 300  # 300ms 延迟后更新
+    
+    def _on_text_changed(self):
+        """
+        当文本发生变化时，触发定时器以更新语法高亮和检查
+        """
+        # 每次文本变化时重启定时器
+        if self.syntax_check_timer.isActive():
+            self.syntax_check_timer.stop()
+        self.syntax_check_timer.start(self.update_delay)
+    
+    def _delayed_syntax_check(self):
+        """
+        延迟执行的语法检查（在文本停止变化后执行）
+        """
+        # 更新语法高亮（QSyntaxHighlighter 会自动处理）
+        # 如果需要手动刷新，可以调用:
+        if self.highlighter:
+            self.highlighter.rehighlight()
+    
     def load_file_with_highlighting(self, file_path):
         """
         加载文件并根据扩展名设置语法高亮
@@ -122,6 +148,10 @@ class AdvancedTextEdit(QTextEdit):
         
         # 创建新的语法高亮器
         self.highlighter = get_syntax_highlighter_for_file(self.document(), file_path)
+        
+        # 立即重新高亮
+        if self.highlighter:
+            self.highlighter.rehighlight()
     
     def set_syntax_highlighting_for_format(self, file_format):
         """
@@ -136,6 +166,10 @@ class AdvancedTextEdit(QTextEdit):
         
         # 创建新的语法高亮器
         self.highlighter = SyntaxHighlighter(self.document(), self.current_file_format)
+        
+        # 立即重新高亮
+        if self.highlighter:
+            self.highlighter.rehighlight()
     
     def check_syntax(self):
         """

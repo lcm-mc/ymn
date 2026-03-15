@@ -1,0 +1,150 @@
+{
+    "app_name": "Облачные Чернильные Заметки",
+    "window_title": "Облачные Чернильные Заметки (Yunmo Note)",
+    "menus": {
+        "file": "Файл (&F)",
+        "edit": "Правка (&E)",
+        "find": "Поиск (&F)",
+        "format": "Формат (&M)",
+        "preview": "Предпросмотр (&V)",
+        "system": "Система (&S)",
+        "theme": "Тема (&T)",
+        "plugin": "Плагин (&P)"
+    },
+    "file_menu": {
+        "new": "Создать (&N)",
+        "open": "Открыть (&O)",
+        "save": "Сохранить (&S)",
+        "save_as": "Сохранить &как...",
+        "recent_files": "Недавние файлы",
+        "exit": "Выход (&X)"
+    },
+    "edit_menu": {
+        "undo": "Отменить (&U)",
+        "redo": "Повторить (&R)",
+        "cut": "Вырезать (&T)",
+        "copy": "Копировать (&C)",
+        "paste": "Вставить (&P)",
+        "select_all": "Выделить всё (&A)"
+    },
+    "find_menu": {
+        "find": "Найти (&F)",
+        "replace": "Заменить (&R)"
+    },
+    "format_menu": {
+        "font": "Шрифт (&F)",
+        "syntax_check": "Проверка синтаксиса (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Предпросмотр Markdown (&M)",
+        "html_preview": "Предпросмотр HTML (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Зарегистрировать ассоциации файлов (&R)",
+        "unregister_assoc": "Удалить ассоциации файлов (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Стандартная тема",
+        "dark_theme": "Тёмная тема"
+    },
+    "plugin_menu": {
+        "load_plugin": "Загрузить плагин",
+        "exec_plugin": "Выполнить плагин",
+        "manage_plugins": "Управление плагинами",
+        "plugin_help": "Справка по плагинам"
+    },
+    "toolbar": {
+        "new": "Создать",
+        "open": "Открыть",
+        "save": "Сохранить",
+        "undo": "Отменить",
+        "redo": "Повторить",
+        "cut": "Вырезать",
+        "copy": "Копировать",
+        "paste": "Вставить",
+        "syntax_check": "Проверка синтаксиса",
+        "preview": "Предпросмотр"
+    },
+    "status_bar": {
+        "ready": "Готово",
+        "format": "Формат",
+        "line_col": "Строка: {line}, Столбец: {col}",
+        "opened": "Открыто: {path}",
+        "saved": "Сохранено: {path}",
+        "syntax_check_pass": "Проверка синтаксиса: Успешно",
+        "syntax_check_warning": "Проверка синтаксиса: Предупреждения",
+        "syntax_check_error": "Проверка синтаксиса: Ошибки"
+    },
+    "dialogs": {
+        "open_file": "Открыть файл",
+        "save_file": "Сохранить как",
+        "choose_font": "Выбрать шрифт",
+        "find_replace": "Найти и заменить",
+        "find": "Найти",
+        "replace_with": "Заменить на",
+        "case_sensitive": "Учитывать регистр",
+        "find_next": "Найти далее",
+        "replace": "Заменить",
+        "replace_all": "Заменить всё",
+        "close": "Закрыть",
+        "plugin_management": "Управление плагинами",
+        "refresh": "Обновить",
+        "delete": "Удалить",
+        "select_plugin": "Выбрать плагин для выполнения"
+    },
+    "messages": {
+        "confirm_register_assoc": "Вы действительно хотите зарегистрировать ассоциации файлов? Это сделает Облачные Чернильные Заметки одним из приложений по умолчанию для поддерживаемых типов файлов.\n\nПоддерживаемые типы файлов: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "Ассоциации файлов успешно зарегистрированы!",
+        "register_assoc_failed": "Не удалось зарегистрировать ассоциации файлов. Пожалуйста, проверьте права доступа или журналы ошибок.",
+        "confirm_unregister_assoc": "Вы действительно хотите удалить ассоциации файлов? Это удалит Облачные Чернильные Заметки как приложение по умолчанию для типов файлов.",
+        "unregister_assoc_success": "Ассоциации файлов успешно удалены!",
+        "unregister_assoc_failed": "Не удалось удалить ассоциации файлов. Пожалуйста, проверьте права доступа или журналы ошибок.",
+        "file_not_found": "Файл не существует: {path}",
+        "no_plugins_available": "Доступных плагинов не найдено",
+        "plugin_loaded_success": "Плагин {filename} загружен в каталог плагинов",
+        "plugin_load_failed": "Не удалось загрузить плагин: {error}",
+        "plugin_exec_success": "Плагин {name} успешно выполнен:\n{output}",
+        "plugin_exec_failed": "Не удалось выполнить плагин {name}:\n{output}",
+        "plugin_help": "Система плагинов Облачные Чернильные Заметки:\n\nПоддерживаемые типы плагинов:\n- JavaScript (.js) - Требуется среда Node.js\n- Пакетный файл (.bat) - Пакетный скрипт Windows\n- VBScript (.vbs) - Скрипт Windows VBScript\n\nКаталог плагинов: папка plugins/ в текущем каталоге\n\nПримечания по безопасности:\n- Выполняйте только доверенные плагины\n- Плагины могут получать доступ к вашей файловой системе и сети\n- Рекомендуется проверять исходный код плагина перед выполнением\n\nПримечания по разработке:\n- Пользователи могут писать плагины на JavaScript\n- Стандартная поддержка библиотек OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Другие библиотеки требуют написания пользователем адаптационных скриптов\n- Рекомендуется писать командные скрипты EXE/BAT/VBS и вызывать их с помощью библиотеки OS",
+        "confirm_save_modified": "Документ был изменён. Хотите сохранить?",
+        "search_not_found": "Не удалось найти указанный текст",
+        "replace_completed": "Заменено {count} совпадений",
+        "confirm_delete_plugin": "Вы действительно хотите удалить плагин {name}?",
+        "plugin_deleted": "Плагин {name} удалён",
+        "delete_plugin_failed": "Не удалось удалить плагин: {error}",
+        "syntax_check_pass": "Проверка синтаксиса {format} пройдена!",
+        "syntax_check_warnings": "Проверка синтаксиса {format} завершена с предупреждениями:",
+        "syntax_check_errors": "Проверка синтаксиса {format} обнаружила ошибки:"
+    },
+    "file_filters": {
+        "all_supported": "Все поддерживаемые форматы (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON файлы (*.json)",
+        "yaml": "YAML файлы (*.yaml *.yml)",
+        "xml": "XML файлы (*.xml)",
+        "html": "HTML файлы (*.html)",
+        "css": "CSS файлы (*.css)",
+        "qss": "QSS файлы (*.qss)",
+        "markdown": "Markdown файлы (*.md *.markdown)",
+        "ini": "INI файлы (*.ini)",
+        "log": "Лог файлы (*.log)",
+        "dat": "DAT файлы (*.dat)",
+        "text": "Текстовые файлы (*.txt)",
+        "python": "Python файлы (*.py)",
+        "all_files": "Все файлы (*)",
+        "plugin_files": "Файлы плагинов (*.js *.bat *.vbs)",
+        "javascript": "JavaScript файлы (*.js)",
+        "batch": "Пакетные файлы (*.bat)",
+        "vbscript": "VBScript файлы (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "Новый файл",
+        "untitled": "Без названия"
+    },
+    "language_menu": {
+        "language": "Язык (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Смена языка",
+        "language_changed_message": "Язык изменён. Для полного применения необходимо перезапустить приложение."
+    }
+}

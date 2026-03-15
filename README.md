@@ -381,8 +381,6 @@ End Function
 WScript.Echo "Plugin execution completed."
 ```
 
-#### 对于依赖，我预先打包了OpenCV、numpy、Pillow、Pandas、Pyqt6及其大部分附属，方便开发.如需其他，则需自行编写exe/vbs/bat或其他并在代码中使用命令调用。。。
-
 ### 插件安装和使用
 
 1. **放置插件文件**：将插件文件(.js/.bat/.vbs)放入 `plugins/` 目录

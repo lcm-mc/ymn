@@ -1,0 +1,150 @@
+{
+    "app_name": "云墨笔记",
+    "window_title": "云墨笔记 - Yunmo Note",
+    "menus": {
+        "file": "文件 (&F)",
+        "edit": "编辑 (&E)",
+        "find": "查找 (&F)",
+        "format": "格式 (&M)",
+        "preview": "预览 (&V)",
+        "system": "系统 (&S)",
+        "theme": "主题 (&T)",
+        "plugin": "插件 (&P)"
+    },
+    "file_menu": {
+        "new": "新建 (&N)",
+        "open": "打开 (&O)",
+        "save": "保存 (&S)",
+        "save_as": "另存为 (&A)...",
+        "recent_files": "最近打开的文件",
+        "exit": "退出 (&X)"
+    },
+    "edit_menu": {
+        "undo": "撤销 (&U)",
+        "redo": "重做 (&R)",
+        "cut": "剪切 (&T)",
+        "copy": "复制 (&C)",
+        "paste": "粘贴 (&P)",
+        "select_all": "全选 (&A)"
+    },
+    "find_menu": {
+        "find": "查找 (&F)",
+        "replace": "替换 (&R)"
+    },
+    "format_menu": {
+        "font": "字体 (&F)",
+        "syntax_check": "语法检查 (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown 预览 (&M)",
+        "html_preview": "HTML 预览 (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "注册文件关联 (&R)",
+        "unregister_assoc": "注销文件关联 (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "默认主题",
+        "dark_theme": "深色主题"
+    },
+    "plugin_menu": {
+        "load_plugin": "加载插件",
+        "exec_plugin": "执行插件",
+        "manage_plugins": "插件管理",
+        "plugin_help": "插件帮助"
+    },
+    "toolbar": {
+        "new": "新建",
+        "open": "打开",
+        "save": "保存",
+        "undo": "撤销",
+        "redo": "重做",
+        "cut": "剪切",
+        "copy": "复制",
+        "paste": "粘贴",
+        "syntax_check": "语法检查",
+        "preview": "预览"
+    },
+    "status_bar": {
+        "ready": "就绪",
+        "format": "格式",
+        "line_col": "行：{line}, 列：{col}",
+        "opened": "已打开：{path}",
+        "saved": "已保存：{path}",
+        "syntax_check_pass": "语法检查：通过",
+        "syntax_check_warning": "语法检查：有警告",
+        "syntax_check_error": "语法检查：发现错误"
+    },
+    "dialogs": {
+        "open_file": "打开文件",
+        "save_file": "另存为",
+        "choose_font": "选择字体",
+        "find_replace": "查找和替换",
+        "find": "查找",
+        "replace_with": "替换为",
+        "case_sensitive": "区分大小写",
+        "find_next": "查找下一个",
+        "replace": "替换",
+        "replace_all": "全部替换",
+        "close": "关闭",
+        "plugin_management": "插件管理",
+        "refresh": "刷新",
+        "delete": "删除",
+        "select_plugin": "选择要执行的插件"
+    },
+    "messages": {
+        "confirm_register_assoc": "确定要注册文件关联吗？这将使云墨笔记成为支持文件类型的默认打开方式之一。\n\n支持的文件类型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "文件关联注册成功！",
+        "register_assoc_failed": "文件关联注册失败，请检查权限或查看错误日志。",
+        "confirm_unregister_assoc": "确定要注销文件关联吗？这将移除云墨笔记作为文件类型的默认打开方式。",
+        "unregister_assoc_success": "文件关联注销成功！",
+        "unregister_assoc_failed": "文件关联注销失败，请检查权限或查看错误日志。",
+        "file_not_found": "文件不存在：{path}",
+        "no_plugins_available": "没有找到可用的插件",
+        "plugin_loaded_success": "插件 {filename} 已加载到插件目录",
+        "plugin_load_failed": "加载插件失败：{error}",
+        "plugin_exec_success": "插件 {name} 执行成功:\n{output}",
+        "plugin_exec_failed": "插件 {name} 执行失败:\n{output}",
+        "plugin_help": "云墨笔记插件系统说明：\n\n支持的插件类型：\n- JavaScript (.js) - 需要 Node.js 环境\n- 批处理 (.bat) - Windows 批处理脚本\n- VBScript (.vbs) - Windows VBScript 脚本\n\n插件目录：当前目录下的 plugins/ 文件夹\n\n安全说明：\n- 仅执行您信任的插件\n- 插件可能访问您的文件系统和网络\n- 建议在执行前检查插件源码\n\n开发说明：\n- 用户可以使用 JavaScript 编写插件\n- 默认提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等库支持\n- 其他库需要用户自行编写适配脚本\n- 建议用户编写 EXE/BAT/VBS 命令脚本，然后利用 OS 库调用",
+        "confirm_save_modified": "文档已被修改，是否保存？",
+        "search_not_found": "找不到指定的文本",
+        "replace_completed": "共替换了 {count} 处匹配项",
+        "confirm_delete_plugin": "确定要删除插件 {name} 吗？",
+        "plugin_deleted": "插件 {name} 已删除",
+        "delete_plugin_failed": "删除插件失败：{error}",
+        "syntax_check_pass": "{format} 语法检查通过！",
+        "syntax_check_warnings": "{format} 语法检查完成，发现一些警告：",
+        "syntax_check_errors": "{format} 语法检查发现问题："
+    },
+    "file_filters": {
+        "all_supported": "所有支持的格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON 文件 (*.json)",
+        "yaml": "YAML 文件 (*.yaml *.yml)",
+        "xml": "XML 文件 (*.xml)",
+        "html": "HTML 文件 (*.html)",
+        "css": "CSS 文件 (*.css)",
+        "qss": "QSS 文件 (*.qss)",
+        "markdown": "Markdown 文件 (*.md *.markdown)",
+        "ini": "INI 文件 (*.ini)",
+        "log": "日志文件 (*.log)",
+        "dat": "DAT 文件 (*.dat)",
+        "text": "文本文件 (*.txt)",
+        "python": "Python 文件 (*.py)",
+        "all_files": "所有文件 (*)",
+        "plugin_files": "插件文件 (*.js *.bat *.vbs)",
+        "javascript": "JavaScript 文件 (*.js)",
+        "batch": "批处理文件 (*.bat)",
+        "vbscript": "VBScript 文件 (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "新建文件",
+        "untitled": "未命名"
+    },
+    "language_menu": {
+        "language": "语言 (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "语言切换",
+        "language_changed_message": "语言已切换，需要重启应用程序才能完全生效。"
+    }
+}

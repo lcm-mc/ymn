@@ -1,0 +1,150 @@
+{
+    "app_name": "Cloud Ink Notes",
+    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "menus": {
+        "file": "File (&F)",
+        "edit": "Edit (&E)",
+        "find": "Find (&F)",
+        "format": "Format (&M)",
+        "preview": "Preview (&V)",
+        "system": "System (&S)",
+        "theme": "Theme (&T)",
+        "plugin": "Plugin (&P)"
+    },
+    "file_menu": {
+        "new": "New (&N)",
+        "open": "Open (&O)",
+        "save": "Save (&S)",
+        "save_as": "Save &As...",
+        "recent_files": "Recent Files",
+        "exit": "Exit (&X)"
+    },
+    "edit_menu": {
+        "undo": "Undo (&U)",
+        "redo": "Redo (&R)",
+        "cut": "Cut (&T)",
+        "copy": "Copy (&C)",
+        "paste": "Paste (&P)",
+        "select_all": "Select All (&A)"
+    },
+    "find_menu": {
+        "find": "Find (&F)",
+        "replace": "Replace (&R)"
+    },
+    "format_menu": {
+        "font": "Font (&F)",
+        "syntax_check": "Syntax Check (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown Preview (&M)",
+        "html_preview": "HTML Preview (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "Register File Associations (&R)",
+        "unregister_assoc": "Unregister File Associations (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "Default Theme",
+        "dark_theme": "Dark Theme"
+    },
+    "plugin_menu": {
+        "load_plugin": "Load Plugin",
+        "exec_plugin": "Execute Plugin",
+        "manage_plugins": "Manage Plugins",
+        "plugin_help": "Plugin Help"
+    },
+    "toolbar": {
+        "new": "New",
+        "open": "Open",
+        "save": "Save",
+        "undo": "Undo",
+        "redo": "Redo",
+        "cut": "Cut",
+        "copy": "Copy",
+        "paste": "Paste",
+        "syntax_check": "Syntax Check",
+        "preview": "Preview"
+    },
+    "status_bar": {
+        "ready": "Ready",
+        "format": "Format",
+        "line_col": "Line: {line}, Column: {col}",
+        "opened": "Opened: {path}",
+        "saved": "Saved: {path}",
+        "syntax_check_pass": "Syntax Check: Passed",
+        "syntax_check_warning": "Syntax Check: Warnings",
+        "syntax_check_error": "Syntax Check: Errors"
+    },
+    "dialogs": {
+        "open_file": "Open File",
+        "save_file": "Save As",
+        "choose_font": "Choose Font",
+        "find_replace": "Find and Replace",
+        "find": "Find",
+        "replace_with": "Replace with",
+        "case_sensitive": "Case Sensitive",
+        "find_next": "Find Next",
+        "replace": "Replace",
+        "replace_all": "Replace All",
+        "close": "Close",
+        "plugin_management": "Plugin Management",
+        "refresh": "Refresh",
+        "delete": "Delete",
+        "select_plugin": "Select Plugin to Execute"
+    },
+    "messages": {
+        "confirm_register_assoc": "Are you certain you wish to register file associations? This shall configure Cloud Ink Notes as one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "File associations have been registered successfully.",
+        "register_assoc_failed": "Registration of file associations has failed. Pray verify permissions or examine error logs.",
+        "confirm_unregister_assoc": "Are you certain you wish to unregister file associations? This shall remove Cloud Ink Notes as the default application for file types.",
+        "unregister_assoc_success": "File associations have been unregistered successfully.",
+        "unregister_assoc_failed": "Unregistration of file associations has failed. Pray verify permissions or examine error logs.",
+        "file_not_found": "The file doth not exist: {path}",
+        "no_plugins_available": "No available plugins were found",
+        "plugin_loaded_success": "The plugin {filename} hath been loaded to the plugins directory",
+        "plugin_load_failed": "Failed to load plugin: {error}",
+        "plugin_exec_success": "The plugin {name} hath been executed successfully:\n{output}",
+        "plugin_exec_failed": "Execution of plugin {name} hath failed:\n{output}",
+        "plugin_help": "Cloud Ink Notes Plugin System:\n\nSupported plugin types:\n- JavaScript (.js) - Requireth Node.js environment\n- Batch (.bat) - Windows batch script\n- VBScript (.vbs) - Windows VBScript\n\nPlugin Directory: plugins/ folder in the current directory\n\nSecurity Notes:\n- Execute only plugins thou trusteth\n- Plugins may access thy file system and network\n- 'Tis recommended to inspect plugin source code before execution\n\nDevelopment Notes:\n- Users may write plugins using JavaScript\n- Default support for OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math libraries\n- Other libraries require users to write adaptation scripts\n- 'Tis recommended to write EXE/BAT/VBS command scripts and call them using the OS library",
+        "confirm_save_modified": "The document hath been modified. Wilt thou save it?",
+        "search_not_found": "Cannot find the specified text",
+        "replace_completed": "Replaced {count} occurrence(s)",
+        "confirm_delete_plugin": "Art thou certain thou wishest to delete plugin {name}?",
+        "plugin_deleted": "Plugin {name} hath been deleted",
+        "delete_plugin_failed": "Failed to delete plugin: {error}",
+        "syntax_check_pass": "{format} syntax check hath passed!",
+        "syntax_check_warnings": "{format} syntax check completed with warnings:",
+        "syntax_check_errors": "{format} syntax check hath found errors:"
+    },
+    "file_filters": {
+        "all_supported": "All Supported Formats (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON Files (*.json)",
+        "yaml": "YAML Files (*.yaml *.yml)",
+        "xml": "XML Files (*.xml)",
+        "html": "HTML Files (*.html)",
+        "css": "CSS Files (*.css)",
+        "qss": "QSS Files (*.qss)",
+        "markdown": "Markdown Files (*.md *.markdown)",
+        "ini": "INI Files (*.ini)",
+        "log": "Log Files (*.log)",
+        "dat": "DAT Files (*.dat)",
+        "text": "Text Files (*.txt)",
+        "python": "Python Files (*.py)",
+        "all_files": "All Files (*)",
+        "plugin_files": "Plugin Files (*.js *.bat *.vbs)",
+        "javascript": "JavaScript Files (*.js)",
+        "batch": "Batch Files (*.bat)",
+        "vbscript": "VBScript Files (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "New File",
+        "untitled": "Untitled"
+    },
+    "language_menu": {
+        "language": "Language (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "Language Switch",
+        "language_changed_message": "Language hath been switched. Thou must restart the application for it to take full effect."
+    }
+}

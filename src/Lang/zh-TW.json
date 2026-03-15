@@ -1,0 +1,150 @@
+{
+    "app_name": "雲墨筆記",
+    "window_title": "雲墨筆記 - Yunmo Note",
+    "menus": {
+        "file": "檔案 (&F)",
+        "edit": "編輯 (&E)",
+        "find": "尋找 (&F)",
+        "format": "格式 (&M)",
+        "preview": "預覽 (&V)",
+        "system": "系統 (&S)",
+        "theme": "主題 (&T)",
+        "plugin": "外掛程式 (&P)"
+    },
+    "file_menu": {
+        "new": "新增 (&N)",
+        "open": "開啟 (&O)",
+        "save": "儲存 (&S)",
+        "save_as": "另存新檔 (&A)...",
+        "recent_files": "最近開啟的檔案",
+        "exit": "離開 (&X)"
+    },
+    "edit_menu": {
+        "undo": "復原 (&U)",
+        "redo": "重做 (&R)",
+        "cut": "剪下 (&T)",
+        "copy": "複製 (&C)",
+        "paste": "貼上 (&P)",
+        "select_all": "全選 (&A)"
+    },
+    "find_menu": {
+        "find": "尋找 (&F)",
+        "replace": "取代 (&R)"
+    },
+    "format_menu": {
+        "font": "字型 (&F)",
+        "syntax_check": "語法檢查 (&C)"
+    },
+    "preview_menu": {
+        "markdown_preview": "Markdown 預覽 (&M)",
+        "html_preview": "HTML 預覽 (&H)"
+    },
+    "system_menu": {
+        "register_assoc": "註冊檔案關聯 (&R)",
+        "unregister_assoc": "註銷檔案關聯 (&U)"
+    },
+    "theme_menu": {
+        "default_theme": "預設主題",
+        "dark_theme": "深色主題"
+    },
+    "plugin_menu": {
+        "load_plugin": "載入外掛程式",
+        "exec_plugin": "執行外掛程式",
+        "manage_plugins": "外掛程式管理",
+        "plugin_help": "外掛程式說明"
+    },
+    "toolbar": {
+        "new": "新增",
+        "open": "開啟",
+        "save": "儲存",
+        "undo": "復原",
+        "redo": "重做",
+        "cut": "剪下",
+        "copy": "複製",
+        "paste": "貼上",
+        "syntax_check": "語法檢查",
+        "preview": "預覽"
+    },
+    "status_bar": {
+        "ready": "就緒",
+        "format": "格式",
+        "line_col": "行：{line}, 列：{col}",
+        "opened": "已開啟：{path}",
+        "saved": "已儲存：{path}",
+        "syntax_check_pass": "語法檢查：通過",
+        "syntax_check_warning": "語法檢查：有警告",
+        "syntax_check_error": "語法檢查：發現錯誤"
+    },
+    "dialogs": {
+        "open_file": "開啟檔案",
+        "save_file": "另存新檔",
+        "choose_font": "選擇字型",
+        "find_replace": "尋找和取代",
+        "find": "尋找",
+        "replace_with": "取代為",
+        "case_sensitive": "區分大小寫",
+        "find_next": "尋找下一個",
+        "replace": "取代",
+        "replace_all": "全部取代",
+        "close": "關閉",
+        "plugin_management": "外掛程式管理",
+        "refresh": "重新整理",
+        "delete": "刪除",
+        "select_plugin": "選擇要執行的外掛程式"
+    },
+    "messages": {
+        "confirm_register_assoc": "確定要註冊檔案關聯嗎？這將使雲墨筆記成為支援檔案類型的預設開啟方式之一。\n\n支援的檔案類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "register_assoc_success": "檔案關聯註冊成功！",
+        "register_assoc_failed": "檔案關聯註冊失敗，請檢查權限或檢視錯誤日誌。",
+        "confirm_unregister_assoc": "確定要註銷檔案關聯嗎？這將移除雲墨筆記作為檔案類型的預設開啟方式。",
+        "unregister_assoc_success": "檔案關聯註銷成功！",
+        "unregister_assoc_failed": "檔案關聯註銷失敗，請檢查權限或檢視錯誤日誌。",
+        "file_not_found": "檔案不存在：{path}",
+        "no_plugins_available": "沒有找到可用的外掛程式",
+        "plugin_loaded_success": "外掛程式 {filename} 已載入到外掛程式目錄",
+        "plugin_load_failed": "載入外掛程式失敗：{error}",
+        "plugin_exec_success": "外掛程式 {name} 執行成功:\n{output}",
+        "plugin_exec_failed": "外掛程式 {name} 執行失敗:\n{output}",
+        "plugin_help": "雲墨筆記外掛程式系統說明：\n\n支援的外掛程式類型：\n- JavaScript (.js) - 需要 Node.js 環境\n- 批次處理 (.bat) - Windows 批次指令碼\n- VBScript (.vbs) - Windows VBScript 指令碼\n\n外掛程式目錄：當前目錄下的 plugins/ 資料夾\n\n安全說明：\n- 僅執行您信任的外掛程式\n- 外掛程式可能存取您的檔案系統和網路\n- 建議在執行前檢查外掛程式原始碼\n\n開發說明：\n- 使用者可以使用 JavaScript 編寫外掛程式\n- 預設提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等庫支援\n- 其他庫需要使用者自行編寫配適指令碼\n- 建議使用者編寫 EXE/BAT/VBS 命令指令碼，然後利用 OS 庫呼叫",
+        "confirm_save_modified": "文件已被修改，是否儲存？",
+        "search_not_found": "找不到指定的文字",
+        "replace_completed": "共取代了 {count} 處匹配項",
+        "confirm_delete_plugin": "確定要刪除外掛程式 {name} 嗎？",
+        "plugin_deleted": "外掛程式 {name} 已刪除",
+        "delete_plugin_failed": "刪除外掛程式失敗：{error}",
+        "syntax_check_pass": "{format} 語法檢查通過！",
+        "syntax_check_warnings": "{format} 語法檢查完成，發現一些警告：",
+        "syntax_check_errors": "{format} 語法檢查發現問題："
+    },
+    "file_filters": {
+        "all_supported": "所有支援的格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "json": "JSON 檔案 (*.json)",
+        "yaml": "YAML 檔案 (*.yaml *.yml)",
+        "xml": "XML 檔案 (*.xml)",
+        "html": "HTML 檔案 (*.html)",
+        "css": "CSS 檔案 (*.css)",
+        "qss": "QSS 檔案 (*.qss)",
+        "markdown": "Markdown 檔案 (*.md *.markdown)",
+        "ini": "INI 檔案 (*.ini)",
+        "log": "日誌檔案 (*.log)",
+        "dat": "DAT 檔案 (*.dat)",
+        "text": "文字檔案 (*.txt)",
+        "python": "Python 檔案 (*.py)",
+        "all_files": "所有檔案 (*)",
+        "plugin_files": "外掛程式檔案 (*.js *.bat *.vbs)",
+        "javascript": "JavaScript 檔案 (*.js)",
+        "batch": "批次檔案 (*.bat)",
+        "vbscript": "VBScript 檔案 (*.vbs)"
+    },
+    "window_states": {
+        "new_file": "新增檔案",
+        "untitled": "未命名"
+    },
+    "language_menu": {
+        "language": "語言 (&L)"
+    },
+    "language_messages": {
+        "language_changed_title": "語言切換",
+        "language_changed_message": "語言已切換，需要重啟應用程式才能完全生效。"
+    }
+}

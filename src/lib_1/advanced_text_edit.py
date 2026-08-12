@@ -425,35 +425,30 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         # HTML 标签自动闭合：在输入 '>' 后检测前面的标签并插入对应的闭合标签（除自闭合和 void tags）
         if ch == '>' and fmt in ('html','htm'):
-            # 先执行默认行为（插入 '>')，然后分析当前行
-            super().keyPressEvent(event)
+            # 自行插入 '>' 并基于当前行（未插入之前）判断是否需要插入闭合标签
             cursor = self.textCursor()
             block = cursor.block()
-            line = block.text()
             pos_in_block = cursor.position() - block.position()
-            # 截取到当前位置之前的文本
-            left = line[:pos_in_block]
-            # 匹配 '<tag ...>' 末尾
+            left = block.text()[:pos_in_block]
+            left_plus = left + '>'
             import re as _re
-            m = _re.search(r'<\s*([a-zA-Z0-9\-]+)([^>]*)>$', left)
+            m = _re.search(r'<\s*([a-zA-Z0-9\-]+)([^>]*)>$', left_plus)
+            # 先插入 '>'
+            cursor.insertText('>')
+            # 如果匹配到开始标签，且非自闭合/void 则插入闭合标签
             if m:
                 tag = m.group(1)
                 attrs = m.group(2) or ''
-                # 自闭合检测
-                if attrs.strip().endswith('/'):
-                    return
-                void_tags = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
-                if tag.lower() in void_tags:
-                    return
-                # 不在自闭合则插入闭合标签
-                closing = f'</{tag}>'
-                # 插入并将光标保持在标签内部（即在 '>' 之后）
-                cursor.insertText(closing)
-                # 将光标移回到插入的闭合标签之前
-                new_pos = cursor.position() - len(closing)
-                cursor.setPosition(new_pos)
-                self.setTextCursor(cursor)
-                return
+                if not attrs.strip().endswith('/'):
+                    void_tags = {'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
+                    if tag.lower() not in void_tags:
+                        closing = f'</{tag}>'
+                        cursor.insertText(closing)
+                        new_pos = cursor.position() - len(closing)
+                        cursor.setPosition(new_pos)
+                        self.setTextCursor(cursor)
+                        return
+            return
 
         # 否则保留原行为并提供补全
         super().keyPressEvent(event)
@@ -466,22 +461,12 @@ class AdvancedTextEdit(QPlainTextEdit):
         prefix = cursor.selectedText()
         # HTML 补全（当输入 '<' 或单词为标签时）
         if fmt in ('html', 'htm'):
-            if event.text() == '<' or prefix.startswith('<'):
-                tags = ['html','head','body','div','span','p','a','img','script','style','link','meta','title','h1','h2','ul','li','table','tr','td','th']
-                model = QStringListModel(tags)
-                self.completer.setModel(model)
-                cr = self.cursorRect()
-                cr.setWidth(200)
-                self.completer.complete(cr)
+            # 自动弹窗提示已禁用（以前在这里触发补全弹窗），保留未来手动触发的可能性
+            pass
         # JSON 补全（常量/常用键）
         elif fmt in ('json','js'):
-            if prefix or event.text() in '"tfn{[':
-                items = ['true','false','null','"id"','"name"','"type"','"value"']
-                model = QStringListModel(items)
-                self.completer.setModel(model)
-                cr = self.cursorRect()
-                cr.setWidth(200)
-                self.completer.complete(cr)
+            # 自动弹窗提示已禁用（以前在这里触发补全弹窗）
+            pass
     
     def get_current_file_format(self):
         """

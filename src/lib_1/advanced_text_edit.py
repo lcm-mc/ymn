@@ -47,7 +47,7 @@ def import_module_from_path(module_name, file_path):
 # 获取当前文件所在目录
 current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(current_dir)
-sibling_dir = os.path.join(parent_dir, 'Lib_2')
+sibling_dir = os.path.join(parent_dir, 'lib_2')
 
 # 构建模块路径
 syntax_highlighter_path = os.path.join(current_dir, 'syntax_highlighter.py')

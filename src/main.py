@@ -29,7 +29,7 @@ import os
 # 添加当前目录到模块搜索路径
 current_dir = os.path.dirname(__file__)
 lib_1_path = os.path.join(current_dir, 'lib_1')
-lib_2_path = os.path.join(current_dir, 'Lib_2')
+lib_2_path = os.path.join(current_dir, 'lib_2')
 
 sys.path.insert(0, lib_1_path)
 sys.path.insert(0, lib_2_path)

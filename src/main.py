@@ -220,34 +220,6 @@ class MainWindow(QMainWindow):
         syntax_check_action.triggered.connect(self.performSyntaxCheck)
         format_menu.addAction(syntax_check_action)
 
-        # 预览菜单
-        preview_menu = menubar.addMenu(self.lang_mgr.t('menus', 'preview'))
-
-        # Markdown 分屏预览（实时）
-        markdown_split_action = QAction('Markdown 分屏实时预览 (&M)', self)
-        markdown_split_action.setShortcut('Ctrl+M')
-        markdown_split_action.triggered.connect(lambda: self.previewContent('markdown', split_screen=True))
-        preview_menu.addAction(markdown_split_action)
-        
-        # HTML 分屏预览（实时）
-        html_split_action = QAction('HTML 分屏实时预览 (&H)', self)
-        html_split_action.setShortcut('Ctrl+J')
-        html_split_action.triggered.connect(lambda: self.previewContent('html', split_screen=True))
-        preview_menu.addAction(html_split_action)
-        
-        # 分割线
-        preview_menu.addSeparator()
-        
-        # Markdown 传统预览（手动更新）
-        markdown_preview_action = QAction(self.lang_mgr.t('preview_menu', 'markdown_preview'), self)
-        markdown_preview_action.triggered.connect(lambda: self.previewContent('markdown', split_screen=False))
-        preview_menu.addAction(markdown_preview_action)
-
-        # HTML 传统预览（手动更新）
-        html_preview_action = QAction(self.lang_mgr.t('preview_menu', 'html_preview'), self)
-        html_preview_action.triggered.connect(lambda: self.previewContent('html', split_screen=False))
-        preview_menu.addAction(html_preview_action)
-
         # 系统集成菜单
         system_integration_menu = menubar.addMenu(self.lang_mgr.t('menus', 'system'))
 
@@ -418,23 +390,6 @@ class MainWindow(QMainWindow):
         syntax_check_btn = QAction(self.lang_mgr.t('toolbar', 'syntax_check'), self)
         syntax_check_btn.triggered.connect(self.performSyntaxCheck)
         toolbar.addAction(syntax_check_btn)
-
-        # 预览按钮（根据当前文件格式自动选择）
-        preview_btn = QAction(self.lang_mgr.t('toolbar', 'preview'), self)
-        preview_btn.triggered.connect(lambda: self.previewContent(None, split_screen=True))
-        toolbar.addAction(preview_btn)
-        
-        # Markdown 分屏预览按钮
-        markdown_preview_btn = QAction('📝 MD 预览', self)
-        markdown_preview_btn.setToolTip('Markdown 分屏实时预览')
-        markdown_preview_btn.triggered.connect(lambda: self.previewContent('markdown', split_screen=True))
-        toolbar.addAction(markdown_preview_btn)
-        
-        # HTML 分屏预览按钮
-        html_preview_btn = QAction('🌐 HTML 预览', self)
-        html_preview_btn.setToolTip('HTML 分屏实时预览')
-        html_preview_btn.triggered.connect(lambda: self.previewContent('html', split_screen=True))
-        toolbar.addAction(html_preview_btn)
 
     def createStatusBar(self):
         self.status_bar = QStatusBar()

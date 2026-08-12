@@ -1,6 +1,6 @@
 {
-    "app_name": "Cloud Ink Notes",
-    "window_title": "Cloud Ink Notes (Yunmo Note)",
+    "app_name": "Yunmo Note",
+    "window_title": "Yunmo Note",
     "menus": {
         "file": "ファイル (&F)",
         "edit": "編集 (&E)",

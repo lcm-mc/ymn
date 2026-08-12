@@ -1,6 +1,6 @@
 {
-    "app_name": "Облачные Чернильные Заметки",
-    "window_title": "Облачные Чернильные Заметки (Yunmo Note)",
+    "app_name": "Yunmo Note",
+    "window_title": "Yunmo Note",
     "menus": {
         "file": "Файл (&F)",
         "edit": "Правка (&E)",

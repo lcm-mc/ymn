@@ -362,71 +362,18 @@ class AdvancedTextEdit(QPlainTextEdit):
                     if not cursor.movePosition(QTextCursor.MoveOperation.Down):
                         break
                 return
-        # 处理回车自动缩进以及在配对符/标签中按回车时插入空行并缩进
+        # 处理回车自动缩进（保留当前行缩进）
         if event.key() in ( _Qt.Key.Key_Return, _Qt.Key.Key_Enter ):
             cursor = self.textCursor()
-            if cursor.hasSelection():
-                super().keyPressEvent(event)
-                return
-            # 获取前后字符
-            doc = self.document()
-            pos = cursor.position()
-            prev_char = doc.characterAt(pos-1) if pos-1 >= 0 else ''
-            next_char = doc.characterAt(pos) if pos < doc.characterCount() else ''
-            # 获取接下来若干字符用于检测 HTML 关闭标签
-            right_text = ''
-            if pos < doc.characterCount():
-                # 获取当前块剩余文本
-                block = cursor.block()
-                offset_in_block = pos - block.position()
-                right_text = block.text()[offset_in_block:]
-                # 如果闭合标签跨块，读取后续块开头
-                if right_text.startswith('</'):
-                    pass
-                else:
-                    # also get next block start
-                    next_block = block.next()
-                    if next_block.isValid():
-                        right_text += '\n' + next_block.text()
-            # 计算当前行的缩进
             cursor.movePosition(QTextCursor.MoveOperation.StartOfLine)
             line = cursor.block().text()
             leading_ws = ''
             for ch in line:
-                if ch == ' ':
-                    leading_ws += ' '
-                elif ch == '\t':
-                    leading_ws += '    '
+                if ch in (' ', '\t'):
+                    leading_ws += ' ' if ch == ' ' else '    '
                 else:
                     break
-            indent_unit = '    '
-            # 检查 brace 对或 HTML 标签情形
-            pairs = {'{': '}', '[': ']', '(': ')'}
-            is_brace_pair = prev_char in pairs and next_char == pairs.get(prev_char)
-            is_html_between = False
-            try:
-                import re as _re
-                # left portion ending with '>' and right starts with '</'
-                left_block = cursor.block().text()[:pos - cursor.block().position()]
-                if left_block.rstrip().endswith('>') and _re.match(r'^\s*</', right_text):
-                    is_html_between = True
-            except Exception:
-                is_html_between = False
-
-            if is_brace_pair or is_html_between:
-                # 插入两次换行并添加缩进
-                # 插入文本: '\n' + leading_ws + indent_unit + '\n' + leading_ws
-                insert_text = '\n' + leading_ws + indent_unit + '\n' + leading_ws
-                cursor.insertText(insert_text)
-                # 将光标移动到中间缩进后的位置
-                new_pos = pos + 1 + len(leading_ws) + len(indent_unit)
-                nc = self.textCursor()
-                nc.setPosition(new_pos)
-                self.setTextCursor(nc)
-                return
-            # 默认回车行为（保留行缩进）
             super().keyPressEvent(event)
-            # 插入原行缩进
             self.insertPlainText(leading_ws)
             return
 

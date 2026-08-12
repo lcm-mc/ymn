@@ -46,6 +46,7 @@ class ConfigManager:
             "auto_save_enabled": False,
             "auto_save_interval": 300,  # 5分钟
             "backup_enabled": True,
+            "loaded_plugins": [],
             "supported_formats": [
                 "json", "yaml", "yml", "xml", "html", "css", "qss", 
                 "md", "markdown", "ini", "log", "dat", "txt", "py"

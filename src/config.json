@@ -3,10 +3,10 @@
     "font_family": "Microsoft YaHei",
     "font_size": 10,
     "window_width": 1451,
-    "window_height": 835,
+    "window_height": 828,
     "recent_files": [
-        "C:/Users/lcm_m/Desktop/1..html",
         "C:/Users/lcm_m/PycharmProjects/yunmo-note/src/config.json",
+        "C:/Users/lcm_m/Desktop/1..html",
         "C:/Users/lcm_m/PycharmProjects/yunmo-note/src/data/version.txt",
         "C:/Users/lcm_m/PycharmProjects/yunmo-note/src/language_manager.py",
         "F:/log/latest.log",
@@ -37,5 +37,6 @@
         "txt",
         "py"
     ],
-    "language": "zh-CN"
+    "language": "zh-CN",
+    "loaded_plugins": []
 }

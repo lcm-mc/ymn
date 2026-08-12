@@ -34,6 +34,16 @@ lib_2_path = os.path.join(current_dir, 'lib_2')
 sys.path.insert(0, lib_1_path)
 sys.path.insert(0, lib_2_path)
 
+# Prefer the lib_1 plugin_manager module for QSS plugin support and logging
+try:
+    from lib_1 import plugin_manager as plugin_manager
+except Exception:
+    # Fallback to plain plugin_manager import if lib_1 import fails
+    try:
+        import plugin_manager as plugin_manager
+    except Exception:
+        plugin_manager = None
+
 from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
@@ -97,9 +107,33 @@ class MainWindow(QMainWindow):
         # 当前打开的文件路径
         self.current_file_path = ''
 
-        # 从配置中恢复主题
-        theme = config_manager.get("theme", "default")
-        self.applyTheme(theme)
+        # 从 src/style.qss 加载全局样式（如果不存在则清空样式）
+        try:
+            style_path = os.path.join(os.path.dirname(__file__), 'style.qss')
+            if os.path.exists(style_path):
+                with open(style_path, 'r', encoding='utf-8') as f:
+                    qss = f.read()
+                app = QApplication.instance()
+                if app:
+                    app.setStyleSheet(qss)
+                else:
+                    self.setStyleSheet(qss)
+            else:
+                app = QApplication.instance()
+                if app:
+                    app.setStyleSheet("")
+                else:
+                    self.setStyleSheet("")
+        except Exception:
+            # 任何异常时确保不抛出，保持默认样式
+            try:
+                app = QApplication.instance()
+                if app:
+                    app.setStyleSheet("")
+                else:
+                    self.setStyleSheet("")
+            except Exception:
+                pass
 
         # 如果有指定文件需要打开，则打开它
         if self.file_to_open and os.path.exists(self.file_to_open):
@@ -233,20 +267,6 @@ class MainWindow(QMainWindow):
         unregister_assoc_action.triggered.connect(self.unregisterFileAssociations)
         system_integration_menu.addAction(unregister_assoc_action)
 
-        # 主题菜单
-        theme_menu = menubar.addMenu(self.lang_mgr.t('menus', 'theme'))
-
-        # 默认主题
-        default_theme = QAction(self.lang_mgr.t('theme_menu', 'default_theme'), self, checkable=True)
-        default_theme.setChecked(config_manager.get("theme", "default") == "default")
-        default_theme.triggered.connect(lambda: self.changeTheme('default'))
-        theme_menu.addAction(default_theme)
-
-        # 深色主题
-        dark_theme = QAction(self.lang_mgr.t('theme_menu', 'dark_theme'), self, checkable=True)
-        dark_theme.setChecked(config_manager.get("theme", "default") == "dark")
-        dark_theme.triggered.connect(lambda: self.changeTheme('dark'))
-        theme_menu.addAction(dark_theme)
 
         # 插件菜单
         plugin_menu = menubar.addMenu(self.lang_mgr.t('menus', 'plugin'))
@@ -643,60 +663,6 @@ class MainWindow(QMainWindow):
         else:
             self.status_label.setText('语法检查: 发现错误')
 
-    def applyTheme(self, theme_name):
-        """应用主题"""
-        if theme_name == 'dark':
-            # 设置深色主题样式
-            self.setStyleSheet("""
-                QMainWindow {
-                    background-color: #2d2d2d;
-                }
-                QTextEdit {
-                    background-color: #1e1e1e;
-                    color: #dcdcdc;
-                    border: 1px solid #3d3d3d;
-                }
-                QMenuBar {
-                    background-color: #333333;
-                    color: white;
-                }
-                QMenuBar::item {
-                    background: transparent;
-                }
-                QMenuBar::item:selected {
-                    background: #555555;
-                }
-                QToolBar {
-                    background-color: #333333;
-                    border: 1px solid #555555;
-                }
-                QStatusBar {
-                    background-color: #333333;
-                    color: white;
-                }
-                QPushButton {
-                    background-color: #444444;
-                    border: 1px solid #666666;
-                    padding: 5px;
-                }
-                QPushButton:hover {
-                    background-color: #555555;
-                }
-                QComboBox {
-                    background-color: #444444;
-                    color: white;
-                    border: 1px solid #666666;
-                }
-            """)
-        elif theme_name == 'default':
-            # 恢复默认主题
-            self.setStyleSheet("")
-
-    def changeTheme(self, theme_name):
-        """更改主题"""
-        self.applyTheme(theme_name)
-        # 保存主题设置到配置
-        config_manager.set("theme", theme_name)
 
     def updateCursorPosition(self):
         """更新光标位置显示"""
@@ -721,7 +687,16 @@ class MainWindow(QMainWindow):
             try:
                 os.makedirs("plugins", exist_ok=True)
                 shutil.copy2(plugin_path, dest_path)
-                QMessageBox.information(self, '成功', f'插件 {plugin_filename} 已加载到插件目录')
+                # 记录为已加载插件并尝试应用
+                try:
+                    from lib_1 import plugin_manager
+                    success, msg = plugin_manager.execute_plugin(dest_path)
+                    if success:
+                        QMessageBox.information(self, '成功', f'插件 {plugin_filename} 已加载并应用')
+                    else:
+                        QMessageBox.warning(self, '提示', f'插件复制成功但应用失败: {msg}')
+                except Exception:
+                    QMessageBox.information(self, '成功', f'插件 {plugin_filename} 已加载到插件目录')
             except Exception as e:
                 QMessageBox.critical(self, '错误', f'加载插件失败: {str(e)}')
 
@@ -993,6 +968,12 @@ def main():
     if len(sys.argv) > 1:
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
 
+    # Load QSS plugins from config (if any) and apply to QApplication
+    try:
+        from lib_1 import plugin_manager
+        plugin_manager.load_plugins(QApplication.instance())
+    except Exception:
+        pass
     window = MainWindow(file_to_open)
     window.show()
 

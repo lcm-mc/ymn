@@ -1,7 +1,39 @@
 """
-预览窗口模块
-用于预览Markdown和HTML内容
+预览窗口模块（已暂时禁用全功能预览以降低依赖和运行时资源占用）
+该文件仍然导出 PreviewWindow 类，但只显示“预览已禁用”的占位窗口。
 """
+
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton
+from PyQt6.QtCore import Qt
+
+class PreviewWindow(QDialog):
+    """简化的预览占位窗口 — 暂时不进行 Markdown/HTML 渲染"""
+    def __init__(self, parent=None, content="", file_type="markdown", auto_update=True):
+        super().__init__(parent)
+        self.content = content
+        self.file_type = file_type.lower()
+        self.auto_update = auto_update
+        self.initUI()
+
+    def initUI(self):
+        self.setWindowTitle('预览（已禁用）')
+        self.resize(600, 200)
+        layout = QVBoxLayout()
+        msg = QLabel('预览功能已被禁用以提高大型文件编辑性能。\n如需预览，请在设置中重新启用。')
+        msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(msg)
+        btn = QPushButton('关闭')
+        btn.clicked.connect(self.close)
+        layout.addWidget(btn)
+        self.setLayout(layout)
+
+    def get_content(self):
+        return self.content
+
+    def update_preview(self):
+        # no-op
+        return
+
 
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QPlainTextEdit, QPushButton
 try:

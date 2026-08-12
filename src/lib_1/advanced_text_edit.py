@@ -35,6 +35,7 @@ from PyQt6.QtGui import QTextCursor
 import os
 import sys
 import importlib.util
+import re
 
 # 动态导入模块以解决导入问题
 def import_module_from_path(module_name, file_path):
@@ -120,7 +121,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 自动补全器（按文件类型启用）
         self.completer = QCompleter()
         self.completer.setWidget(self)
-        self.completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
 
         # 监听文本变化，实现实时更新
         self.textChanged.connect(self._on_text_changed)

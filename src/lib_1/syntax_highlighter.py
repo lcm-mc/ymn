@@ -322,13 +322,13 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self.highlighting_rules.append((QRegularExpression(pattern), comment_format))
     
     def setup_log_highlighting(self):
-        """设置日志文件语法高亮规则"""
+        """设置日志文件语法高亮规则（增强：IP、路径、异常、线程、UUID、十六进制、时长等）"""
         # 时间戳格式
         timestamp_format = QTextCharFormat()
         timestamp_format.setForeground(QColor("#6A8759"))
-        timestamp_pattern = r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\b'
+        timestamp_pattern = r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?\b'
         self.highlighting_rules.append((QRegularExpression(timestamp_pattern), timestamp_format))
-        
+
         # 日志级别格式
         level_format = QTextCharFormat()
         level_format.setForeground(QColor("#CC7832"))
@@ -336,6 +336,58 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         level_patterns = [r'\b(ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b', r'\b(FATAL|SEVERE)\b']
         for pattern in level_patterns:
             self.highlighting_rules.append((QRegularExpression(pattern), level_format))
+
+        # IP 地址
+        ip_format = QTextCharFormat()
+        ip_format.setForeground(QColor("#2874A6"))
+        ip_pattern = r'\b(?:\d{1,3}\.){3}\d{1,3}\b'
+        self.highlighting_rules.append((QRegularExpression(ip_pattern), ip_format))
+
+        # 文件路径
+        path_format = QTextCharFormat()
+        path_format.setForeground(QColor("#9876AA"))
+        path_pattern = r'([A-Za-z]:\\[\\\w\-\.\\/]+|/[^\s]+)'
+        self.highlighting_rules.append((QRegularExpression(path_pattern), path_format))
+
+        # 异常/Traceback
+        exc_format = QTextCharFormat()
+        exc_format.setForeground(QColor("#A52323"))
+        exc_format.setFontWeight(QFont.Weight.Bold)
+        exc_patterns = [r'\bTraceback\b', r'\bException\b', r'\bError\b']
+        for pattern in exc_patterns:
+            self.highlighting_rules.append((QRegularExpression(pattern), exc_format))
+
+        # 线程/线程ID/进程ID
+        thread_format = QTextCharFormat()
+        thread_format.setForeground(QColor("#6A8759"))
+        thread_pattern = r'\b(thread|tid|pid|process)[:=]?\s*\w+\b'
+        self.highlighting_rules.append((QRegularExpression(thread_pattern), thread_format))
+
+        # UUID
+        uuid_format = QTextCharFormat()
+        uuid_format.setForeground(QColor("#6897BB"))
+        uuid_pattern = r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b'
+        self.highlighting_rules.append((QRegularExpression(uuid_pattern), uuid_format))
+
+        # 十六进制/内存地址
+        hex_format = QTextCharFormat()
+        hex_format.setForeground(QColor("#CC7832"))
+        hex_pattern = r'\b0x[0-9A-Fa-f]+\b'
+        self.highlighting_rules.append((QRegularExpression(hex_pattern), hex_format))
+
+        # 时长/耗时，如 123ms, 1.23s
+        time_format = QTextCharFormat()
+        time_format.setForeground(QColor("#FF8C00"))
+        time_pattern = r'\b\d+(?:\.\d+)?\s*(?:ms|s|sec|secs|ms)\b'
+        self.highlighting_rules.append((QRegularExpression(time_pattern), time_format))
+
+        # 原始等级关键字（再次补充，以便更醒目）
+        level_format2 = QTextCharFormat()
+        level_format2.setForeground(QColor("#CC7832"))
+        level_format2.setFontWeight(QFont.Weight.Bold)
+        level_patterns2 = [r'\b(FATAL|ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b']
+        for pattern in level_patterns2:
+            self.highlighting_rules.append((QRegularExpression(pattern), level_format2))
     
     def setup_dat_highlighting(self):
         """设置DAT文件语法高亮规则（通常为二进制或特定格式，这里按文本处理）"""

@@ -141,22 +141,48 @@ class AdvancedTextEdit(QPlainTextEdit):
     def _delayed_syntax_check(self):
         """
         延迟执行的语法检查（在文本停止变化后执行）
-        受控地刷新语法高亮：对于较小文档直接 rehighlight，对于大文档跳过以避免卡顿
+        尝试增量高亮：优先高亮可见区域，后台分批高亮其他区域，避免阻塞主线程。
         """
         if not self.highlighter:
             return
         try:
-            block_count = self.document().blockCount()
+            total_blocks = self.document().blockCount()
         except Exception:
-            block_count = 0
-        if block_count <= MAX_AUTO_HIGHLIGHT_LINES:
+            total_blocks = 0
+        # 计算可见区域范围
+        try:
+            first_block = self.firstVisibleBlock().blockNumber()
+            visible_lines = max(50, self.viewport().height() // max(1, self.fontMetrics().height()) + 5)
+            last_block = first_block + visible_lines
+        except Exception:
+            first_block = 0
+            last_block = min(total_blocks - 1, 200)
+        # 立即高亮可见区域
+        try:
+            self.highlighter.highlight_blocks_range(first_block, last_block)
+        except Exception:
             try:
+                # 退回到全量高亮作为容错
                 self.highlighter.rehighlight()
             except Exception:
                 pass
-        else:
-            # 对于大文件，跳过全量自动高亮；可以在 UI 中提供手动刷新（外部触发 set_syntax_highlighting_for_format）
-            pass
+        # 如果仍有大量未高亮的块，安排后台分批高亮（使用 QTimer 允许事件循环响应）
+        remaining_start = last_block + 1
+        chunk = 500
+        def schedule_chunk(start):
+            if start >= total_blocks:
+                return
+            end = min(total_blocks - 1, start + chunk - 1)
+            try:
+                self.highlighter.highlight_blocks_range(start, end)
+            except Exception:
+                pass
+            # 继续安排下一批
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(10, lambda: schedule_chunk(end + 1))
+        if remaining_start < total_blocks:
+            from PyQt6.QtCore import QTimer
+            QTimer.singleShot(50, lambda: schedule_chunk(remaining_start))
     
     def load_file_with_highlighting(self, file_path):
         """
@@ -252,7 +278,74 @@ class AdvancedTextEdit(QPlainTextEdit):
         return is_valid, messages
 
     def keyPressEvent(self, event):
-        """增强：在 HTML/JSON 模式下提供简易补全提示（非完整 LSP）。"""
+        """增强：Tab → 插入 4 个空格，Shift+Tab 反向缩进，回车保留缩进；同时在 HTML/JSON 模式下提供简易补全提示。"""
+        from PyQt6.QtCore import Qt as _Qt
+        # 处理 Tab / Shift+Tab
+        if event.key() == _Qt.Key.Key_Tab and not (event.modifiers() & _Qt.KeyboardModifier.ShiftModifier):
+            cursor = self.textCursor()
+            if cursor.hasSelection():
+                # 对每一行添加缩进
+                start = cursor.selectionStart()
+                end = cursor.selectionEnd()
+                cursor.setPosition(start)
+                cursor.movePosition(QTextCursor.MoveOperation.StartOfLine)
+                start_pos = cursor.position()
+                cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+                cursor.movePosition(QTextCursor.MoveOperation.EndOfLine)
+                end_pos = cursor.position()
+                cursor.setPosition(start_pos)
+                # 逐行插入
+                while cursor.position() <= end_pos:
+                    cursor.insertText('    ')
+                    if not cursor.movePosition(QTextCursor.MoveOperation.Down):
+                        break
+                return
+            else:
+                self.insertPlainText('    ')
+                return
+        if event.key() in ( _Qt.Key.Key_Backtab, ) or (event.key() == _Qt.Key.Key_Tab and (event.modifiers() & _Qt.KeyboardModifier.ShiftModifier)):
+            # 取消缩进：删除每行前面的4个空格（如果存在）
+            cursor = self.textCursor()
+            if cursor.hasSelection():
+                start = cursor.selectionStart()
+                end = cursor.selectionEnd()
+                cursor.setPosition(start)
+                cursor.movePosition(QTextCursor.MoveOperation.StartOfLine)
+                start_pos = cursor.position()
+                cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+                cursor.movePosition(QTextCursor.MoveOperation.EndOfLine)
+                end_pos = cursor.position()
+                cursor.setPosition(start_pos)
+                while cursor.position() <= end_pos:
+                    cursor.select(QTextCursor.SelectionType.LineUnderCursor)
+                    line = cursor.selectedText()
+                    if line.startswith('    '):
+                        # 删除前4空格
+                        cursor.movePosition(QTextCursor.MoveOperation.StartOfLine)
+                        cursor.deleteChar()
+                        cursor.deleteChar()
+                        cursor.deleteChar()
+                        cursor.deleteChar()
+                    if not cursor.movePosition(QTextCursor.MoveOperation.Down):
+                        break
+                return
+        # 处理回车自动缩进
+        if event.key() in ( _Qt.Key.Key_Return, _Qt.Key.Key_Enter ):
+            cursor = self.textCursor()
+            cursor_pos = cursor.position()
+            cursor.movePosition(QTextCursor.MoveOperation.StartOfLine)
+            line = cursor.block().text()
+            leading_ws = ''
+            for ch in line:
+                if ch in (' ', '\t'):
+                    leading_ws += ' ' if ch == ' ' else '    '
+                else:
+                    break
+            super().keyPressEvent(event)
+            self.insertPlainText(leading_ws)
+            return
+
+        # 否则保留原行为并提供补全
         super().keyPressEvent(event)
         try:
             fmt = self.current_file_format

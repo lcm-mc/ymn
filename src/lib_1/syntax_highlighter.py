@@ -408,6 +408,28 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         # 处理多行注释（如果适用）
         if self.file_format in ['css', 'c', 'cpp', 'java', 'javascript']:
             self.highlight_multiline_comments(text)
+
+    def highlight_blocks_range(self, start_block, end_block):
+        """尝试增量高亮指定块范围（非阻塞调用者应分批调用以避免长时间阻塞）。
+        该方法直接调用 highlightBlock 对每个块进行处理，从而只高亮需要的区域。
+        """
+        doc = self.document()
+        # 限定范围
+        max_block = doc.blockCount() - 1
+        start = max(0, start_block)
+        end = min(max_block, end_block)
+        for i in range(start, end + 1):
+            block = doc.findBlockByNumber(i)
+            if not block.isValid():
+                continue
+            # 将当前块的文本传给 highlightBlock 以应用规则
+            try:
+                # reset block state
+                self.setCurrentBlockState(0)
+                self.highlightBlock(block.text())
+            except Exception:
+                # 保护性捕获，确保不会因为单块错误阻塞整个流程
+                continue
     
     def highlight_multiline_comments(self, text):
         """高亮多行注释"""

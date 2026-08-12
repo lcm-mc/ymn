@@ -23,8 +23,14 @@ Domestic mirror download methods will be provided when the first release is publ
 (expected to be hosted on lanzou.com, Quark, Alibaba Cloud Disk, etc.).
 """
 
-from PyQt6.QtWidgets import QTextEdit, QMessageBox, QFileDialog
-from PyQt6.QtCore import pyqtSignal, QTimer
+from PyQt6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
+from PyQt6.QtCore import pyqtSignal, QTimer, Qt
+from PyQt6.QtWidgets import QCompleter
+from PyQt6.QtCore import QStringListModel
+import threading
+
+MAX_AUTO_HIGHLIGHT_LINES = 5000
+
 from PyQt6.QtGui import QTextCursor
 import os
 import sys
@@ -55,7 +61,45 @@ syntax_checker_module = import_module_from_path('syntax_checker', syntax_checker
 SyntaxChecker = syntax_checker_module.SyntaxChecker
 
 
-class AdvancedTextEdit(QTextEdit):
+def detect_file_type(content, file_path=None):
+    """基于内容和（可选）文件路径尝试识别文件类型：html/json/markdown/other
+    返回小写格式名（例如 'html', 'json', 'md', 'text'）
+    """
+    if not content:
+        # fall back to extension
+        if file_path:
+            _, ext = os.path.splitext(file_path)
+            return ext.lstrip('.').lower() or 'text'
+        return 'text'
+
+    s = content.lstrip()[:2000].lower()
+    # HTML heuristics
+    if s.startswith('<!doctype') or '<html' in s or s.strip().startswith('<!doctype') or s.strip().startswith('<html') or re.search(r'<\s*[a-zA-Z]+\b', s):
+        return 'html'
+    # JSON heuristics
+    if s.startswith('{') or s.startswith('['):
+        try:
+            import json
+            json.loads(s)
+            return 'json'
+        except Exception:
+            # still treat as json-like if starts with { or [
+            return 'json'
+    # Markdown heuristics (lines starting with #, - , >, ```)
+    if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:
+        return 'md'
+    # fallback: use extension if provided
+    if file_path:
+        _, ext = os.path.splitext(file_path)
+        return ext.lstrip('.').lower() or 'text'
+    return 'text'
+
+
+class AdvancedTextEdit(QPlainTextEdit):
+    """
+    增强补充：支持后台加载、自动类型识别、受控自动刷新与简单补全
+    """
+
     """
     增强型文本编辑器，支持语法高亮和语法检查
     """
@@ -73,6 +117,11 @@ class AdvancedTextEdit(QTextEdit):
         self.syntax_check_timer.setSingleShot(True)  # 单次触发
         self.syntax_check_timer.timeout.connect(self._delayed_syntax_check)
         
+        # 自动补全器（按文件类型启用）
+        self.completer = QCompleter()
+        self.completer.setWidget(self)
+        self.completer.setCaseSensitivity(Qt.CaseInsensitive)
+
         # 监听文本变化，实现实时更新
         self.textChanged.connect(self._on_text_changed)
         
@@ -91,28 +140,49 @@ class AdvancedTextEdit(QTextEdit):
     def _delayed_syntax_check(self):
         """
         延迟执行的语法检查（在文本停止变化后执行）
+        受控地刷新语法高亮：对于较小文档直接 rehighlight，对于大文档跳过以避免卡顿
         """
-        # 更新语法高亮（QSyntaxHighlighter 会自动处理）
-        # 如果需要手动刷新，可以调用:
-        if self.highlighter:
-            self.highlighter.rehighlight()
+        if not self.highlighter:
+            return
+        try:
+            block_count = self.document().blockCount()
+        except Exception:
+            block_count = 0
+        if block_count <= MAX_AUTO_HIGHLIGHT_LINES:
+            try:
+                self.highlighter.rehighlight()
+            except Exception:
+                pass
+        else:
+            # 对于大文件，跳过全量自动高亮；可以在 UI 中提供手动刷新（外部触发 set_syntax_highlighting_for_format）
+            pass
     
     def load_file_with_highlighting(self, file_path):
         """
-        加载文件并根据扩展名设置语法高亮
+        异步加载文件并根据内容或扩展名设置语法高亮（后台线程读取文件以避免阻塞UI）
+        返回 True 表示开始加载，实际文本在加载完成后设置到编辑器
         """
-        try:
-            with open(file_path, 'r', encoding='utf-8') as file:
-                content = file.read()
+        def worker():
+            try:
+                with open(file_path, 'r', encoding='utf-8') as file:
+                    content = file.read()
+            except Exception as e:
+                content = None
+                err = e
+            # 在主线程设置文本与高亮
+            def finish():
+                if content is None:
+                    QMessageBox.critical(None, '错误', f'无法打开文件: {str(err)}')
+                    return
                 self.setPlainText(content)
-                
-            self.current_file_path = file_path
-            self.set_syntax_highlighting_for_file(file_path)
-            
-            return True
-        except Exception as e:
-            QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
-            return False
+                self.current_file_path = file_path
+                detected = detect_file_type(content, file_path)
+                # 优先使用内容识别
+                self.set_syntax_highlighting_for_format(detected)
+            QTimer.singleShot(0, finish)
+
+        threading.Thread(target=worker, daemon=True).start()
+        return True
     
     def save_file(self, file_path=None):
         """
@@ -131,27 +201,18 @@ class AdvancedTextEdit(QTextEdit):
             QMessageBox.critical(None, '错误', f'无法保存文件: {str(e)}')
             return False
     
-    def set_syntax_highlighting_for_file(self, file_path):
+    def set_syntax_highlighting_for_file(self, file_path, content=None):
         """
-        根据文件路径设置相应的语法高亮
+        根据文件路径或可选内容设置相应的语法高亮（内容优先）
         """
-        # 如果已有高亮器，先断开连接
         if self.highlighter:
             self.highlighter = None
-        
-        # 获取文件扩展名
-        _, ext = os.path.splitext(file_path)
-        file_ext = ext.lstrip('.').lower()
-        
-        # 更新当前文件格式
-        self.current_file_format = file_ext
-        
-        # 创建新的语法高亮器
-        self.highlighter = get_syntax_highlighter_for_file(self.document(), file_path)
-        
-        # 立即重新高亮
-        if self.highlighter:
-            self.highlighter.rehighlight()
+        if content:
+            fmt = detect_file_type(content, file_path)
+        else:
+            _, ext = os.path.splitext(file_path)
+            fmt = ext.lstrip('.').lower()
+        self.set_syntax_highlighting_for_format(fmt)
     
     def set_syntax_highlighting_for_format(self, file_format):
         """
@@ -167,13 +228,18 @@ class AdvancedTextEdit(QTextEdit):
         # 创建新的语法高亮器
         self.highlighter = SyntaxHighlighter(self.document(), self.current_file_format)
         
-        # 立即重新高亮
-        if self.highlighter:
-            self.highlighter.rehighlight()
+        # 立即重新高亮（受限于行数）
+        try:
+            if self.document().blockCount() <= MAX_AUTO_HIGHLIGHT_LINES:
+                if self.highlighter:
+                    self.highlighter.rehighlight()
+        except Exception:
+            if self.highlighter:
+                self.highlighter.rehighlight()
     
     def check_syntax(self):
         """
-        检查当前文档的语法
+        检查当前文档的语法（在主线程触发）
         """
         content = self.toPlainText()
         checker = SyntaxChecker()
@@ -183,6 +249,35 @@ class AdvancedTextEdit(QTextEdit):
         self.syntax_check_result.emit(is_valid, messages)
         
         return is_valid, messages
+
+    def keyPressEvent(self, event):
+        """增强：在 HTML/JSON 模式下提供简易补全提示（非完整 LSP）。"""
+        super().keyPressEvent(event)
+        try:
+            fmt = self.current_file_format
+        except Exception:
+            fmt = 'text'
+        cursor = self.textCursor()
+        cursor.select(QTextCursor.SelectionType.WordUnderCursor)
+        prefix = cursor.selectedText()
+        # HTML 补全（当输入 '<' 或单词为标签时）
+        if fmt in ('html', 'htm'):
+            if event.text() == '<' or prefix.startswith('<'):
+                tags = ['html','head','body','div','span','p','a','img','script','style','link','meta','title','h1','h2','ul','li','table','tr','td','th']
+                model = QStringListModel(tags)
+                self.completer.setModel(model)
+                cr = self.cursorRect()
+                cr.setWidth(200)
+                self.completer.complete(cr)
+        # JSON 补全（常量/常用键）
+        elif fmt in ('json','js'):
+            if prefix or event.text() in '"tfn{[':
+                items = ['true','false','null','"id"','"name"','"type"','"value"']
+                model = QStringListModel(items)
+                self.completer.setModel(model)
+                cr = self.cursorRect()
+                cr.setWidth(200)
+                self.completer.complete(cr)
     
     def get_current_file_format(self):
         """

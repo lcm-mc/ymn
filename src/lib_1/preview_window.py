@@ -3,7 +3,7 @@
 用于预览Markdown和HTML内容
 """
 
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QTextEdit, QPushButton
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QPlainTextEdit, QPushButton
 try:
     # 尝试导入 PyQt6 的 WebEngine 组件
     from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -14,6 +14,8 @@ except ImportError:
 from PyQt6.QtCore import Qt, QTimer
 import markdown
 import html
+
+MAX_AUTO_PREVIEW_LINES = 2000
 
 
 class PreviewWindow(QDialog):
@@ -41,8 +43,8 @@ class PreviewWindow(QDialog):
         # 创建分割器来显示原始内容和预览
         splitter = QSplitter(Qt.Orientation.Horizontal)
         
-        # 左侧显示原始内容
-        self.original_view = QTextEdit()
+        # 左侧显示原始内容（使用 QPlainTextEdit 以提升大文件性能）
+        self.original_view = QPlainTextEdit()
         self.original_view.setPlainText(self.content)
         self.original_view.setReadOnly(False)  # 允许编辑
         
@@ -73,11 +75,14 @@ class PreviewWindow(QDialog):
             update_btn.clicked.connect(self.update_preview)
             button_layout.addWidget(update_btn)
         else:
-            # 显示自动更新状态
+            # 显示自动更新状态并提供手动强制渲染按钮（以便大文件时仍可手动渲染）
             from PyQt6.QtWidgets import QLabel
             status_label = QLabel('🔄 自动更新已启用 (300ms 延迟)')
             status_label.setStyleSheet('color: #27ae60; font-weight: bold;')
             button_layout.addWidget(status_label)
+            force_btn = QPushButton('强制渲染')
+            force_btn.clicked.connect(self.update_preview)
+            button_layout.addWidget(force_btn)
         
         close_btn = QPushButton('关闭')
         close_btn.clicked.connect(self.close)
@@ -88,11 +93,22 @@ class PreviewWindow(QDialog):
         self.setLayout(layout)
     
     def _schedule_preview_update(self):
-        """延迟更新预览"""
-        if self.update_timer:
+        """延迟更新预览，文件过大时禁用自动预览以防卡顿"""
+        if not self.update_timer:
+            return
+        content = self.original_view.toPlainText()
+        if content.count('\n') > MAX_AUTO_PREVIEW_LINES:
+            # 文件过大：停止自动更新并提示简要信息
             if self.update_timer.isActive():
                 self.update_timer.stop()
-            self.update_timer.start(300)  # 300ms 延迟
+            try:
+                self.preview_view.setHtml("<p style='color:#c0392b;'>自动预览已禁用：文件过大，使用“强制渲染”手动渲染。</p>")
+            except Exception:
+                pass
+            return
+        if self.update_timer.isActive():
+            self.update_timer.stop()
+        self.update_timer.start(300)  # 300ms 延迟
     
     def update_preview(self):
         """更新预览内容"""

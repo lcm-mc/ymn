@@ -427,7 +427,7 @@ class MainWindow(QMainWindow):
         # 从main.py向上两级目录到达项目根目录
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
         project_root = os.path.dirname(main_py_dir)  # 项目根目录
-        version_file_path = os.path.join(project_root, "version.dat")
+        version_file_path = os.path.join("data","version.txt")
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -496,28 +496,7 @@ class MainWindow(QMainWindow):
             else:
                 QMessageBox.critical(self, self.lang_mgr.t('messages', 'failed', default='失败'), self.lang_mgr.t('messages', 'unregister_assoc_failed'))
 
-    def previewContent(self, file_type, split_screen=True):
-        """预览内容
-        
-        Args:
-            file_type: 文件类型 ('markdown', 'html' 等)
-            split_screen: 是否使用分屏模式（默认 True）
-        """
-        content = self.text_edit.toPlainText()
-        current_format = self.text_edit.get_current_file_format()
-        
-        # 如果没有指定文件类型，使用当前文件格式
-        if not file_type:
-            file_type = current_format
-        
-        if split_screen:
-            # 创建分屏实时预览窗口
-            preview_window = PreviewWindow(self, content, file_type, auto_update=True)
-            preview_window.show()  # 使用 show 而不是 exec，使其成为独立窗口
-        else:
-            # 传统模式，弹出对话框
-            preview_window = PreviewWindow(self, content, file_type, auto_update=False)
-            preview_window.exec()
+
 
     def openSpecificFile(self, file_path):
         """打开指定的文件"""
@@ -792,9 +771,7 @@ class MainWindow(QMainWindow):
 
 开发说明：
 - 用户可以使用JavaScript编写插件
-- 默认提供OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math等库支持
-- 其他库需要用户自行编写适配脚本
-- 建议用户编写EXE/BAT/VBS命令脚本，然后利用OS库调用
+- 需要帮助请前往README.MD
         """
         QMessageBox.information(self, '插件帮助', help_text)
 

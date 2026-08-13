@@ -1,16 +1,30 @@
 """
-Parser adapter using tree-sitter prebuilt language packages when available,
-with a robust fallback to heuristics if not.
-APIs:
-  parse_for_highlight(content, lang, start_row=0, end_row=None) -> dict(block -> [(start,len,cat),...])
-  get_completions(prefix, lang, context) -> list[str]
-  check_syntax(content, lang) -> (bool, [errors])
+Copyright (C) LCM_MC(https://github.com/LCMLCMLCMLCMM/ https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2024-2026
 
-This module will attempt to import (in priority order) prebuilt tree-sitter packages
-such as `tree_sitter_json`, `tree_sitter_html`, `tree_sitter_javascript`, etc.
-If available, it will configure Parser objects and reuse previous parse trees for
-fast incremental parsing.
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License
+as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version,
+with ADDITIONAL TERMS as stated in the LICENSE file
+in the root of this project.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE.
+
+See the GNU Affero General Public License,
+and the ADDITIONAL TERMS in the LICENSE file, for details.
+
+You should have received a copy of the
+GNU Affero General Public License along with this program.
+If not, see <https://www.gnu.org/licenses/>.
+
+Additional Terms apply; refer to the LICENSE file
+for the complete terms.
 """
+
+
 from typing import Dict, List, Tuple
 import re
 import importlib

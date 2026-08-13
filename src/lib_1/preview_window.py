@@ -1,7 +1,29 @@
 """
-预览窗口模块（已暂时禁用全功能预览以降低依赖和运行时资源占用）
-该文件仍然导出 PreviewWindow 类，但只显示“预览已禁用”的占位窗口。
+Copyright (C) LCM_MC(https://github.com/LCMLCMLCMLCMM/ https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2024-2026
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License
+as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version,
+with ADDITIONAL TERMS as stated in the LICENSE file
+in the root of this project.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE.
+
+See the GNU Affero General Public License,
+and the ADDITIONAL TERMS in the LICENSE file, for details.
+
+You should have received a copy of the
+GNU Affero General Public License along with this program.
+If not, see <https://www.gnu.org/licenses/>.
+
+Additional Terms apply; refer to the LICENSE file
+for the complete terms.
 """
+
 
 from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton
 from PyQt6.QtCore import Qt

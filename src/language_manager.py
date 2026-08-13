@@ -1,6 +1,23 @@
 """
-多语言支持模块
-提供应用程序的国际化 (i18n) 功能
+Copyright ©️ LCM_MC(https://github.com/LCMLCMLCMLCMM/ & https://github.com/lcm-mc/ & https://gitee.com/liu-chimo/ & ) 2024-2026
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+This software in this version is an open software.
+redistribution is strictly prohibited.
+If you mention this software, please provide the original repository address.
+Do not upload this software to other cloud platforms.
 """
 
 import json

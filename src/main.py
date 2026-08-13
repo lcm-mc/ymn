@@ -1,5 +1,5 @@
 """
-Cloud Ink Notes (Yunmo Note) - PyQt6 Text Editor
+Yunmo Note - PyQt6 Text Editor
 Copyright ©️ LCM_MC(https://github.com/LCMLCMLCMLCMM/) 2025
 
 This program is free software: you can redistribute it and/or modify

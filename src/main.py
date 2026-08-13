@@ -72,7 +72,7 @@ class MainWindow(QMainWindow):
         self.initUI()
 
     def initUI(self):
-        self.setWindowTitle('云墨笔记 - Yunmo Note')
+        self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记 - Yunmo Note'))
 
         # 从配置中恢复窗口大小
         width = config_manager.get("window_width", 800)
@@ -420,7 +420,7 @@ class MainWindow(QMainWindow):
         self.status_bar.addWidget(self.status_label)
 
         # 添加文件格式信息
-        self.format_label = QLabel(f"{self.lang_mgr.t('status_bar', 'format')}: 文本")
+        self.format_label = QLabel(f"{self.lang_mgr.t('status_bar', 'format')}: {self.lang_mgr.t('formats','text', default='文本')}")
         self.status_bar.addWidget(self.format_label)
 
         # 添加光标位置信息
@@ -523,9 +523,9 @@ class MainWindow(QMainWindow):
         if self.text_edit.load_file_with_highlighting(file_path):
             self.current_file_path = file_path
             file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-            self.setWindowTitle(f'云墨笔记 - {file_path}')
-            self.status_label.setText(f'已打开: {file_path}')
-            self.format_label.setText(f'格式: {file_ext}')
+            self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
+            self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
+            self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
 
             # 更新最近打开的文件列表
             config_manager.update_recent_files(file_path)
@@ -534,9 +534,9 @@ class MainWindow(QMainWindow):
         """新建文件"""
         self.text_edit.clear()
         self.current_file_path = ''
-        self.setWindowTitle('云墨笔记 - Yunmo Note - 新建文件')
-        self.status_label.setText('新建文件')
-        self.format_label.setText('格式: 文本')
+        self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {self.lang_mgr.t('titles','new_file', default='新建文件')}")
+        self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))
+        self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {self.lang_mgr.t('formats','text', default='文本')}")
 
     def openFile(self):
         """打开文件"""
@@ -599,11 +599,11 @@ class MainWindow(QMainWindow):
             if self.text_edit.load_file_with_highlighting(file_path):
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f'云墨笔记 - {file_path}')
-                self.status_label.setText(f'已打开: {file_path}')
-                self.format_label.setText(f'格式: {file_ext}')
+                self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
+                self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
+                self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
         else:
-            QMessageBox.warning(self, '错误', f'文件不存在: {file_path}')
+            QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
             # 从最近文件列表中移除不存在的文件
             recent_files = config_manager.get_recent_files()
             if file_path in recent_files:
@@ -624,7 +624,7 @@ class MainWindow(QMainWindow):
 
     def setFont(self):
         """设置字体"""
-        font, ok = QFontDialog.getFont(self.text_edit.font(), self, '选择字体')
+        font, ok = QFontDialog.getFont(self.text_edit.font(), self, self.lang_mgr.t('dialogs','select_font', default='选择字体'))
         if ok:
             self.text_edit.setFont(font)
             # 保存字体设置到配置
@@ -636,20 +636,20 @@ class MainWindow(QMainWindow):
         is_valid, messages = self.text_edit.check_syntax()
 
         if is_valid and not messages:  # 没有任何问题
-            QMessageBox.information(self, '语法检查',
-                                    f'{self.text_edit.get_current_file_format().upper()} 语法检查通过！')
+            msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
+            QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
         elif is_valid and messages:  # 有警告但没有错误
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Information)
-            msg_box.setWindowTitle('语法检查')
-            msg_box.setText(f'{self.text_edit.get_current_file_format().upper()} 语法检查完成，发现一些警告：')
+            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
         else:  # 存在错误
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Warning)
-            msg_box.setWindowTitle('语法检查')
-            msg_box.setText(f'{self.text_edit.get_current_file_format().upper()} 语法检查发现问题：')
+            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
 
@@ -657,11 +657,11 @@ class MainWindow(QMainWindow):
         """语法检查结果回调"""
         # 可以在这里处理语法检查结果，比如在状态栏显示提示
         if is_valid and not messages:
-            self.status_label.setText('语法检查: 通过')
+            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_ok', default='语法检查: 通过'))
         elif is_valid and messages:
-            self.status_label.setText('语法检查: 警告')
+            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_warning', default='语法检查: 警告'))
         else:
-            self.status_label.setText('语法检查: 发现错误')
+            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_error', default='语法检查: 发现错误'))
 
 
     def updateCursorPosition(self):
@@ -669,7 +669,7 @@ class MainWindow(QMainWindow):
         cursor = self.text_edit.textCursor()
         line = cursor.blockNumber() + 1
         col = cursor.columnNumber() + 1
-        self.cursor_pos_label.setText(f'行: {line}, 列: {col}')
+        self.cursor_pos_label.setText(self.lang_mgr.t('status_bar','line_col', line=line, col=col))
 
     def loadPlugin(self):
         """加载插件"""
@@ -692,25 +692,25 @@ class MainWindow(QMainWindow):
                     from lib_1 import plugin_manager
                     success, msg = plugin_manager.execute_plugin(dest_path)
                     if success:
-                        QMessageBox.information(self, '成功', f'插件 {plugin_filename} 已加载并应用')
+                        QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded_applied', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载并应用'))
                     else:
-                        QMessageBox.warning(self, '提示', f'插件复制成功但应用失败: {msg}')
+                        QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='提示'), self.lang_mgr.t('messages','plugin_copied_but_apply_failed', msg=msg, default=f'插件复制成功但应用失败: {msg}'))
                 except Exception:
-                    QMessageBox.information(self, '成功', f'插件 {plugin_filename} 已加载到插件目录')
+                    QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载到插件目录'))
             except Exception as e:
-                QMessageBox.critical(self, '错误', f'加载插件失败: {str(e)}')
+                QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_load_failed', error=str(e), default=f'加载插件失败: {str(e)}'))
 
     def executePlugin(self):
         """执行插件"""
         available_plugins = plugin_manager.get_available_plugins()
 
         if not available_plugins:
-            QMessageBox.information(self, '提示', '没有找到可用的插件')
+            QMessageBox.information(self, self.lang_mgr.t('messages','info', default='提示'), self.lang_mgr.t('messages','no_plugins', default='没有找到可用的插件'))
             return
 
         # 显示插件选择对话框
         plugin_name, ok = QInputDialog.getItem(
-            self, '执行插件', '选择要执行的插件:', available_plugins, 0, False
+            self, self.lang_mgr.t('dialogs','execute_plugin', default='执行插件'), self.lang_mgr.t('dialogs','select_plugin_to_run', default='选择要执行的插件:'), available_plugins, 0, False
         )
 
         if ok and plugin_name:
@@ -718,9 +718,9 @@ class MainWindow(QMainWindow):
             success, output = plugin_manager.execute_plugin(plugin_path)
 
             if success:
-                QMessageBox.information(self, '插件执行成功', f'插件 {plugin_name} 执行成功:\n{output}')
+                QMessageBox.information(self, self.lang_mgr.t('messages','plugin_exec_success', default='插件执行成功'), self.lang_mgr.t('messages','plugin_exec_success_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行成功:\n{output}'))
             else:
-                QMessageBox.critical(self, '插件执行失败', f'插件 {plugin_name} 执行失败:\n{output}')
+                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed', default='插件执行失败'), self.lang_mgr.t('messages','plugin_exec_failed_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行失败:\n{output}'))
 
     def managePlugins(self):
         """管理插件"""
@@ -729,7 +729,7 @@ class MainWindow(QMainWindow):
 
     def showPluginHelp(self):
         """显示插件帮助"""
-        help_text = """
+        help_text = self.lang_mgr.t('dialogs','plugin_help', default="""
 云墨笔记插件系统说明：
 
 支持的插件类型：
@@ -747,8 +747,8 @@ class MainWindow(QMainWindow):
 开发说明：
 - 用户可以使用JavaScript编写插件
 - 需要帮助请前往README.MD
-        """
-        QMessageBox.information(self, '插件帮助', help_text)
+""")
+        QMessageBox.information(self, self.lang_mgr.t('dialogs','plugin_help_title', default='插件帮助'), help_text)
 
     def closeEvent(self, event):
         """关闭事件处理"""
@@ -762,7 +762,7 @@ class MainWindow(QMainWindow):
         # 检查是否有未保存的更改
         if self.text_edit.document().isModified():
             reply = QMessageBox.question(
-                self, '确认', '文档已被修改，是否保存?',
+                self, self.lang_mgr.t('messages','confirm', default='确认'), self.lang_mgr.t('messages','document_modified_save', default='文档已被修改，是否保存?'),
                 QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel
             )
 
@@ -787,13 +787,13 @@ class FindReplaceDialog(QDialog):
         self.initUI()
 
     def initUI(self):
-        self.setWindowTitle('查找' + ('和替换' if self.replace_mode else ''))
+        self.setWindowTitle(self.lang_mgr.t('dialogs','find_title', default='查找') + (self.lang_mgr.t('dialogs','and_replace', default='和替换') if self.replace_mode else ''))
         self.setModal(True)
         layout = QVBoxLayout()
 
         # 查找部分
         find_layout = QHBoxLayout()
-        find_layout.addWidget(QLabel('查找:'))
+        find_layout.addWidget(QLabel(self.lang_mgr.t('dialogs','find_label', default='查找:')))
         self.find_input = QLineEdit()
         find_layout.addWidget(self.find_input)
         layout.addLayout(find_layout)
@@ -801,31 +801,31 @@ class FindReplaceDialog(QDialog):
         # 替换部分（仅在替换模式下显示）
         if self.replace_mode:
             replace_layout = QHBoxLayout()
-            replace_layout.addWidget(QLabel('替换为:'))
+            replace_layout.addWidget(QLabel(self.lang_mgr.t('dialogs','replace_label', default='替换为:')))
             self.replace_input = QLineEdit()
             replace_layout.addWidget(self.replace_input)
             layout.addLayout(replace_layout)
 
         # 选项
-        self.case_sensitive = QCheckBox('区分大小写')
+        self.case_sensitive = QCheckBox(self.lang_mgr.t('dialogs','case_sensitive', default='区分大小写'))
         layout.addWidget(self.case_sensitive)
 
         # 按钮
         button_layout = QHBoxLayout()
-        self.find_button = QPushButton('查找下一个')
+        self.find_button = QPushButton(self.lang_mgr.t('dialogs','find_next', default='查找下一个'))
         self.find_button.clicked.connect(self.find_next)
         button_layout.addWidget(self.find_button)
 
         if self.replace_mode:
-            self.replace_button = QPushButton('替换')
+            self.replace_button = QPushButton(self.lang_mgr.t('dialogs','replace', default='替换'))
             self.replace_button.clicked.connect(self.replace_current)
             button_layout.addWidget(self.replace_button)
 
-            self.replaceAll_button = QPushButton('全部替换')
+            self.replaceAll_button = QPushButton(self.lang_mgr.t('dialogs','replace_all', default='全部替换'))
             self.replaceAll_button.clicked.connect(self.replace_all)
             button_layout.addWidget(self.replaceAll_button)
 
-        self.close_button = QPushButton('关闭')
+        self.close_button = QPushButton(self.lang_mgr.t('dialogs','close', default='关闭'))
         self.close_button.clicked.connect(self.close)
         button_layout.addWidget(self.close_button)
 
@@ -845,7 +845,7 @@ class FindReplaceDialog(QDialog):
 
         found = self.text_edit.find(text_to_find, flags)
         if not found:
-            QMessageBox.information(self, '查找', '找不到指定的文本')
+            QMessageBox.information(self, self.lang_mgr.t('dialogs','find_title', default='查找'), self.lang_mgr.t('dialogs','not_found', default='找不到指定的文本'))
 
     def replace_current(self):
         """替换当前选中的文本"""
@@ -883,7 +883,7 @@ class FindReplaceDialog(QDialog):
             else:
                 break
 
-        QMessageBox.information(self, '替换完成', f'共替换了 {count} 处匹配项')
+        QMessageBox.information(self, self.lang_mgr.t('dialogs','replace_complete', default='替换完成'), self.lang_mgr.t('dialogs','replaced_count', count=count, default=f'共替换了 {count} 处匹配项'))
 
 
 class PluginManagementDialog(QDialog):
@@ -895,7 +895,7 @@ class PluginManagementDialog(QDialog):
         self.initUI()
 
     def initUI(self):
-        self.setWindowTitle('插件管理')
+        self.setWindowTitle(self.lang_mgr.t('dialogs','plugin_management', default='插件管理'))
         self.resize(500, 400)
 
         layout = QVBoxLayout()
@@ -908,15 +908,15 @@ class PluginManagementDialog(QDialog):
         # 按钮布局
         button_layout = QHBoxLayout()
 
-        self.refresh_btn = QPushButton('刷新')
+        self.refresh_btn = QPushButton(self.lang_mgr.t('dialogs','refresh', default='刷新'))
         self.refresh_btn.clicked.connect(self.refreshPluginList)
         button_layout.addWidget(self.refresh_btn)
 
-        self.delete_btn = QPushButton('删除')
+        self.delete_btn = QPushButton(self.lang_mgr.t('dialogs','delete', default='删除'))
         self.delete_btn.clicked.connect(self.deleteSelectedPlugin)
         button_layout.addWidget(self.delete_btn)
 
-        self.close_btn = QPushButton('关闭')
+        self.close_btn = QPushButton(self.lang_mgr.t('dialogs','close', default='关闭'))
         self.close_btn.clicked.connect(self.close)
         button_layout.addWidget(self.close_btn)
 
@@ -933,13 +933,13 @@ class PluginManagementDialog(QDialog):
         """删除选中的插件"""
         selected_items = self.plugin_list.selectedItems()
         if not selected_items:
-            QMessageBox.warning(self, '警告', '请先选择要删除的插件')
+            QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('dialogs','select_plugin_first', default='请先选择要删除的插件'))
             return
 
         for item in selected_items:
             plugin_name = item.text()
             reply = QMessageBox.question(
-                self, '确认删除', f'确定要删除插件 {plugin_name} 吗？',
+                self, self.lang_mgr.t('messages','confirm', default='确认删除'), self.lang_mgr.t('dialogs','confirm_delete_plugin', plugin=plugin_name, default=f'确定要删除插件 {plugin_name} 吗？'),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
@@ -948,9 +948,9 @@ class PluginManagementDialog(QDialog):
                 try:
                     os.remove(plugin_path)
                     self.plugin_list.takeItem(self.plugin_list.row(item))
-                    QMessageBox.information(self, '成功', f'插件 {plugin_name} 已删除')
+                    QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_deleted', plugin=plugin_name, default=f'插件 {plugin_name} 已删除'))
                 except Exception as e:
-                    QMessageBox.critical(self, '错误', f'删除插件失败: {str(e)}')
+                    QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_delete_failed', error=str(e), default=f'删除插件失败: {str(e)}'))
 
 
 def main():

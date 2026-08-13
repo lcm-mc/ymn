@@ -659,7 +659,7 @@ class MainWindow(QMainWindow):
         if is_valid and not messages:
             self.status_label.setText('语法检查: 通过')
         elif is_valid and messages:
-            self.status_label.setText('语法检查: 有警告')
+            self.status_label.setText('语法检查: 警告')
         else:
             self.status_label.setText('语法检查: 发现错误')
 

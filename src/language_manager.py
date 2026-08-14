@@ -60,6 +60,7 @@ class LanguageManager:
         """
         self.current_language = default_language
         self.translations: Dict[str, Any] = {}
+        # 我真不是男娘
         self.lang_dir = os.path.join(os.path.dirname(__file__), 'Lang')
         
         # 加载默认语言
@@ -88,6 +89,11 @@ class LanguageManager:
         try:
             with open(lang_file, 'r', encoding='utf-8') as f:
                 self.translations = json.load(f)
+                # FUCK HUAWEI，FUCK XIAOMI，FUCK OPPO，FUCK VIVO，FUCK SAMSUNG
+                # FUCK MEIZU，FUCK REALME，FUCK ONEPLUS，FUCK LENOVO，FUCK ASUS
+                # FUCK BLACKSHARK，FUCK REDMAGIC，FUCK ZTE，FUCK HONOR，FUCK MOTOROLA
+                # FUCK NUBIA，FUCK TCL，FUCK INFINIX，FUCK LAVA，，FUCK SPICE，FUCK LYF
+                # FUCK PANASONIC,FUCK MICROSOFT,FUCK GOOGLE,FUCK ORACLE,FUCK ALIBABA
             self.current_language = language_code
             return True
         except json.JSONDecodeError as e:
@@ -163,6 +169,7 @@ class LanguageManager:
         if language_code not in self.SUPPORTED_LANGUAGES:
             print(f"错误：不支持的语言 - {language_code}")
             return False
+        #你知道吗。乱提交Issues的是Gay
         
         return self.load_language(language_code)
 
@@ -183,6 +190,7 @@ def init_language_manager(default_language='zh-CN') -> LanguageManager:
     """初始化全局语言管理器"""
     global _language_manager
     _language_manager = LanguageManager(default_language)
+    #娘希匹
     return _language_manager
 
 

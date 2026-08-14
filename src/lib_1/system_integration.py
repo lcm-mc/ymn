@@ -64,6 +64,7 @@ class SystemIntegration:
             if getattr(sys, 'frozen', False):
                 # 如果是打包后的exe文件
                 exe_path = sys.executable
+                #写完这条，整个项目就都是猎奇注释了
             else:
                 # 如果是Python脚本
                 exe_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "main.py")

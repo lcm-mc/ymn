@@ -151,6 +151,8 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         attr_value_patterns = [r'"[^"]*"', r"'[^']*'"]
         for pattern in attr_value_patterns:
             self.highlighting_rules.append((QRegularExpression(pattern), attr_value_format))
+            #你知道吗，作者在写这个代码的时候，已经连续熬夜了三天三夜，眼睛都快瞎了，手都快抽筋了，但是他还是坚持写完了这个语法高亮器，因为他相信，这个项目会有一天被很多人使用，他的努力不会白费。
+            #上面是Github Copilot自动生成的,我只输入了“你知道吗，作者”然后按了下Tab
         
         # 注释格式
         comment_format = QTextCharFormat()
@@ -202,6 +204,8 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         """设置CSS语法高亮规则"""
         # 选择器格式
         selector_format = QTextCharFormat()
+        #我不想做重点中学与你有约
+        #宁波考试院，你个**，娘希匹!
         selector_format.setForeground(QColor("#CC7832"))
         selector_pattern = r'[a-zA-Z_-][a-zA-Z0-9_-]*\s*(?={)'
         self.highlighting_rules.append((QRegularExpression(selector_pattern), selector_format))
@@ -350,6 +354,13 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         path_format.setForeground(QColor("#9876AA"))
         path_pattern = r'([A-Za-z]:\\[\\\w\-\.\\/]+|/[^\s]+)'
         self.highlighting_rules.append((QRegularExpression(path_pattern), path_format))
+        #宋诏桥中学我草你妈
+        #为啥我妹不用上这个狗比学校！
+        #凭什么QaQ
+        #凭什么她能在乡下的小学上学！
+        #凭什么她能在云龙中学上学！
+        #凭什么她们学校不卷！
+        #凭什么她们学校作业那么少！
 
         # 异常/Traceback
         exc_format = QTextCharFormat()
@@ -388,6 +399,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         level_format2.setForeground(QColor("#CC7832"))
         level_format2.setFontWeight(QFont.Weight.Bold)
         level_patterns2 = [r'\b(FATAL|ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b']
+        #让我妹也去宋中受罪去！
         for pattern in level_patterns2:
             self.highlighting_rules.append((QRegularExpression(pattern), level_format2))
     

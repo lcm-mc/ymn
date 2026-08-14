@@ -78,7 +78,7 @@ class PreviewWindow(QDialog):
     def __init__(self, parent=None, content="", file_type="markdown", auto_update=True):
         super().__init__(parent)
         self.content = content
-        self.file_type = file_type.lower()
+        self.file_type = file_type.lower()              #为啥捷克人做的IDE一直报Warn
         self.auto_update = auto_update
         self.update_timer = None
         
@@ -110,8 +110,8 @@ class PreviewWindow(QDialog):
         self.preview_view = QWebEngineView()
         self.update_preview()
         
-        splitter.addWidget(self.original_view)
-        splitter.addWidget(self.preview_view)
+        splitter.addWidget(self.original_view)              #蔚蓝档案牛逼！
+        splitter.addWidget(self.preview_view)               #草你妈的悠星，三发九蓝一金！！！！！！！！！！！！！！！！！！！！！！！！！！！！！
         splitter.setSizes([500, 500])  # 平均分配空间
         
         # 添加标题

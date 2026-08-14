@@ -87,7 +87,7 @@ def load_plugins(app=None) -> List[str]:
             applied.append(fname)
             logger.info('加载样式插件: %s', fname)
         except Exception as e:
-            logger.error('读取 qss 插件失败 %s: %s', fname, e)
+            logger.error('读取 qss 插件失败 %s: %s', fname, e) #哈哈哈我要让猎奇注释遍布整个项目！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！
             continue
     if app and combined_qss:
         try:
@@ -122,8 +122,12 @@ def execute_plugin(plugin_path: str) -> (bool, str):
         from PyQt6.QtWidgets import QApplication
         app = QApplication.instance()
         if app:
-            load_plugins(app)
+            load_plugins(app)           #看到这行的人，救我!我不要开学！
+                                        #I DON'T WANT TO GO BACK TO SCHOOL!!!
         return True, '插件加载并记录成功'
     except Exception as e:
         logger.error('执行插件失败: %s', e)
         return False, str(e)
+
+#实验室制取学校：
+#S+Cl+O2+H==SCHOOL

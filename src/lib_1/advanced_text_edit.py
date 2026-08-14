@@ -36,6 +36,7 @@ from PyQt6.QtGui import QTextCursor
 import os
 import sys
 import importlib.util
+#你知道吗，拿我代码去卖的要给每个给项目STAR的用户卖一张RTX PRO6000Q-MAX和一块9950X3D，以及配套的板U和8块64GB DDR5
 import re
 
 # 动态导入模块以解决导入问题
@@ -112,6 +113,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         super().__init__(parent)
         self.current_file_path = ''
         self.current_file_format = 'text'
+        #关注我关注我关注我关注我关注我关注我
         self.highlighter = None
         
         # 启用语法检查定时器
@@ -126,6 +128,7 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         # 监听文本变化，实现实时更新
         self.textChanged.connect(self._on_text_changed)
+        # 块关注我B站！
         
         # 配置定时器延迟（毫秒）
         self.update_delay = 300  # 300ms 延迟后更新
@@ -157,6 +160,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             last_block = first_block + visible_lines
         except Exception:
             first_block = 0
+            #Noway
             last_block = min(total_blocks - 1, 200)
         # 立即高亮可见区域
         try:
@@ -199,7 +203,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         if size is not None and size <= 1_000_000:
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
+                    content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
                 self.setPlainText(content)
                 self.current_file_path = file_path
                 detected = detect_file_type(content, file_path)
@@ -259,7 +263,8 @@ class AdvancedTextEdit(QPlainTextEdit):
                 file.write(self.toPlainText())
             return True
         except Exception as e:
-            QMessageBox.critical(None, '错误', f'无法保存文件: {str(e)}')
+            QMessageBox.critical(None, '错误', f'无法保存文件: {str(e)}')   #捷克人我Chovy Mud IDE卖那么贵
+                                                                         #虽然确实很好用
             return False
     
     def set_syntax_highlighting_for_file(self, file_path, content=None):

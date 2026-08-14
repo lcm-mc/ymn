@@ -53,7 +53,7 @@ if not logger.handlers:
         logger.addHandler(fh)
     except Exception as e:
         # If file handler cannot be created, at least log to console
-        logger.warning('无法创建日志文件: %s', e)
+        logger.warning('无法创建日志文件: %s', e)   #两个笨蛋正在对视0v0
 
 def get_logger():
     return logger

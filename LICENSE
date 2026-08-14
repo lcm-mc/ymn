@@ -669,3 +669,7 @@ Additional Terms under GNU AGPL version 3, Section 7:
 2. Redistribution of the unmodified source code or compiled binaries of the original Program, in whole or in part, for a fee is strictly prohibited. This does not apply to derivative works.
 
 3. Commercial use and pricing of derivative works are permitted, provided that such derivative works clearly state that they are modified versions and prominently provide a link to the original repository of this Program.
+
+4. If the overall functionality along with details and small features haven't changed, it's considered the original version and not a derivative. The following situations can be considered derivatives:
+    1) Performance optimizations have been made
+    2) Functionality has been expanded

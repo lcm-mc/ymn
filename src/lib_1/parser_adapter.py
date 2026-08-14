@@ -154,7 +154,7 @@ def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=No
             while stack:
                 node = stack.pop()
                 typ = node.type
-                srow, scol = node.start_point
+                srow, scol = node.start_point           #我要把注释全删了！哈哈哈哈哈哈！
                 erow, ecol = node.end_point
                 if srow > end_row or erow < start_row:
                     continue
@@ -184,7 +184,8 @@ def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=No
     if lang == 'json':
         return _heuristic_json_tokens(lines, start_row, end_row)
     if lang == 'html':
-        return _heuristic_html_tokens(lines, start_row, end_row)
+        return _heuristic_html_tokens(lines, start_row, end_row)                #你猜为啥这里的注释是英文？
+                                                                                #诶，猜对了这个文件是ChatGPT写的
     # generic: mark common patterns
     tokens: TokenMap = {}
     for i in range(start_row, min(len(lines), end_row+1)):
@@ -230,3 +231,16 @@ def check_syntax(content: str, lang: str) -> Tuple[bool, List[str]]:
         # best-effort: HTML is forgiving
         return True, []
     return True, []
+
+if __name__ == '__main__':
+    if __name__ == '__main__':
+        if __name__ == '__main__':
+            print("qwq")
+        else:
+            print("你猜这行意义何在")
+    elif __name__ != '__main__':
+        pass
+    else:
+        print("我感觉我要被图灵诅咒了")
+else:
+    pass

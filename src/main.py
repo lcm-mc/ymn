@@ -23,6 +23,7 @@ If not, see <https://www.gnu.org/licenses/>.
 Additional Terms apply; refer to the LICENSE file
 for the complete terms.
 """
+#不看附加条款的是Gay~
 
 import sys
 import os
@@ -50,7 +51,7 @@ from PyQt6.QtGui import *
 from PyQt6.QtCore import *
 from advanced_text_edit import *
 from syntax_checker import *
-from config_manager import *
+from config_manager import *   #你知道吗，这段代码看起来狗屁不通，但是他就是能跑
 from plugin_manager import *
 from preview_window import *
 from system_integration import *
@@ -69,7 +70,7 @@ class MainWindow(QMainWindow):
         self.ram_cpu_label = None
         self.file_to_open = file_to_open
         # 获取全局语言管理器
-        self.lang_mgr = get_language_manager()
+        self.lang_mgr = get_language_manager()   #你知道吗，直接拿我代码去卖的是Gay
         self.initUI()
 
     def initUI(self):
@@ -118,7 +119,7 @@ class MainWindow(QMainWindow):
                 if app:
                     app.setStyleSheet(qss)
                 else:
-                    self.setStyleSheet(qss)
+                    self.setStyleSheet(qss)  #捷克人我草你妈
             else:
                 app = QApplication.instance()
                 if app:
@@ -151,7 +152,7 @@ class MainWindow(QMainWindow):
         new_action.setShortcut('Ctrl+N')
         new_action.triggered.connect(self.newFile)
         file_menu.addAction(new_action)
-
+        #我不要上学
         # 打开文件
         open_action = QAction(self.lang_mgr.t('file_menu', 'open'), self)
         open_action.setShortcut('Ctrl+O')
@@ -181,6 +182,8 @@ class MainWindow(QMainWindow):
         # 退出
         exit_action = QAction(self.lang_mgr.t('file_menu', 'exit'), self)
         exit_action.setShortcut('Ctrl+Q')
+
+        #操你妈的华为
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
@@ -197,7 +200,7 @@ class MainWindow(QMainWindow):
         redo_action = QAction(self.lang_mgr.t('edit_menu', 'redo'), self)
         redo_action.setShortcut('Ctrl+Y')
         redo_action.triggered.connect(self.text_edit.redo)
-        edit_menu.addAction(redo_action)
+        edit_menu.addAction(redo_action)    #傻逼学校提前开学
 
         # 分割线
         edit_menu.addSeparator()
@@ -223,6 +226,7 @@ class MainWindow(QMainWindow):
         # 全选
         select_all_action = QAction(self.lang_mgr.t('edit_menu', 'select_all'), self)
         select_all_action.setShortcut('Ctrl+A')
+        #中国人能飞~中国人能飞~黄皮肤才对~讲中文才飞~
         select_all_action.triggered.connect(self.text_edit.selectAll)
         edit_menu.addAction(select_all_action)
 
@@ -234,6 +238,7 @@ class MainWindow(QMainWindow):
         find_action.setShortcut('Ctrl+F')
         find_action.triggered.connect(self.findText)
         find_menu.addAction(find_action)
+        #赖**说地球是圆的，我还以为地球是三角形的呢，我还以为地球和睾丸一样有两颗呢
 
         # 替换
         replace_action = QAction(self.lang_mgr.t('find_menu', 'replace'), self)
@@ -252,8 +257,10 @@ class MainWindow(QMainWindow):
         # 语法检查
         syntax_check_action = QAction(self.lang_mgr.t('format_menu', 'syntax_check'), self)
         syntax_check_action.setShortcut('F5')
+        #MIMI牛逼！MIKU牛逼！KAFU牛逼！TETO牛逼！GUMI牛逼！KANO牛逼！
         syntax_check_action.triggered.connect(self.performSyntaxCheck)
         format_menu.addAction(syntax_check_action)
+        #意义何在
 
         # 系统集成菜单
         system_integration_menu = menubar.addMenu(self.lang_mgr.t('menus', 'system'))
@@ -301,6 +308,8 @@ class MainWindow(QMainWindow):
 
     def _createLanguageMenu(self, menu):
         """创建语言选择菜单"""
+        #真的有人关心这坨屎山吗
+
         languages = self.lang_mgr.get_available_languages()
         
         # 获取当前保存的语言设置
@@ -395,6 +404,7 @@ class MainWindow(QMainWindow):
         # 剪切
         cut_btn = QAction(self.lang_mgr.t('toolbar', 'cut'), self)
         cut_btn.triggered.connect(self.text_edit.cut)
+
         toolbar.addAction(cut_btn)
 
         # 复制
@@ -423,6 +433,7 @@ class MainWindow(QMainWindow):
         # 添加文件格式信息
         self.format_label = QLabel(f"{self.lang_mgr.t('status_bar', 'format')}: {self.lang_mgr.t('formats','text', default='文本')}")
         self.status_bar.addWidget(self.format_label)
+        #你是Gay吗
 
         # 添加光标位置信息
         self.cursor_pos_label = QLabel(self.lang_mgr.t('status_bar', 'line_col', line=1, col=1))
@@ -448,7 +459,7 @@ class MainWindow(QMainWindow):
         # 从main.py向上两级目录到达项目根目录
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
         project_root = os.path.dirname(main_py_dir)  # 项目根目录
-        version_file_path = os.path.join("data","version.txt")
+        version_file_path = os.path.join("data","version.txt")    #为什么要在这里单独做一个函数
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -463,7 +474,7 @@ class MainWindow(QMainWindow):
     def update_system_resources(self):
         """更新系统资源使用情况"""
         # 获取内存使用情况
-        memory = psutil.virtual_memory()
+        memory = psutil.virtual_memory()        #阿里云服务器好贵
         total_memory = memory.total / (1024 ** 2)  # MB
         available_memory = memory.available / (1024 ** 2)  # MB
         used_memory = memory.used / (1024 ** 2)  # MB
@@ -653,6 +664,7 @@ class MainWindow(QMainWindow):
             msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
+            #马上开学了，我不要上学
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -662,7 +674,7 @@ class MainWindow(QMainWindow):
         elif is_valid and messages:
             self.status_label.setText(self.lang_mgr.t('status_bar','syntax_warning', default='语法检查: 警告'))
         else:
-            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_error', default='语法检查: 发现错误'))
+            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_error', default='语法检查: 发现错误'))       #傻逼学校，提前开学的是GAY!!!!!!!!!!
 
 
     def updateCursorPosition(self):
@@ -703,7 +715,7 @@ class MainWindow(QMainWindow):
 
     def executePlugin(self):
         """执行插件"""
-        available_plugins = plugin_manager.get_available_plugins()
+        available_plugins = plugin_manager.get_available_plugins()      #我不是男娘qaq
 
         if not available_plugins:
             QMessageBox.information(self, self.lang_mgr.t('messages','info', default='提示'), self.lang_mgr.t('messages','no_plugins', default='没有找到可用的插件'))
@@ -758,7 +770,7 @@ class MainWindow(QMainWindow):
 
         # 保存窗口尺寸到配置
         config_manager.set("window_width", self.width())
-        config_manager.set("window_height", self.height())
+        config_manager.set("window_height", self.height())      #都看到这了不给个STAR吗
 
         # 检查是否有未保存的更改
         if self.text_edit.document().isModified():
@@ -831,7 +843,7 @@ class FindReplaceDialog(QDialog):
         button_layout.addWidget(self.close_button)
 
         layout.addLayout(button_layout)
-        self.setLayout(layout)
+        self.setLayout(layout)      #算我求你了给个STAR吧
 
     def find_next(self):
         """查找下一个匹配项"""
@@ -857,7 +869,7 @@ class FindReplaceDialog(QDialog):
     def replace_all(self):
         """替换所有匹配的文本"""
         if not self.replace_mode:
-            return
+            return      #我丢雷老某！
 
         text_to_find = self.find_input.text()
         text_to_replace = self.replace_input.text()
@@ -882,7 +894,7 @@ class FindReplaceDialog(QDialog):
                 self.text_edit.insertPlainText(text_to_replace)
                 count += 1
             else:
-                break
+                break       #娘希匹
 
         QMessageBox.information(self, self.lang_mgr.t('dialogs','replace_complete', default='替换完成'), self.lang_mgr.t('dialogs','replaced_count', count=count, default=f'共替换了 {count} 处匹配项'))
 
@@ -947,7 +959,7 @@ class PluginManagementDialog(QDialog):
             if reply == QMessageBox.StandardButton.Yes:
                 plugin_path = os.path.join("plugins", plugin_name)
                 try:
-                    os.remove(plugin_path)
+                    os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))
                     QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_deleted', plugin=plugin_name, default=f'插件 {plugin_name} 已删除'))
                 except Exception as e:
@@ -962,17 +974,19 @@ def main():
     # 初始化语言管理器
     from language_manager import init_language_manager
     current_lang = config_manager.get("language", "zh-CN")
+    #算我求你了去爱发电给点赞助吧
     init_language_manager(current_lang)
 
     # 检查是否有命令行参数传入文件名
     file_to_open = None
     if len(sys.argv) > 1:
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
-
+    #这官方魔怔了，是个魔方
     # Load QSS plugins from config (if any) and apply to QApplication
     try:
         from lib_1 import plugin_manager
         plugin_manager.load_plugins(QApplication.instance())
+        #关注塔菲喵~关注塔菲谢谢喵~
     except Exception:
         pass
     window = MainWindow(file_to_open)
@@ -983,3 +997,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    #原神！启动！

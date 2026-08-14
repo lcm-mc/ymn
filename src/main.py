@@ -492,11 +492,13 @@ class MainWindow(QMainWindow):
         self.system_monitor_timer = QTimer(self)
         self.system_monitor_timer.timeout.connect(self.update_system_resources)
         self.system_monitor_timer.start(2000)  # 每2秒更新一次
+        logging.info("启动系统监控定时器")
 
     def stop_system_monitoring(self):
         """停止系统监控定时器"""
         if self.system_monitor_timer:
             self.system_monitor_timer.stop()
+            logging.info("停止系统监控定时器")
 
     def registerFileAssociations(self):
         """注册文件关联"""
@@ -520,13 +522,16 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('messages', 'confirm_unregister_assoc'),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
+        logging.info("注销文件关联")
 
         if reply == QMessageBox.StandardButton.Yes:
             success = system_integration.unregister_file_associations()
             if success:
                 QMessageBox.information(self, self.lang_mgr.t('messages', 'success', default='成功'), self.lang_mgr.t('messages', 'unregister_assoc_success'))
+                logging.info("成功")
             else:
                 QMessageBox.critical(self, self.lang_mgr.t('messages', 'failed', default='失败'), self.lang_mgr.t('messages', 'unregister_assoc_failed'))
+                logging.error(f"错误:{self.lang_mgr.t('messages', 'unregister_assoc_failed')}")
 
 
 
@@ -538,7 +543,7 @@ class MainWindow(QMainWindow):
             self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
             self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
             self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
-
+            logging.info(f"文件已加载: {file_path}")
             # 更新最近打开的文件列表
             config_manager.update_recent_files(file_path)
 
@@ -549,6 +554,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {self.lang_mgr.t('titles','new_file', default='新建文件')}")
         self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))
         self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {self.lang_mgr.t('formats','text', default='文本')}")
+        logging.info("用户选择新建文件")
 
     def openFile(self):
         """打开文件"""
@@ -556,7 +562,7 @@ class MainWindow(QMainWindow):
             self, self.lang_mgr.t('dialogs', 'open_file'), '',
             self._getFileFilters()
         )
-        
+        logging.info(f"用户选择打开文件路径: {file_path}")
         if file_path:
             # 使用高级文本编辑器加载文件
             if self.text_edit.load_file_with_highlighting(file_path):
@@ -565,7 +571,7 @@ class MainWindow(QMainWindow):
                 self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-
+                logging.info(f"文件已加载: {file_path}")
                 # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
 
@@ -583,7 +589,7 @@ class MainWindow(QMainWindow):
             self, self.lang_mgr.t('dialogs', 'save_file'), '',
             self._getFileFilters()
         )
-
+        logging.info(f"用户选择另存为路径: {file_path}")
         if file_path:
             if self.text_edit.save_file(file_path):
                 self.current_file_path = file_path
@@ -594,6 +600,7 @@ class MainWindow(QMainWindow):
 
                 # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
+        logging.info(f"文件已保存: {file_path}")
 
     def updateRecentFilesMenu(self, menu):
         """更新最近打开的文件菜单"""
@@ -613,9 +620,11 @@ class MainWindow(QMainWindow):
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
                 self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
                 self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
+                logging.info(f"文件已加载: {file_path}")
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
         else:
             QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
+            logging.warning(f"尝试加载不存在的文件: {file_path}")
             # 从最近文件列表中移除不存在的文件
             recent_files = config_manager.get_recent_files()
             if file_path in recent_files:
@@ -642,10 +651,12 @@ class MainWindow(QMainWindow):
             # 保存字体设置到配置
             config_manager.set("font_family", font.family())
             config_manager.set("font_size", font.pointSize())
+            logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
         """执行语法检查"""
         is_valid, messages = self.text_edit.check_syntax()
+        logging.info(f"语法检查结果: is_valid={is_valid}, messages={messages}")
 
         if is_valid and not messages:  # 没有任何问题
             msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
@@ -664,7 +675,7 @@ class MainWindow(QMainWindow):
             msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
-            #马上开学了，我不要上学
+            logging.info("语法检查发现问题: " + '\n'.join(messages))
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -690,6 +701,7 @@ class MainWindow(QMainWindow):
             self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
             self._getPluginFilters()
         )
+        logging.info(f"用户选择加载插件: {plugin_path}")
 
         if plugin_path:
             # 将插件复制到插件目录
@@ -708,9 +720,11 @@ class MainWindow(QMainWindow):
                         QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded_applied', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载并应用'))
                     else:
                         QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='提示'), self.lang_mgr.t('messages','plugin_copied_but_apply_failed', msg=msg, default=f'插件复制成功但应用失败: {msg}'))
-                except Exception:
+                except Exception as e:
+                    logging.error(f"执行插件 {plugin_filename} 时发生错误: {str(e)}")
                     QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载到插件目录'))
             except Exception as e:
+                logging.error(f"加载插件 {plugin_path} 时发生错误: {str(e)}")
                 QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_load_failed', error=str(e), default=f'加载插件失败: {str(e)}'))
 
     def executePlugin(self):
@@ -725,6 +739,7 @@ class MainWindow(QMainWindow):
         plugin_name, ok = QInputDialog.getItem(
             self, self.lang_mgr.t('dialogs','execute_plugin', default='执行插件'), self.lang_mgr.t('dialogs','select_plugin_to_run', default='选择要执行的插件:'), available_plugins, 0, False
         )
+        logging.info(f"用户选择执行插件: {plugin_name}, 确认: {ok}")
 
         if ok and plugin_name:
             plugin_path = os.path.join("plugins", plugin_name)
@@ -737,6 +752,7 @@ class MainWindow(QMainWindow):
 
     def managePlugins(self):
         """管理插件"""
+        logging.info("打开插件管理对话框")
         dialog = PluginManagementDialog(self)
         dialog.exec()
 
@@ -762,17 +778,21 @@ class MainWindow(QMainWindow):
 - 需要帮助请前往README.MD
 """)
         QMessageBox.information(self, self.lang_mgr.t('dialogs','plugin_help_title', default='插件帮助'), help_text)
+        logging.info("显示插件帮助信息")
 
     def closeEvent(self, event):
         """关闭事件处理"""
         # 停止系统监控
         self.stop_system_monitoring()
+        logging.info("系统监控已停止")
 
         # 保存窗口尺寸到配置
         config_manager.set("window_width", self.width())
         config_manager.set("window_height", self.height())      #都看到这了不给个STAR吗
+        logging.info(f"窗口尺寸已保存: {self.width()}x{self.height()}")
 
         # 检查是否有未保存的更改
+        logging.info("检查文档是否有未保存的更改")
         if self.text_edit.document().isModified():
             reply = QMessageBox.question(
                 self, self.lang_mgr.t('messages','confirm', default='确认'), self.lang_mgr.t('messages','document_modified_save', default='文档已被修改，是否保存?'),
@@ -780,9 +800,11 @@ class MainWindow(QMainWindow):
             )
 
             if reply == QMessageBox.StandardButton.Save:
+                logging.info("保存更改")
                 self.saveFile()
                 event.accept()
             elif reply == QMessageBox.StandardButton.Discard:
+                logging.info("丢弃更改")
                 event.accept()
             else:
                 event.ignore()
@@ -794,6 +816,7 @@ class FindReplaceDialog(QDialog):
     """查找和替换对话框"""
 
     def __init__(self, parent=None, text_edit=None, replace_mode=False):
+        logging.info("正在初始化查找和替换对话框")
         super().__init__(parent)
         self.text_edit = text_edit
         self.replace_mode = replace_mode
@@ -897,6 +920,7 @@ class FindReplaceDialog(QDialog):
                 break       #娘希匹
 
         QMessageBox.information(self, self.lang_mgr.t('dialogs','replace_complete', default='替换完成'), self.lang_mgr.t('dialogs','replaced_count', count=count, default=f'共替换了 {count} 处匹配项'))
+        logging.info(f"用户执行了全部替换，共替换了 {count} 处匹配项")
 
 
 class PluginManagementDialog(QDialog):
@@ -905,6 +929,7 @@ class PluginManagementDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.parent_window = parent
+        logging.info("正在初始化插件管理对话框")
         self.initUI()
 
     def initUI(self):
@@ -947,6 +972,7 @@ class PluginManagementDialog(QDialog):
         selected_items = self.plugin_list.selectedItems()
         if not selected_items:
             QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('dialogs','select_plugin_first', default='请先选择要删除的插件'))
+            logging.warn("用户尝试删除插件但未选择任何插件")
             return
 
         for item in selected_items:
@@ -955,6 +981,7 @@ class PluginManagementDialog(QDialog):
                 self, self.lang_mgr.t('messages','confirm', default='确认删除'), self.lang_mgr.t('dialogs','confirm_delete_plugin', plugin=plugin_name, default=f'确定要删除插件 {plugin_name} 吗？'),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
+            logging.info(f"用户尝试删除插件 {plugin_name}, 用户选择: {'Yes' if reply == QMessageBox.StandardButton.Yes else 'No'}")
 
             if reply == QMessageBox.StandardButton.Yes:
                 plugin_path = os.path.join("plugins", plugin_name)
@@ -962,35 +989,45 @@ class PluginManagementDialog(QDialog):
                     os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))
                     QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_deleted', plugin=plugin_name, default=f'插件 {plugin_name} 已删除'))
+                    logging.info(f"插件 {plugin_name} 已删除")
                 except Exception as e:
                     QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_delete_failed', error=str(e), default=f'删除插件失败: {str(e)}'))
+                    logging.error(f"删除插件 {plugin_name} 失败: {str(e)}")
 
 
 def main():
+    logging.info("老大我们这样真的能拿到STAR吗")
     app = QApplication(sys.argv)
     app.setApplicationName('云墨笔记')
     app.setOrganizationName('Yunmo')
+    logging.info("正在启动")
+    logging.info("加载配置文件")
     
     # 初始化语言管理器
     from language_manager import init_language_manager
     current_lang = config_manager.get("language", "zh-CN")
+    logging.info(f"当前语言设置: {current_lang}, 正在初始化语言管理器")
     #算我求你了去爱发电给点赞助吧
     init_language_manager(current_lang)
 
     # 检查是否有命令行参数传入文件名
     file_to_open = None
+    logging.info("检查命令行参数")
     if len(sys.argv) > 1:
+        logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
     # Load QSS plugins from config (if any) and apply to QApplication
     try:
         from lib_1 import plugin_manager
         plugin_manager.load_plugins(QApplication.instance())
+        logging.info("已加载插件")
         #关注塔菲喵~关注塔菲谢谢喵~
     except Exception:
         pass
     window = MainWindow(file_to_open)
     window.show()
+    logging.info("主窗口显示")
 
     sys.exit(app.exec())
 

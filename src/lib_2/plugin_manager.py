@@ -95,6 +95,7 @@ class PluginManager:
             
             if result.returncode == 0:
                 return True, result.stdout
+            #谁来陪我玩钢四，Steam好友码1845362680
             else:
                 return False, result.stderr
         except Exception as e:

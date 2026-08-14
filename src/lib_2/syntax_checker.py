@@ -95,14 +95,16 @@ class SyntaxChecker:
         # 检查标签是否成对出现
         # 简单的正则表达式检查，更复杂的检查需要使用HTML解析库
         opening_tags = re.findall(r'<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>', content)
+
         closing_tags = re.findall(r'</([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>', content)
         
-        # 这里只是简单示例，实际HTML验证需要更复杂的逻辑
+        # 实际HTML验证需要更复杂的逻辑
         # 在实际应用中，可以使用BeautifulSoup或lxml进行完整的HTML验证
         
         # 检查是否有不匹配的标签
         # 注意：这里简化了检查逻辑，实际应该考虑嵌套结构
         # 更完整的检查可以使用html.parser或外部库
+        #但是我就是不想改
         
         # 检查是否有未闭合的标签（简单检查）
         tag_stack = []
@@ -132,7 +134,7 @@ class SyntaxChecker:
         检查CSS语法
         :param content: CSS内容字符串
         :return: (is_valid, errors_list)
-        """
+        """ #快来玩MC，我的Minecraft账号叫LCM_MC，服务器mcp7.rhymc.com:1054
         try:
             # 使用cssutils进行CSS语法检查
             parser = cssutils.CSSParser()
@@ -195,6 +197,7 @@ class SyntaxChecker:
         if content.count('(') != content.count(')'):
             warnings.append("Markdown警告: 圆括号数量不匹配")
         if content.count('`') % 2 != 0:
+            #Gay
             warnings.append("Markdown警告: 反引号数量不匹配（可能缺少结束反引号）")
         
         return True, warnings  # Markdown语法检查通常是警告而非错误

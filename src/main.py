@@ -47,10 +47,12 @@ from logging.handlers import RotatingFileHandler
 from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
-from lib_2.syntax_checker import *
+#以下为自定义库
+from lib_1.advanced_text_edit import *
 from lib_2.syntax_checker import *
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
+# also keep module-level reference for plugin_manager (used as module elsewhere)
 from lib_1 import plugin_manager
 from lib_1.preview_window import *
 from lib_1.system_integration import *

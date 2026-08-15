@@ -48,3 +48,31 @@
 2026-08-15 19:26:15,694 INFO root 系统监控已停止
 2026-08-15 19:26:15,696 INFO root 窗口尺寸已保存: 951x821
 2026-08-15 19:26:15,696 INFO root 检查文档是否有未保存的更改
+2026-08-15 21:06:42,869 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 21:06:42,870 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 21:06:42,870 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 21:06:42,922 INFO root 正在启动
+2026-08-15 21:06:42,922 INFO root 加载配置文件
+2026-08-15 21:06:42,923 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 21:06:42,923 INFO root 检查命令行参数
+2026-08-15 21:06:52,868 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 21:06:52,869 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 21:06:52,869 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 21:06:52,883 INFO root 正在启动
+2026-08-15 21:06:52,883 INFO root 加载配置文件
+2026-08-15 21:06:52,883 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 21:06:52,883 INFO root 检查命令行参数
+2026-08-15 21:07:02,225 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 21:07:02,225 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 21:07:02,225 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 21:07:02,240 INFO root 正在启动
+2026-08-15 21:07:02,240 INFO root 加载配置文件
+2026-08-15 21:07:02,240 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 21:07:02,240 INFO root 检查命令行参数
+2026-08-15 21:07:02,328 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 21:07:02,522 INFO root 主窗口显示
+2026-08-15 21:07:03,717 INFO root 语法检查结果: is_valid=True, messages_count=1
+2026-08-15 21:07:07,232 INFO root 停止系统监控定时器
+2026-08-15 21:07:07,232 INFO root 系统监控已停止
+2026-08-15 21:07:07,234 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 21:07:07,234 INFO root 检查文档是否有未保存的更改

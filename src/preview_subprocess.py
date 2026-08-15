@@ -20,7 +20,8 @@ except Exception:
 
 from PyQt6.QtCore import QTimer
 
-
+# 你猜为啥这文件用PyCharm打开全是报错但是真用的时候没事？
+# 英文Pycharm眼瞎
 def main(html_path):
     app = QApplication(sys.argv)
 

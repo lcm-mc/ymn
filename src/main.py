@@ -2,7 +2,7 @@
 Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
 
 This program is free software. You can redistribute it and/or modify it
-under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+under the terms of the WTFPL (Do What The F**k You Want To Public License),
 Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
@@ -47,12 +47,10 @@ from logging.handlers import RotatingFileHandler
 from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
-#以下为自定义库
-from lib_1.advanced_text_edit import *
+from lib_2.syntax_checker import *
 from lib_2.syntax_checker import *
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
-# also keep module-level reference for plugin_manager (used as module elsewhere)
 from lib_1 import plugin_manager
 from lib_1.preview_window import *
 from lib_1.system_integration import *

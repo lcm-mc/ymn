@@ -23,13 +23,14 @@ If not, see <https://www.gnu.org/licenses/>.
 Additional Terms apply; refer to the LICENSE file
 for the complete terms.
 */
-
-// 不！为啥他们说我是男娘QaQ
-// 我从来没在他们面前穿过女装啊QaQ
-// 他们怎么知道的…
-// 对了，这个是要你自己写的
-// 如果这个文件是空的
-// 就是系统默认主题
-// 如果你想自定义主题
-// 就在这个文件里写你的样式
-// 写法看Qt Style Sheets的官方文档<https://doc.qt.io/qt-6/zh/stylesheet.html>
+/*
+不！为啥他们说我是男娘QaQ
+我从来没在他们面前穿过女装啊QaQ
+他们怎么知道的…
+对了，这个是要你自己写的
+如果这个文件是空的
+就是系统默认主题
+如果你想自定义主题
+就在这个文件里写你的样式
+写法看Qt Style Sheets的官方文档<https://doc.qt.io/qt-6/zh/stylesheet.html>
+*/

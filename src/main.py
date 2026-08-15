@@ -20,13 +20,7 @@ import sys
 import os
 
 
-# 添加当前目录到模块搜索路径
-current_dir = os.path.dirname(__file__)
-lib_1_path = os.path.join(current_dir, 'lib_1')
-lib_2_path = os.path.join(current_dir, 'lib_2')
-
-sys.path.insert(0, lib_1_path)
-sys.path.insert(0, lib_2_path)
+# Using package-qualified imports for local libraries (lib_1 and lib_2 are packages)
 
 # 帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):
@@ -57,16 +51,17 @@ from logging.handlers import RotatingFileHandler
 from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
-from advanced_text_edit import *
-from syntax_checker import *
-from config_manager import *
-from plugin_manager import *
-from preview_window import *
-from system_integration import *
+#以下为自定义库
+from lib_1.advanced_text_edit import *
+from lib_2.syntax_checker import *
+from lib_1.config_manager import *
+from lib_1.plugin_manager import *
+# also keep module-level reference for plugin_manager (used as module elsewhere)
+from lib_1 import plugin_manager
+from lib_1.preview_window import *
+from lib_1.system_integration import *
 from language_manager import *
 from language_manager import init_language_manager
-from lib_1 import plugin_manager
-from lib_1 import plugin_manager as plugin_manager
 
 class MainWindow(QMainWindow):
     def __init__(self, file_to_open=None):
@@ -1332,6 +1327,23 @@ def main():
     root_logger.setLevel(logging.DEBUG)
     logging.info("日志已初始化: %s", log_file)
     logging.debug("日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）")
+
+    # 启用 faulthandler，以便在出现 C 层面的访问冲突/段错误时将堆栈信息写入日志文件
+    try:
+        import faulthandler, signal
+        fh_path = os.path.join(log_dir, 'faulthandler.log')
+        fh_file = open(fh_path, 'a', buffering=1, encoding='utf-8')
+        faulthandler.enable(file=fh_file)
+        try:
+            # 尝试注册 SIGSEGV/SIGFPE 等信号的处理（Windows 上可能受限）
+            faulthandler.register(signal.SIGSEGV, file=fh_file, all_threads=True)
+            faulthandler.register(signal.SIGFPE, file=fh_file, all_threads=True)
+        except Exception:
+            # 可能在 Windows 上不完全支持 register，但 enable 已足够用于收集崩溃堆栈
+            pass
+        logging.info("faulthandler 已启用，路径: %s", fh_path)
+    except Exception as e:
+        logging.warning("无法启用 faulthandler: %s", e)
 
     app = QApplication(sys.argv)
     app.setApplicationName('云墨笔记')

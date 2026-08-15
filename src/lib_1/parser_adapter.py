@@ -27,11 +27,11 @@ Token = Tuple[int, int, str]
 TokenMap = Dict[int, List[Token]]
 
 TS_AVAILABLE = False
-TS_LANGS = {}          # lang -> language object
-PARSERS = {}           # lang -> Parser instance
-TREES = {}             # lang -> last Tree for incremental parsing
+TS_LANGS = {}          # 语言对象
+PARSERS = {}           # 解析器实例
+TREES = {}
 
-# candidate package names for common languages
+# 常用语言的候选
 LANG_PACKAGE_CANDIDATES = {
     'json': ['tree_sitter_json', 'tree_sitter-json', 'tree_sitter_json_language'],
     'html': ['tree_sitter_html', 'tree_sitter-html', 'tree_sitter_html_language'],
@@ -40,28 +40,25 @@ LANG_PACKAGE_CANDIDATES = {
     'css': ['tree_sitter_css', 'tree_sitter-css'],
 }
 
-# Try to import tree_sitter core
+# 尝试导入 tree_sitter
 try:
     from tree_sitter import Parser
-    # we won't require Language.build_library here; we prefer prebuilt packages
     TS_CORE_AVAILABLE = True
 except Exception:
     TS_CORE_AVAILABLE = False
 
-# Try to import prebuilt language packages and retrieve language() from them
+# 尝试导入预构建的语言包并从中获取 language()
 if TS_CORE_AVAILABLE:
     for lang, candidates in LANG_PACKAGE_CANDIDATES.items():
         for pkg in candidates:
             try:
                 m = importlib.import_module(pkg)
-                # many prebuilt packages expose a `language()` function
                 if hasattr(m, 'language'):
                     try:
                         lang_obj = m.language()
                         TS_LANGS[lang] = lang_obj
                         break
                     except Exception:
-                        # some packages might expose differently; skip if can't build
                         continue
             except Exception:
                 continue
@@ -135,10 +132,8 @@ def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=No
                 parser.set_language(TS_LANGS[lang])
                 PARSERS[lang] = parser
             old_tree = TREES.get(lang)
-            # Use parse with bytes for simplicity
             new_tree = parser.parse(bytes(content, 'utf8'), old_tree)
             TREES[lang] = new_tree
-            # Walk tree and produce tokens (lightweight categorization)
             tokens: TokenMap = {}
             cursor = new_tree.walk()
             stack = [new_tree.root_node]
@@ -163,12 +158,11 @@ def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=No
                 if cat:
                     length = max(0, ecol - scol)
                     tokens.setdefault(srow, []).append((scol, length, cat))
-                # push children
+
                 for c in node.children:
                     stack.append(c)
             return tokens
         except Exception:
-            # fallback to heuristics if tree-sitter parse fails
             pass
 
     # Heuristic fallbacks
@@ -191,9 +185,7 @@ def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=No
 
 def get_completions(prefix: str, lang: str, context: str = '') -> List[str]:
     lang = (lang or '').lower()
-    # If tree-sitter available, simple heuristics for completions (could be extended to queries)
     if TS_AVAILABLE and lang in TS_LANGS:
-        # Very small, safe rules: provide tag names for HTML, booleans/keys for JSON
         if lang in ('html','htm'):
             tags = ['html','head','body','div','span','p','a','img','script','style','link','meta','title','h1','h2','ul','li','table','tr','td','th']
             return [t for t in tags if t.startswith(prefix.strip('<'))]
@@ -219,7 +211,6 @@ def check_syntax(content: str, lang: str) -> Tuple[bool, List[str]]:
         except Exception as e:
             return False, [str(e)]
     if lang == 'html':
-        # best-effort: HTML is forgiving
         return True, []
     return True, []
 

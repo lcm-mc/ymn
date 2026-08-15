@@ -118,8 +118,6 @@ class SystemIntegration:
         在macOS上注册文件关联
         """
         try:
-            # 在macOS上，文件关联通常通过Info.plist处理
-            # 这里我们创建一个desktop文件作为示例
             import plistlib
             
             # 获取当前工作目录

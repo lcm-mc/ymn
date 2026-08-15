@@ -108,9 +108,7 @@ def execute_plugin(plugin_path: str) -> (bool, str):
             except Exception as e:
                 logger.error('复制插件失败: %s', e)
                 return False, f'复制插件失败: {e}'
-        # Record as loaded
         add_loaded_plugin(name)
-        # Attempt to apply immediately if app exists
         from PyQt6.QtWidgets import QApplication
         app = QApplication.instance()
         if app:

@@ -42,9 +42,9 @@ if not logger.handlers:
         fh = logging.FileHandler(LOG_FILE, encoding='utf-8')
         fh.setLevel(logging.DEBUG)
         fh.setFormatter(formatter)
-        logger.addHandler(fh) #这个文件好像是ChatGPT写的，不管了我要在这里写点什么
+        logger.addHandler(fh)
     except Exception as e:
-        # If file handler cannot be created, at least log to console
+        # 如果无法创建文件处理器，至少记录到控制台
         logger.warning('无法创建日志文件: %s', e)   #两个笨蛋正在对视0v0
 
 def get_logger():

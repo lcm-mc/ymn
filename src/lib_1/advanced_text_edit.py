@@ -24,9 +24,9 @@ from PyQt6.QtCore import QStringListModel
 import threading
 
 MAX_AUTO_HIGHLIGHT_LINES = 5000
-# Thresholds for large file streaming
-LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB — stream in chunks for files larger than this
-CHUNK_SIZE = 1 * 1024 * 1024  # 1 MB chunks
+# 大文件流传输的阈值
+LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB — 大于这个文件就分块传输
+CHUNK_SIZE = 1 * 1024 * 1024  # 1 MB 的块
 
 from PyQt6.QtGui import QTextCursor
 import os
@@ -64,29 +64,29 @@ def detect_file_type(content, file_path=None):
     返回小写格式名（例如 'html', 'json', 'md', 'text'）
     """
     if not content:
-        # fall back to extension
+        # 回退到扩展
         if file_path:
             _, ext = os.path.splitext(file_path)
             return ext.lstrip('.').lower() or 'text'
         return 'text'
 
     s = content.lstrip()[:2000].lower()
-    # HTML heuristics
+    # HTML 启发式
     if s.startswith('<!doctype') or '<html' in s or s.strip().startswith('<!doctype') or s.strip().startswith('<html') or re.search(r'<\s*[a-zA-Z]+\b', s):
         return 'html'
-    # JSON heuristics
+    # JSON 启发式
     if s.startswith('{') or s.startswith('['):
         try:
             import json
             json.loads(s)
             return 'json'
         except Exception:
-            # still treat as json-like if starts with { or [
+            # 如果以 { 或 [ 开头，仍然视作类似 JSON
             return 'json'
-    # Markdown heuristics (lines starting with #, - , >, ```)
-    if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:
+
+    if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:    ## Markdown 启发式（以 #、-、>、``` 开头的行）
         return 'md'
-    # fallback: use extension if provided
+    # 备用：如果有提供扩展，就使用扩展
     if file_path:
         _, ext = os.path.splitext(file_path)
         return ext.lstrip('.').lower() or 'text'
@@ -230,7 +230,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                             try:
                                 text_chunk = decoder.decode(b)
                             except Exception:
-                                # fallback: try replace errors
+                                # 回退：尝试替换错误
                                 text_chunk = b.decode('utf-8', errors='replace')
                             def append_chunk(chunk=text_chunk, first=first_chunk):
                                 try:
@@ -248,7 +248,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                             except Exception:
                                 append_chunk()
                             first_chunk = False
-                    # flush any decoder buffered bytes
+                    # 清空解码器缓冲的字节
                     try:
                         tail = decoder.decode(b'', final=True)
                         if tail:
@@ -261,15 +261,15 @@ class AdvancedTextEdit(QPlainTextEdit):
                     if err:
                         QMessageBox.critical(None, '错误', f'无法打开文件: {str(err)}')
                         return
-                    # set current path and decide highlighting based on size
+                    # 设置当前路径并根据大小决定高亮显示
                     self.current_file_path = file_path
-                    # Use first N chars to detect type — do not trigger full highlighting for huge files
+                    # 使用前 N 个字符来检测类型 — 不要对大文件触发完整高亮
                     try:
                         doc_text = self.document().toPlainText()[:4000]
                     except Exception:
                         doc_text = ''
                     detected = detect_file_type(doc_text, file_path)
-                    # For huge files, avoid heavy highlighting
+                    # 对于大文件，避免大量高亮
                     logging.info(f"大文件已分块加载: {file_path} (size={size}) — 禁用自动高亮以避免卡顿")
                     self.highlighter = None
                     self._last_text_snapshot = None
@@ -302,11 +302,11 @@ class AdvancedTextEdit(QPlainTextEdit):
                 self.set_syntax_highlighting_for_format(detected)
                 # 保存快照
                 self._last_text_snapshot = content
-            # Schedule on main thread
+
+            # 在主线程上调度
             try:
                 QTimer.singleShot(0, finish)
             except Exception:
-                # As a last resort, call directly (may be unsafe but better than silent failure)
                 try:
                     finish()
                 except Exception:

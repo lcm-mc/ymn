@@ -78,47 +78,96 @@ class SyntaxChecker:
     @staticmethod
     def check_html_syntax(content):
         """
-        检查HTML语法（基本检查）
+        使用 html.parser 进行 HTML 基本语法检查，检测未闭合标签、错误嵌套和多余的结束标签。
         :param content: HTML内容字符串
         :return: (is_valid, errors_list)
         """
-        errors = []
-        
-        # 检查标签是否成对出现
-        # 简单的正则表达式检查，更复杂的检查需要使用HTML解析库
-        opening_tags = re.findall(r'<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>', content)
+        from html.parser import HTMLParser
 
-        closing_tags = re.findall(r'</([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>', content)
-        
-        # 实际HTML验证需要更复杂的逻辑
-        # 在实际应用中，可以使用BeautifulSoup或lxml进行完整的HTML验证
-        
-        # 检查是否有不匹配的标签
-        # 注意：这里简化了检查逻辑，实际应该考虑嵌套结构
-        # 更完整的检查可以使用html.parser或外部库
-        #但是我就是不想改
-        
-        # 检查是否有未闭合的标签（简单检查）
-        tag_stack = []
-        for match in re.finditer(r'</?([a-zA-Z][a-zA-Z0-9]*)', content):
-            full_match = match.group(0)
-            tag_name = match.group(1)
-            
-            if full_match.startswith('</'):  # 结束标签
-                if not tag_stack or tag_stack[-1] != tag_name:
-                    errors.append(f"HTML语法警告: 可能存在不匹配的结束标签 '{tag_name}'")
+        # 错误收集器
+        class HTMLValidator(HTMLParser):
+            """HTML 验证器，基于 html.parser
+
+            主要策略：维护一个标签栈，当遇到开始标签时入栈，遇到结束标签时与栈顶匹配。
+            对于 void/自闭合标签（如 br, img）不入栈。
+            收集以下问题：
+              - 未预期的结束标签
+              - 结束标签与最近未闭合标签不匹配（错误嵌套）
+              - 文档结束后仍有未闭合标签
+
+            注：html.parser 会对某些错误做自动容错，但本验证器仍尽力报告明显的不一致性。
+            """
+            def __init__(self):
+                super().__init__()
+                # 存放 (tag, (lineno, offset)) 的栈，用于定位未闭合标签
+                self.stack = []
+                self.errors = []
+                # HTML 的 void 元素，不需要闭合
+                self.void_tags = {
+                    'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+                    'link', 'meta', 'param', 'source', 'track', 'wbr'
+                }
+
+            def handle_starttag(self, tag, attrs):
+                # 忽略 void 元素
+                if tag.lower() in self.void_tags:
+                    return
+                # 记录开始标签及其位置
+                self.stack.append((tag, self.getpos()))
+
+            def handle_startendtag(self, tag, attrs):
+                # 自闭合标签，例如 <tag />，不需要入栈
+                return
+
+            def handle_endtag(self, tag):
+                # 处理结束标签：应与栈顶匹配，否则报告问题
+                if not self.stack:
+                    lineno, col = self.getpos()
+                    self.errors.append(f"HTML语法警告: 未预期的结束标签 </{tag}> 行{lineno}, 列{col}")
+                    return
+
+                last_tag, (last_line, last_col) = self.stack[-1]
+                if last_tag.lower() == tag.lower():
+                    # 正确匹配，弹出栈顶
+                    self.stack.pop()
                 else:
-                    tag_stack.pop()
-            else:  # 开始标签
-                # 某些标签是自闭合的，不需要结束标签
-                self_closing_tags = {'br', 'hr', 'img', 'input', 'meta', 'link', 'area', 'base', 'col', 'embed', 'source', 'track', 'wbr'}
-                if tag_name.lower() not in self_closing_tags:
-                    tag_stack.append(tag_name)
-        
-        if tag_stack:
-            errors.append(f"HTML语法错误: 以下标签未闭合: {', '.join(tag_stack)}")
-        
-        return len(errors) == 0, errors
+                    # 嵌套不匹配：尝试在栈中查找对应的开始标签
+                    found_index = None
+                    for i in range(len(self.stack) - 1, -1, -1):
+                        if self.stack[i][0].lower() == tag.lower():
+                            found_index = i
+                            break
+                    lineno, col = self.getpos()
+                    if found_index is not None:
+                        # 在栈中找到了匹配的开始标签，但中间有未闭合标签
+                        unclosed = [t for t, _ in self.stack[found_index + 1:]]
+                        self.errors.append(
+                            f"HTML语法错误: 结束标签 </{tag}> 与最近未闭合标签 <{last_tag}> 不匹配 (行{lineno})，未闭合标签: {', '.join(unclosed)}"
+                        )
+                        # 弹出直到匹配的开始标签（视为自动补闭），保守处理以继续后续检查
+                        self.stack = self.stack[:found_index]
+                    else:
+                        # 完全没有找到对应的开始标签
+                        self.errors.append(f"HTML语法警告: 未匹配的结束标签 </{tag}> 行{lineno}")
+
+            def error(self, message):
+                # html.parser 要求实现此方法；记录解析器错误
+                self.errors.append(f"HTML解析错误: {message}")
+
+        parser = HTMLValidator()
+        try:
+            parser.feed(content)
+            parser.close()
+        except Exception as e:
+            # 如果解析过程中抛出异常，也记录为错误
+            return False, [f"HTML解析异常: {str(e)}"]
+
+        # 文档结束后仍有未闭合的标签
+        if parser.stack:
+            unclosed = [t for t, _ in parser.stack]
+            parser.errors.append(f"HTML语法错误: 以下标签未闭合: {', '.join(unclosed)}")
+
+        return len(parser.errors) == 0, parser.errors
     
     @staticmethod
     def check_css_syntax(content):

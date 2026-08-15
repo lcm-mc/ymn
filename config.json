@@ -30,5 +30,6 @@
         "dat",
         "txt",
         "py"
-    ]
+    ],
+    "loaded_plugins": []
 }

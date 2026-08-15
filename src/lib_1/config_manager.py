@@ -105,7 +105,8 @@ class ConfigManager:
         # 添加到列表开头
         recent_files.insert(0, file_path)
         # 限制列表长度为10
-        #但是为什么要限制(ο´･д･)??
+        # 但是为什么要限制(ο´･д･)??
+        # 算了，反正别人是这么写的awa
         recent_files = recent_files[:10]
         self.config["recent_files"] = recent_files
         self.save_config()

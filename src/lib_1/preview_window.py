@@ -45,7 +45,6 @@ class PreviewWindow(QDialog):
         return self.content
 
     def update_preview(self):
-        # no-op
         return
 
 

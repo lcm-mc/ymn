@@ -1419,7 +1419,7 @@ def main():
         run_in_background(_load_plugins, on_done=_on_plugins_loaded)
     except Exception:
         logging.exception("无法导入 plugin_manager")
-
+    # 写不动了
     window = MainWindow(file_to_open)
     window.show()
     logging.info("主窗口显示")

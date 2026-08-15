@@ -66,10 +66,10 @@ class LanguageManager:
         """
         加载指定语言文件
         
-        Args:
+        参数：
             language_code: 语言代码 (如 zh-CN, en-US)
             
-        Returns:
+        返回：
             bool: 加载成功返回 True，否则返回 False
         """
         lang_file = os.path.join(self.lang_dir, f'{language_code}.json')
@@ -99,11 +99,11 @@ class LanguageManager:
         """
         获取翻译文本
         
-        Args:
+        参数：
             *keys: 键的路径，例如 ('menus', 'file')
             default: 默认值（如果找不到翻译）
             
-        Returns:
+        返回：
             str: 翻译后的文本
         """
         current = self.translations
@@ -119,11 +119,11 @@ class LanguageManager:
         """
         格式化文本（替换占位符）
         
-        Args:
+        参数：
             text: 要格式化的文本
             **kwargs: 占位符参数
             
-        Returns:
+        返回：
             str: 格式化后的文本
         """
         try:
@@ -135,12 +135,12 @@ class LanguageManager:
         """
         便捷方法：获取并格式化翻译文本
         
-        Args:
+        参数：
             *keys: 键的路径
             default: 默认值
             **kwargs: 格式化参数
             
-        Returns:
+        返回：
             str: 翻译并格式化后的文本
         """
         text = self.get_text(*keys, default=default)
@@ -152,10 +152,10 @@ class LanguageManager:
         """
         切换语言
         
-        Args:
+        参数：
             language_code: 目标语言代码
             
-        Returns:
+        返回：
             bool: 切换成功返回 True
         """
         if language_code not in self.SUPPORTED_LANGUAGES:

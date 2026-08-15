@@ -15,6 +15,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
+import logging
 
 from PyQt6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
 from PyQt6.QtCore import pyqtSignal, QTimer, Qt
@@ -31,7 +32,6 @@ from PyQt6.QtGui import QTextCursor
 import os
 import sys
 import importlib.util
-#你知道吗，拿我代码去卖的要给每个给项目STAR的用户卖一张RTX PRO6000Q-MAX和一块9950X3D，以及配套的板U和8块64GB DDR5
 import re
 
 # 动态导入模块以解决导入问题

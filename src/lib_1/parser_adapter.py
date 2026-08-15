@@ -118,9 +118,8 @@ def _heuristic_html_tokens(lines, start_row, end_row):
 
 
 def parse_for_highlight(content: str, lang: str, start_row:int=0, end_row:int=None) -> TokenMap:
-    """Parse content for highlight tokens. If tree-sitter prebuilt language is available,
-    use it (with incremental parse if possible). Otherwise fall back to heuristics.
-    Returns a mapping block_number -> list of (start,len,category).
+    """解析内容以生成高亮标记。如果可用则使用预构建的 tree-sitter（支持增量解析），否则回退到启发式方法。
+    返回一个映射：块号 -> [(start, length, category), ...]。
     """
     if end_row is None:
         end_row = content.count('\n')

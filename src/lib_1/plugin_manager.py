@@ -33,7 +33,7 @@ if not os.path.exists(PLUGINS_DIR):
 
 
 def get_available_plugins() -> List[str]:
-    """Return list of plugin filenames under plugins/"""
+    """返回 plugins/ 目录下的插件文件名列表"""
     try:
         return [f for f in os.listdir(PLUGINS_DIR) if os.path.isfile(os.path.join(PLUGINS_DIR, f))]
     except Exception as e:
@@ -58,8 +58,8 @@ def remove_loaded_plugin(filename: str) -> None:
 
 
 def load_plugins(app=None) -> List[str]:
-    """Load .qss plugins recorded in config 'loaded_plugins'. Apply styles to QApplication if provided.
-    Returns list of successfully loaded plugin filenames.
+    """加载配置中记录的 .qss 插件（由 'loaded_plugins' 指定）。如果提供了 QApplication，则应用样式。
+    返回已成功加载的插件文件名列表。
     """
     loaded = config_manager.get('loaded_plugins', []) or []
     applied = []
@@ -91,8 +91,8 @@ def load_plugins(app=None) -> List[str]:
 
 
 def execute_plugin(plugin_path: str) -> (bool, str):
-    """For compatibility with UI: executing a plugin path. For .qss, load it and add to loaded list.
-    Returns (success, message)
+    """兼容 UI：执行指定插件路径。对于 .qss 文件，加载并记录为已加载。
+    返回 (success, message)：执行结果和消息。
     """
     try:
         if not os.path.exists(plugin_path):

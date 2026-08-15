@@ -1,6 +1,7 @@
 # Qt Style Sheet 完整教程
 
-_作者:LCM_MC_
+### **_作者:LCM_MC_**
+##### **_整理来自[Qt官方文档](https://doc.qt.io/qt-6/zh/stylesheet.html)_**
 
 ## 📖 目录
 

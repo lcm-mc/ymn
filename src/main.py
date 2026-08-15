@@ -19,14 +19,28 @@ SOFTWARE.
 import sys
 import os
 import re
+import re as _re
 import threading
 import time
 import logging
+import shutil
+import psutil
+import platform
+#你知道吗，这段代码看起来狗屁不通，但是他就是能跑
 from logging.handlers import RotatingFileHandler
+from PyQt6.QtWidgets import *
+from PyQt6.QtGui import *
+from PyQt6.QtCore import *
+from advanced_text_edit import *
+from syntax_checker import *
+from config_manager import *
+from plugin_manager import *
+from preview_window import *
+from system_integration import *
+from language_manager import *
 from language_manager import init_language_manager
 from lib_1 import plugin_manager
-import shutil
-import re as _re
+from lib_1 import plugin_manager as plugin_manager
 
 # 添加当前目录到模块搜索路径
 current_dir = os.path.dirname(__file__)
@@ -52,22 +66,6 @@ def run_in_background(func, on_done=None, on_error=None):
     t.start()
     return t
 
-
-from lib_1 import plugin_manager as plugin_manager
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
-from advanced_text_edit import *
-from syntax_checker import *
-from config_manager import *   #你知道吗，这段代码看起来狗屁不通，但是他就是能跑
-from plugin_manager import *
-from preview_window import *
-from system_integration import *
-from language_manager import *
-
-# 导入系统监控相关的库
-import psutil
-import platform
 
 
 class MainWindow(QMainWindow):
@@ -1223,7 +1221,7 @@ class FindReplaceDialog(QDialog):
         count = payload.get('count', 0)
         text = payload.get('text', '')
         if count == 0:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) #提示
             return
         self.editor.setPlainText(text)
         self.status_label.setText(self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配')
@@ -1354,7 +1352,7 @@ def main():
         logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
-    # Load QSS plugins from config (if any) and apply to QApplication (do in background)
+    # 从配置加载 QSS 插件（如果有的话）并应用到 QApplication（在后台进行）
     try:
 
         def _load_plugins():

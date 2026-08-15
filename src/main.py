@@ -358,6 +358,7 @@ class MainWindow(QMainWindow):
                 self.lang_mgr.t('language_messages', 'language_changed_title', default='语言切换'),
                 self.lang_mgr.t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。'),
             )
+            sys.exit(0)
 
         # 语言菜单
         language_menu = menubar.addMenu(self.lang_mgr.t('menus', 'language', default='语言 (&L)'))
@@ -1428,4 +1429,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    #原神！启动！
+    #:(

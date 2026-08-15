@@ -30,7 +30,7 @@ import sys
 from typing import Dict, Any, Callable
 from PyQt6.QtWidgets import QMessageBox
 import importlib.util
-
+# 听说女装写代码Bug少，是真的吗
 # 动态导入模块以解决导入问题
 def import_module_from_path(module_name, file_path):
     spec = importlib.util.spec_from_file_location(module_name, file_path)

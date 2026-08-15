@@ -194,17 +194,98 @@ class AdvancedTextEdit(QPlainTextEdit):
             size = os.path.getsize(file_path)
         except Exception:
             size = None
+        # 优先处理 HTML 文件：直接读取完整内容并在主线程设置（避免预览子进程或流式加载导致编辑器空白）
+        _, ext = os.path.splitext(file_path)
+        ext = ext.lstrip('.').lower()
+        if ext in ('html', 'htm'):
+            try:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        content = f.read()
+                except Exception:
+                    # 回退：二进制读取并替换错误以确保不会抛出
+                    with open(file_path, 'rb') as bf:
+                        content = bf.read().decode('utf-8', errors='replace')
+                in_background_thread = threading.current_thread() is not threading.main_thread()
+                if in_background_thread:
+                    def finish_in_main():
+                        try:
+                            logging.debug('finish_in_main(html): 开始在主线程设置文本 (len=%d) for %s', len(content), file_path)
+                            self.setPlainText(content)
+                            logging.debug('finish_in_main(html): setPlainText 已完成')
+                        except Exception:
+                            logging.exception('finish_in_main(html): setPlainText 失败')
+                        try:
+                            self.current_file_path = file_path
+                            detected = detect_file_type(content, file_path)
+                            self.set_syntax_highlighting_for_format(detected)
+                            self._last_text_snapshot = content
+                            logging.debug('finish_in_main(html): 语法高亮与路径设置完成')
+                        except Exception:
+                            logging.exception('finish_in_main(html): 更新格式/路径失败')
+                    try:
+                        QTimer.singleShot(0, finish_in_main)
+                    except Exception:
+                        logging.debug('无法使用 QTimer.singleShot, 直接调用 finish_in_main (html)')
+                        finish_in_main()
+                    return True
+                else:
+                    try:
+                        self.setPlainText(content)
+                        self.current_file_path = file_path
+                        detected = detect_file_type(content, file_path)
+                        self.set_syntax_highlighting_for_format(detected)
+                        self._last_text_snapshot = content
+                        return True
+                    except Exception as e:
+                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                        return False
+            except Exception as e:
+                QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                return False
+
         # 小于 1MB 同步读取以避免异步调度问题
         if size is not None and size <= 1_000_000:
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
-                self.setPlainText(content)
-                self.current_file_path = file_path
-                detected = detect_file_type(content, file_path)
-                self.set_syntax_highlighting_for_format(detected)
-                self._last_text_snapshot = content
-                return True
+                # 如果当前在后台线程中被调用，所有 GUI 操作必须调度回主线程
+                in_background_thread = threading.current_thread() is not threading.main_thread()
+                if in_background_thread:
+                    def finish_in_main():
+                        try:
+                            logging.debug('finish_in_main: 开始在主线程设置文本 (len=%d) for %s', len(content), file_path)
+                            self.setPlainText(content)
+                            logging.debug('finish_in_main: setPlainText 已完成')
+                        except Exception:
+                            logging.exception('finish_in_main: setPlainText 失败')
+                        try:
+                            self.current_file_path = file_path
+                            detected = detect_file_type(content, file_path)
+                            self.set_syntax_highlighting_for_format(detected)
+                            self._last_text_snapshot = content
+                            logging.debug('finish_in_main: 语法高亮与路径设置完成')
+                        except Exception:
+                            logging.exception('finish_in_main: 更新格式/路径失败')
+                    try:
+                        QTimer.singleShot(0, finish_in_main)
+                    except Exception:
+                        # 如果无法使用 QTimer，直接调用（风险自负）
+                        logging.debug('无法使用 QTimer.singleShot, 直接调用 finish_in_main')
+                        finish_in_main()
+                    return True
+                else:
+                    # 同步在主线程安全执行 GUI 更新
+                    try:
+                        self.setPlainText(content)
+                        self.current_file_path = file_path
+                        detected = detect_file_type(content, file_path)
+                        self.set_syntax_highlighting_for_format(detected)
+                        self._last_text_snapshot = content
+                        return True
+                    except Exception as e:
+                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                        return False
             except Exception as e:
                 QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
                 return False
@@ -234,6 +315,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                                 text_chunk = b.decode('utf-8', errors='replace')
                             def append_chunk(chunk=text_chunk, first=first_chunk):
                                 try:
+                                    logging.debug('append_chunk: append len=%d first=%s', len(chunk), first)
                                     if first:
                                         # replace initial content
                                         self.setPlainText(chunk)
@@ -241,8 +323,9 @@ class AdvancedTextEdit(QPlainTextEdit):
                                         cursor = self.textCursor()
                                         cursor.movePosition(QTextCursor.MoveOperation.End)
                                         cursor.insertText(chunk)
+                                    logging.debug('append_chunk: completed')
                                 except Exception:
-                                    pass
+                                    logging.exception('append_chunk: 追加文本失败')
                             try:
                                 QTimer.singleShot(0, append_chunk)
                             except Exception:

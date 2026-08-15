@@ -570,10 +570,36 @@ class MainWindow(QMainWindow):
                 logging.info(f"文件已加载: {file_path}")
                 # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
+                # 额外保障：如果为 HTML 文件，主线程再次读取并设置文本，确保编辑器可见内容
+                try:
+                    if file_ext in ('html','htm'):
+                        try:
+                            with open(file_path, 'r', encoding='utf-8') as f:
+                                content = f.read()
+                        except Exception:
+                            with open(file_path, 'rb') as bf:
+                                content = bf.read().decode('utf-8', errors='replace')
+                        try:
+                            self.text_edit.setPlainText(content)
+                            logging.debug('主线程再次设置 HTML 文本以确保可见')
+                        except Exception:
+                            logging.exception('主线程设置 HTML 文本失败')
+                except Exception:
+                    pass
             else:
                 logging.warning(f"加载文件失败或被取消: {file_path}")
 
-        run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        # 对于 HTML 文件优先同步加载以确保编辑器显示内容
+        file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
+        if file_ext in ('html', 'htm'):
+            try:
+                result = self.text_edit.load_file_with_highlighting(file_path)
+                _on_done(result)
+            except Exception as e:
+                logging.exception('同步加载 HTML 文件失败，退回到后台加载: %s', e)
+                run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        else:
+            run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def newFile(self):
         """新建文件"""
@@ -609,7 +635,17 @@ class MainWindow(QMainWindow):
             else:
                 QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_load_failed', default='加载文件失败'))
 
-        run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        # 对于 HTML 文件优先同步加载以确保编辑器显示内容
+        file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
+        if file_ext in ('html', 'htm'):
+            try:
+                result = self.text_edit.load_file_with_highlighting(file_path)
+                _on_done(result)
+            except Exception as e:
+                logging.exception('同步加载 HTML 文件失败，退回到后台加载: %s', e)
+                run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        else:
+            run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def saveFile(self):
         """保存文件（后台保存以避免阻塞）。"""

@@ -52,13 +52,21 @@ from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitte
 try:
     # 尝试导入 PyQt6 的 WebEngine 组件
     from PyQt6.QtWebEngineWidgets import QWebEngineView
-except ImportError:
-    # 如果无法导入 WebEngine，则使用普通的 QTextBrowser 作为备选
+except Exception:
+# 无法导入或创建 WebEngine 时不崩溃，使用 QTextBrowser 作为备选（更稳定）
     from PyQt6.QtWidgets import QTextBrowser as QWebEngineView
 
 from PyQt6.QtCore import Qt, QTimer
 import markdown
 import html
+import logging
+import subprocess
+import tempfile
+import sys
+import os
+
+# 标记：当 QWebEngine 导致问题时，应用会回退到 QTextBrowser
+USE_WEBENGINE = True
 
 MAX_AUTO_PREVIEW_LINES = 2000
 
@@ -98,11 +106,55 @@ class PreviewWindow(QDialog):
             self.original_view.textChanged.connect(self._schedule_preview_update)
         
         # 右侧显示渲染后的内容
-        self.preview_view = QWebEngineView()
+        self._preview_subproc = None
+        self._preview_tempfile = None
+
+        # 当需要隔离 WebEngine（用户选择）时，使用独立子进程渲染并在主窗口显示占位信息
+        if USE_WEBENGINE and self.file_type in ('html', 'htm', 'md', 'markdown'):
+            try:
+                # 创建临时文件用于与子进程通信（子进程会读取此文件）
+                tf = tempfile.NamedTemporaryFile(delete=False, suffix='.html', prefix='yunmo_preview_', dir=os.path.dirname(__file__))
+                tf_path = tf.name
+                tf.close()
+                self._preview_tempfile = tf_path
+
+                # 启动子进程（独立窗口）来渲染临时 HTML 文件
+                script_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'preview_subprocess.py')
+                self._preview_subproc = subprocess.Popen([sys.executable, script_path, tf_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+                # 在主窗口中显示占位文本，提示已在外部窗口打开预览
+                from PyQt6.QtWidgets import QLabel
+                placeholder = QLabel('外部预览窗口已在独立进程中打开（隔离的 WebEngine）')
+                placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.preview_view = placeholder
+            except Exception as e:
+                logging.exception('启动外部预览子进程失败，回退到内嵌渲染: %s', e)
+                try:
+                    if USE_WEBENGINE:
+                        self.preview_view = QWebEngineView()
+                    else:
+                        raise RuntimeError('WebEngine 已禁用')
+                except Exception as e2:
+                    logging.warning('无法创建 QWebEngineView，回退到 QTextBrowser: %s', e2)
+                    from PyQt6.QtWidgets import QTextBrowser
+                    self.preview_view = QTextBrowser()
+        else:
+            # 继续使用内嵌渲染（QWebEngineView 或 QTextBrowser）
+            try:
+                if USE_WEBENGINE:
+                    self.preview_view = QWebEngineView()
+                else:
+                    raise RuntimeError('WebEngine 已禁用')
+            except Exception as e:
+                logging.warning('无法创建 QWebEngineView，回退到 QTextBrowser: %s', e)
+                from PyQt6.QtWidgets import QTextBrowser
+                self.preview_view = QTextBrowser()
+
+        # 立即尝试更新预览（保护性地记录 setHtml 前后状态）
         self.update_preview()
-        
-        splitter.addWidget(self.original_view)              #蔚蓝档案牛逼！
-        splitter.addWidget(self.preview_view)               #草你妈的悠星，三发九蓝一金！！！！！！！！！！！！！！！！！！！！！！！！！！！！！
+
+        splitter.addWidget(self.original_view)
+        splitter.addWidget(self.preview_view)
         splitter.setSizes([500, 500])  # 平均分配空间
         
         # 添加标题
@@ -156,16 +208,92 @@ class PreviewWindow(QDialog):
         self.update_timer.start(300)  # 300ms 延迟
     
     def update_preview(self):
-        """更新预览内容"""
-        # 获取最新的原始内容
+        """更新预览内容：对 setHtml 做保护并在失败时回退到 QTextBrowser，记录日志以便调试崩溃前后的行为。"""
         self.content = self.original_view.toPlainText()
         html_content = self.generate_html()
-        self.preview_view.setHtml(html_content)
+
+        # 如果已经启动了预览子进程，则将 HTML 写入临时文件，由子进程读取并渲染
+        if getattr(self, '_preview_subproc', None):
+            try:
+                if self._preview_tempfile:
+                    # 原子写入：先写到临时文件再移动
+                    tmp_path = self._preview_tempfile + '.tmp'
+                    with open(tmp_path, 'w', encoding='utf-8') as f:
+                        f.write(html_content)
+                    try:
+                        os.replace(tmp_path, self._preview_tempfile)
+                    except Exception:
+                        # 在某些平台上 replace 可能受限，退回到普通写入
+                        with open(self._preview_tempfile, 'w', encoding='utf-8') as f:
+                            f.write(html_content)
+                return
+            except Exception:
+                logging.exception('写入外部预览临时文件失败，回退到内嵌渲染')
+                # 如果子进程不可用，继续使用内嵌渲染
+
+        # 内嵌渲染路径：保护性的 setHtml 调用
+        try:
+            logging.debug('尝试为预览视图设置 HTML（长度=%d）', len(html_content))
+        except Exception:
+            pass
+
+        try:
+            self.preview_view.setHtml(html_content)
+            try:
+                logging.debug('setHtml 调用完成')
+            except Exception:
+                pass
+        except Exception as e:
+            logging.exception('预览 setHtml 失败，回退到 QTextBrowser: %s', e)
+            try:
+                from PyQt6.QtWidgets import QTextBrowser
+                new_view = QTextBrowser()
+                new_view.setHtml(html_content)
+                try:
+                    layout = self.preview_view.parent().layout()
+                    for i in range(layout.count()):
+                        if layout.itemAt(i).widget() is self.preview_view:
+                            layout.insertWidget(i, new_view)
+                            break
+                except Exception:
+                    pass
+                try:
+                    self.preview_view.deleteLater()
+                except Exception:
+                    pass
+                self.preview_view = new_view
+            except Exception:
+                logging.exception('回退到 QTextBrowser 时发生异常')
     
     def get_content(self):
         """获取当前编辑的内容"""
         return self.original_view.toPlainText()
     
+    def closeEvent(self, event):
+        """窗口关闭时清理外部子进程和临时文件"""
+        try:
+            if getattr(self, '_preview_subproc', None):
+                try:
+                    self._preview_subproc.terminate()
+                except Exception:
+                    try:
+                        self._preview_subproc.kill()
+                    except Exception:
+                        pass
+                self._preview_subproc = None
+        except Exception:
+            pass
+        try:
+            if getattr(self, '_preview_tempfile', None):
+                try:
+                    os.remove(self._preview_tempfile)
+                except Exception:
+                    pass
+                self._preview_tempfile = None
+        except Exception:
+            pass
+        super().closeEvent(event)
+
     def generate_html(self):
         """根据文件类型生成HTML内容"""
         if self.file_type == 'markdown' or self.file_type == 'md':

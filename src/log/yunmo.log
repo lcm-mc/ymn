@@ -21,3 +21,105 @@
 2026-08-15 17:48:34,126 INFO root 系统监控已停止
 2026-08-15 17:48:34,127 INFO root 窗口尺寸已保存: 951x821
 2026-08-15 17:48:34,127 INFO root 检查文档是否有未保存的更改
+2026-08-15 17:50:11,548 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:50:11,548 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:50:11,549 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 17:50:11,570 INFO root 正在启动
+2026-08-15 17:50:11,570 INFO root 加载配置文件
+2026-08-15 17:50:11,571 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 17:50:11,571 INFO root 检查命令行参数
+2026-08-15 17:50:11,600 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 17:50:11,777 INFO root 主窗口显示
+2026-08-15 17:50:18,373 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 17:55:23,566 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:55:23,566 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:55:23,567 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 17:55:23,587 INFO root 正在启动
+2026-08-15 17:55:23,587 INFO root 加载配置文件
+2026-08-15 17:55:23,587 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 17:55:23,587 INFO root 检查命令行参数
+2026-08-15 17:55:23,706 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 17:55:23,896 INFO root 主窗口显示
+2026-08-15 17:55:31,181 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 17:57:09,407 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:57:09,408 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:57:09,408 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 17:57:09,427 INFO root 正在启动
+2026-08-15 17:57:09,427 INFO root 加载配置文件
+2026-08-15 17:57:09,427 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 17:57:09,428 INFO root 检查命令行参数
+2026-08-15 17:57:09,456 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 17:57:09,637 INFO root 主窗口显示
+2026-08-15 17:57:16,930 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 17:57:22,390 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 17:57:26,390 INFO root 停止系统监控定时器
+2026-08-15 17:57:26,390 INFO root 系统监控已停止
+2026-08-15 17:57:26,391 INFO root 窗口尺寸已保存: 913x303
+2026-08-15 17:57:26,391 INFO root 检查文档是否有未保存的更改
+2026-08-15 17:59:58,782 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:59:58,782 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:59:58,782 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 17:59:58,804 INFO root 正在启动
+2026-08-15 17:59:58,804 INFO root 加载配置文件
+2026-08-15 17:59:58,804 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 17:59:58,805 INFO root 检查命令行参数
+2026-08-15 17:59:58,805 INFO root 命令行参数传入文件: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 17:59:58,832 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 17:59:58,992 INFO root 主窗口显示
+2026-08-15 18:00:44,979 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:00:46,836 INFO root 停止系统监控定时器
+2026-08-15 18:00:46,837 INFO root 系统监控已停止
+2026-08-15 18:00:46,838 INFO root 窗口尺寸已保存: 913x303
+2026-08-15 18:00:46,838 INFO root 检查文档是否有未保存的更改
+2026-08-15 18:00:54,526 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:00:55,756 INFO root 停止系统监控定时器
+2026-08-15 18:00:55,756 INFO root 系统监控已停止
+2026-08-15 18:00:55,757 INFO root 窗口尺寸已保存: 913x303
+2026-08-15 18:00:55,757 INFO root 检查文档是否有未保存的更改
+2026-08-15 18:00:56,849 INFO root 丢弃更改
+2026-08-15 18:03:36,519 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 18:03:36,520 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 18:03:36,520 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 18:03:36,543 INFO root 正在启动
+2026-08-15 18:03:36,543 INFO root 加载配置文件
+2026-08-15 18:03:36,543 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 18:03:36,544 INFO root 检查命令行参数
+2026-08-15 18:03:36,544 INFO root 命令行参数传入文件: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:03:36,575 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 18:03:36,726 INFO root 主窗口显示
+2026-08-15 18:03:42,546 INFO root 用户选择打开文件路径: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:03:44,693 INFO root 停止系统监控定时器
+2026-08-15 18:03:44,693 INFO root 系统监控已停止
+2026-08-15 18:03:44,694 INFO root 窗口尺寸已保存: 913x303
+2026-08-15 18:03:44,694 INFO root 检查文档是否有未保存的更改
+2026-08-15 18:07:18,991 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 18:07:18,992 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 18:07:18,992 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 18:07:19,012 INFO root 正在启动
+2026-08-15 18:07:19,012 INFO root 加载配置文件
+2026-08-15 18:07:19,012 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 18:07:19,013 INFO root 检查命令行参数
+2026-08-15 18:07:19,013 INFO root 命令行参数传入文件: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:07:19,040 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 18:07:19,133 INFO root 文件已加载: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:07:19,558 INFO root 主窗口显示
+2026-08-15 18:07:24,956 INFO root 停止系统监控定时器
+2026-08-15 18:07:24,956 INFO root 系统监控已停止
+2026-08-15 18:07:24,958 INFO root 窗口尺寸已保存: 936x303
+2026-08-15 18:07:24,958 INFO root 检查文档是否有未保存的更改
+2026-08-15 18:08:40,481 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 18:08:40,481 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 18:08:40,482 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-15 18:08:40,502 INFO root 正在启动
+2026-08-15 18:08:40,502 INFO root 加载配置文件
+2026-08-15 18:08:40,502 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 18:08:40,502 INFO root 检查命令行参数
+2026-08-15 18:08:40,502 INFO root 命令行参数传入文件: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:08:40,582 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 18:08:40,670 INFO root 文件已加载: C:/Users/lcm_m/Desktop/Qt 样式表参考 _Qt 小工具 _Qt 6.11.1.html
+2026-08-15 18:08:40,741 DEBUG root 主线程再次设置 HTML 文本以确保可见
+2026-08-15 18:08:41,055 INFO root 主窗口显示
+2026-08-15 18:08:51,220 INFO root 停止系统监控定时器
+2026-08-15 18:08:51,221 INFO root 系统监控已停止
+2026-08-15 18:08:51,222 INFO root 窗口尺寸已保存: 957x303
+2026-08-15 18:08:51,223 INFO root 检查文档是否有未保存的更改

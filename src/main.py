@@ -117,8 +117,8 @@ class MainWindow(QMainWindow):
         # 创建状态栏
         self.createStatusBar()
 
-        # 设置窗口图标（预留）
-        # self.setWindowIcon(QIcon('assets/icon.png'))
+        # 设置窗口图标
+        self.setWindowIcon(QIcon('favicon.ico'))
 
         # 当前打开的文件路径
         self.current_file_path = ''

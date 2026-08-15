@@ -18,7 +18,7 @@ SOFTWARE.
 
 from PIL import Image
 try:
-    img = Image.open('../favicon.ico') # 确保这个路径是对的
+    img = Image.open('../src/favicon.ico') # 确保这个路径是对的
     img.verify() # 验证文件完整性
     print("图标文件有效")
 except Exception as e:

@@ -472,7 +472,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
 def get_file_extension_from_path(file_path):
     """从文件路径获取扩展名"""
     import os
-    _, ext = os.path.splitext(file_path)
+    _, ext = os.path.splitext(file_path)    #awa
     return ext.lstrip('.').lower()
 
 

@@ -97,6 +97,8 @@ class AdvancedTextEdit(QPlainTextEdit):
     """
     增强补充：支持后台加载、自动类型识别、受控自动刷新与简单补全
     """
+    # 用于将任意可调用调度到主线程执行（线程安全）
+    run_in_main_signal = pyqtSignal(object)
 
     """
     增强型文本编辑器，支持语法高亮和语法检查
@@ -124,7 +126,14 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 监听文本变化，实现实时更新
         self.textChanged.connect(self._on_text_changed)
         # 块关注我B站！
-        
+
+        # 将 run_in_main_signal 连接到执行回调（确保在主线程运行）
+        try:
+            self.run_in_main_signal.connect(lambda f: f())
+        except Exception:
+            # 运行时容错：如果连接失败，保持兼容性
+            pass
+
         # 配置定时器延迟（毫秒）
         self.update_delay = 300  # 300ms 延迟后更新
     
@@ -224,10 +233,14 @@ class AdvancedTextEdit(QPlainTextEdit):
                         except Exception:
                             logging.exception('finish_in_main(html): 更新格式/路径失败')
                     try:
-                        QTimer.singleShot(0, finish_in_main)
+                        # 从任意线程安全地调度回主线程执行
+                        self.run_in_main_signal.emit(finish_in_main)
                     except Exception:
-                        logging.debug('无法使用 QTimer.singleShot, 直接调用 finish_in_main (html)')
-                        finish_in_main()
+                        logging.debug('run_in_main_signal.emit 失败，退回到直接调用 finish_in_main (html)')
+                        try:
+                            finish_in_main()
+                        except Exception:
+                            logging.exception('直接调用 finish_in_main 也失败 (html)')
                     return True
                 else:
                     try:
@@ -268,11 +281,14 @@ class AdvancedTextEdit(QPlainTextEdit):
                         except Exception:
                             logging.exception('finish_in_main: 更新格式/路径失败')
                     try:
-                        QTimer.singleShot(0, finish_in_main)
+                        # 从任意线程安全地调度回主线程执行
+                        self.run_in_main_signal.emit(finish_in_main)
                     except Exception:
-                        # 如果无法使用 QTimer，直接调用（风险自负）
-                        logging.debug('无法使用 QTimer.singleShot, 直接调用 finish_in_main')
-                        finish_in_main()
+                        logging.debug('run_in_main_signal.emit 失败，退回到直接调用 finish_in_main')
+                        try:
+                            finish_in_main()
+                        except Exception:
+                            logging.exception('直接调用 finish_in_main 也失败')
                     return True
                 else:
                     # 同步在主线程安全执行 GUI 更新
@@ -327,9 +343,13 @@ class AdvancedTextEdit(QPlainTextEdit):
                                 except Exception:
                                     logging.exception('append_chunk: 追加文本失败')
                             try:
-                                QTimer.singleShot(0, append_chunk)
+                                # 调度到主线程追加片段
+                                self.run_in_main_signal.emit(append_chunk)
                             except Exception:
-                                append_chunk()
+                                try:
+                                    append_chunk()
+                                except Exception:
+                                    logging.exception('append_chunk 直接追加失败')
                             first_chunk = False
                     # 清空解码器缓冲的字节
                     try:
@@ -357,9 +377,12 @@ class AdvancedTextEdit(QPlainTextEdit):
                     self.highlighter = None
                     self._last_text_snapshot = None
                 try:
-                    QTimer.singleShot(0, finish_stream)
+                    self.run_in_main_signal.emit(finish_stream)
                 except Exception:
-                    finish_stream()
+                    try:
+                        finish_stream()
+                    except Exception:
+                        logging.exception('finish_stream 直接调用失败')
             threading.Thread(target=worker_stream, daemon=True).start()
             return True
 
@@ -388,12 +411,13 @@ class AdvancedTextEdit(QPlainTextEdit):
 
             # 在主线程上调度
             try:
-                QTimer.singleShot(0, finish)
+                # 将 finish 调度到主线程执行
+                self.run_in_main_signal.emit(finish)
             except Exception:
                 try:
                     finish()
                 except Exception:
-                    pass
+                    logging.exception('finish 直接调用失败')
 
         threading.Thread(target=worker, daemon=True).start()
         return True

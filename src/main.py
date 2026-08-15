@@ -20,18 +20,39 @@ import os
 
 # 帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):
+    """
+    在后台线程运行 func，并在主线程调用 on_done(result) 或 on_error(exception)。
+    通过在主线程使用 QTimer.poll 检测线程结束来保证回调在主线程执行。
+    """
+    result = {'res': None, 'err': None}
 
     def _worker():
         try:
-            res = func()
-            if on_done:
-                QTimer.singleShot(0, lambda r=res: on_done(r))
+            result['res'] = func()
         except Exception as e:
             logging.exception("后台任务发生异常")
-            if on_error:
-                QTimer.singleShot(0, lambda err=e: on_error(err))
+            result['err'] = e
+
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
+
+    def _poll():
+        if t.is_alive():
+            QTimer.singleShot(50, _poll)
+            return
+        if result.get('err') and on_error:
+            try:
+                on_error(result['err'])
+            except Exception:
+                logging.exception("on_error 回调执行时发生异常")
+        else:
+            if on_done:
+                try:
+                    on_done(result.get('res'))
+                except Exception:
+                    logging.exception("on_done 回调执行时发生异常")
+
+    QTimer.singleShot(50, _poll)
     return t
 
 import re
@@ -52,7 +73,6 @@ from lib_1.advanced_text_edit import *
 from lib_2.syntax_checker import *
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
-# also keep module-level reference for plugin_manager (used as module elsewhere)
 from lib_1 import plugin_manager
 from lib_1.preview_window import *
 from lib_1.system_integration import *
@@ -1388,6 +1408,11 @@ def main():
 
     current_lang = config_manager.get("language", "zh-CN")
     logging.info(f"当前语言设置: {current_lang}, 正在初始化语言管理器")
+    logging.info(f"不要试图让作者女装!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+    logging.info("来看日志是遇到什么问题了吗？去提个Issues吧awa~")
+    logging.debug(":)欢迎加入作者的小群: 246030172")
+    logging.debug("：)")
+    logging.debug("要Pycharm高级订阅吗？就不给你")
     init_language_manager(current_lang)
 
     # 检查是否有命令行参数传入文件名

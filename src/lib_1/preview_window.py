@@ -61,7 +61,7 @@ import markdown
 import html
 import logging
 import subprocess
-import tempfile
+import tempfile #?
 import sys
 import os
 
@@ -100,7 +100,7 @@ class PreviewWindow(QDialog):
         self.original_view = QPlainTextEdit()
         self.original_view.setPlainText(self.content)
         self.original_view.setReadOnly(False)  # 允许编辑
-        
+        #awa
         # 如果启用自动更新，监听文本变化
         if self.auto_update:
             self.original_view.textChanged.connect(self._schedule_preview_update)
@@ -201,7 +201,7 @@ class PreviewWindow(QDialog):
             try:
                 self.preview_view.setHtml("<p style='color:#c0392b;'>自动预览已禁用：文件过大，使用“强制渲染”手动渲染。</p>")
             except Exception:
-                pass
+                pass    #qwq
             return
         if self.update_timer.isActive():
             self.update_timer.stop()

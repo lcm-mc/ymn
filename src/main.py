@@ -23,7 +23,6 @@ If not, see <https://www.gnu.org/licenses/>.
 Additional Terms apply; refer to the LICENSE file
 for the complete terms.
 """
-#不看附加条款的是Gay~
 
 import sys
 import os
@@ -70,7 +69,7 @@ class MainWindow(QMainWindow):
         self.ram_cpu_label = None
         self.file_to_open = file_to_open
         # 获取全局语言管理器
-        self.lang_mgr = get_language_manager()   #你知道吗，直接拿我代码去卖的是Gay
+        self.lang_mgr = get_language_manager()
         self.initUI()
 
     def initUI(self):
@@ -119,7 +118,7 @@ class MainWindow(QMainWindow):
                 if app:
                     app.setStyleSheet(qss)
                 else:
-                    self.setStyleSheet(qss)  #捷克人我草你妈
+                    self.setStyleSheet(qss)  #捷克人我*你M
             else:
                 app = QApplication.instance()
                 if app:
@@ -183,7 +182,7 @@ class MainWindow(QMainWindow):
         exit_action = QAction(self.lang_mgr.t('file_menu', 'exit'), self)
         exit_action.setShortcut('Ctrl+Q')
 
-        #操你妈的华为
+        #C你M的华*
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
@@ -200,7 +199,7 @@ class MainWindow(QMainWindow):
         redo_action = QAction(self.lang_mgr.t('edit_menu', 'redo'), self)
         redo_action.setShortcut('Ctrl+Y')
         redo_action.triggered.connect(self.text_edit.redo)
-        edit_menu.addAction(redo_action)    #傻逼学校提前开学
+        edit_menu.addAction(redo_action)    #傻*学校提前开学
 
         # 分割线
         edit_menu.addSeparator()
@@ -238,7 +237,6 @@ class MainWindow(QMainWindow):
         find_action.setShortcut('Ctrl+F')
         find_action.triggered.connect(self.findText)
         find_menu.addAction(find_action)
-        #赖**说地球是圆的，我还以为地球是三角形的呢，我还以为地球和睾丸一样有两颗呢
 
         # 替换
         replace_action = QAction(self.lang_mgr.t('find_menu', 'replace'), self)
@@ -685,7 +683,7 @@ class MainWindow(QMainWindow):
         elif is_valid and messages:
             self.status_label.setText(self.lang_mgr.t('status_bar','syntax_warning', default='语法检查: 警告'))
         else:
-            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_error', default='语法检查: 发现错误'))       #傻逼学校，提前开学的是GAY!!!!!!!!!!
+            self.status_label.setText(self.lang_mgr.t('status_bar','syntax_error', default='语法检查: 发现错误'))       #傻*学校，提前开学的是GAY!!!!!!!!!!
 
 
     def updateCursorPosition(self):
@@ -811,116 +809,6 @@ class MainWindow(QMainWindow):
         else:
             event.accept()
 
-
-class FindReplaceDialog(QDialog):
-    """查找和替换对话框"""
-
-    def __init__(self, parent=None, text_edit=None, replace_mode=False):
-        logging.info("正在初始化查找和替换对话框")
-        super().__init__(parent)
-        self.text_edit = text_edit
-        self.replace_mode = replace_mode
-        self.initUI()
-
-    def initUI(self):
-        self.setWindowTitle(self.lang_mgr.t('dialogs','find_title', default='查找') + (self.lang_mgr.t('dialogs','and_replace', default='和替换') if self.replace_mode else ''))
-        self.setModal(True)
-        layout = QVBoxLayout()
-
-        # 查找部分
-        find_layout = QHBoxLayout()
-        find_layout.addWidget(QLabel(self.lang_mgr.t('dialogs','find_label', default='查找:')))
-        self.find_input = QLineEdit()
-        find_layout.addWidget(self.find_input)
-        layout.addLayout(find_layout)
-
-        # 替换部分（仅在替换模式下显示）
-        if self.replace_mode:
-            replace_layout = QHBoxLayout()
-            replace_layout.addWidget(QLabel(self.lang_mgr.t('dialogs','replace_label', default='替换为:')))
-            self.replace_input = QLineEdit()
-            replace_layout.addWidget(self.replace_input)
-            layout.addLayout(replace_layout)
-
-        # 选项
-        self.case_sensitive = QCheckBox(self.lang_mgr.t('dialogs','case_sensitive', default='区分大小写'))
-        layout.addWidget(self.case_sensitive)
-
-        # 按钮
-        button_layout = QHBoxLayout()
-        self.find_button = QPushButton(self.lang_mgr.t('dialogs','find_next', default='查找下一个'))
-        self.find_button.clicked.connect(self.find_next)
-        button_layout.addWidget(self.find_button)
-
-        if self.replace_mode:
-            self.replace_button = QPushButton(self.lang_mgr.t('dialogs','replace', default='替换'))
-            self.replace_button.clicked.connect(self.replace_current)
-            button_layout.addWidget(self.replace_button)
-
-            self.replaceAll_button = QPushButton(self.lang_mgr.t('dialogs','replace_all', default='全部替换'))
-            self.replaceAll_button.clicked.connect(self.replace_all)
-            button_layout.addWidget(self.replaceAll_button)
-
-        self.close_button = QPushButton(self.lang_mgr.t('dialogs','close', default='关闭'))
-        self.close_button.clicked.connect(self.close)
-        button_layout.addWidget(self.close_button)
-
-        layout.addLayout(button_layout)
-        self.setLayout(layout)      #算我求你了给个STAR吧
-
-    def find_next(self):
-        """查找下一个匹配项"""
-        text_to_find = self.find_input.text()
-        if not text_to_find:
-            return
-
-        cursor = self.text_edit.textCursor()
-        flags = QTextDocument.FindFlag(0)
-        if self.case_sensitive.isChecked():
-            flags |= QTextDocument.FindFlag.FindCaseSensitively
-
-        found = self.text_edit.find(text_to_find, flags)
-        if not found:
-            QMessageBox.information(self, self.lang_mgr.t('dialogs','find_title', default='查找'), self.lang_mgr.t('dialogs','not_found', default='找不到指定的文本'))
-
-    def replace_current(self):
-        """替换当前选中的文本"""
-        if self.replace_mode and self.text_edit.textCursor().hasSelection():
-            self.text_edit.insertPlainText(self.replace_input.text())
-            self.find_next()  # 继续查找下一个
-
-    def replace_all(self):
-        """替换所有匹配的文本"""
-        if not self.replace_mode:
-            return      #我丢雷老某！
-
-        text_to_find = self.find_input.text()
-        text_to_replace = self.replace_input.text()
-        if not text_to_find:
-            return
-
-        document = self.text_edit.document()
-        cursor = QTextCursor(document)
-
-        # 移动到文档开头
-        cursor.movePosition(QTextCursor.MoveOperation.Start)
-
-        count = 0
-        flags = QTextDocument.FindFlag(0)
-        if self.case_sensitive.isChecked():
-            flags |= QTextDocument.FindFlag.FindCaseSensitively
-
-        # 循环替换所有匹配项
-        while True:
-            found = self.text_edit.find(text_to_find, flags)
-            if found and self.text_edit.textCursor().hasSelection():
-                self.text_edit.insertPlainText(text_to_replace)
-                count += 1
-            else:
-                break       #娘希匹
-
-        QMessageBox.information(self, self.lang_mgr.t('dialogs','replace_complete', default='替换完成'), self.lang_mgr.t('dialogs','replaced_count', count=count, default=f'共替换了 {count} 处匹配项'))
-        logging.info(f"用户执行了全部替换，共替换了 {count} 处匹配项")
 
 
 class PluginManagementDialog(QDialog):

@@ -164,3 +164,19 @@ AttributeError: 'PluginManager' object has no attribute 'load_plugins'
 2026-08-15 16:59:14,811 INFO root 系统监控已停止
 2026-08-15 16:59:14,812 INFO root 窗口尺寸已保存: 951x821
 2026-08-15 16:59:14,812 INFO root 检查文档是否有未保存的更改
+2026-08-15 17:13:31,269 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:13:31,269 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:13:31,286 INFO root 正在启动
+2026-08-15 17:13:31,286 INFO root 加载配置文件
+2026-08-15 17:15:09,153 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 17:15:09,153 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 17:15:09,170 INFO root 正在启动
+2026-08-15 17:15:09,170 INFO root 加载配置文件
+2026-08-15 17:15:09,170 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 17:15:09,171 INFO root 检查命令行参数
+2026-08-15 17:15:09,210 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 17:15:09,357 INFO root 主窗口显示
+2026-08-15 17:15:11,241 INFO root 停止系统监控定时器
+2026-08-15 17:15:11,241 INFO root 系统监控已停止
+2026-08-15 17:15:11,243 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 17:15:11,243 INFO root 检查文档是否有未保存的更改

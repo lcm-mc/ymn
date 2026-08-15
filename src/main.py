@@ -18,29 +18,7 @@ SOFTWARE.
 
 import sys
 import os
-import re
-import re as _re
-import threading
-import time
-import logging
-import shutil
-import psutil
-import platform
-#你知道吗，这段代码看起来狗屁不通，但是他就是能跑
-from logging.handlers import RotatingFileHandler
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
-from advanced_text_edit import *
-from syntax_checker import *
-from config_manager import *
-from plugin_manager import *
-from preview_window import *
-from system_integration import *
-from language_manager import *
-from language_manager import init_language_manager
-from lib_1 import plugin_manager
-from lib_1 import plugin_manager as plugin_manager
+
 
 # 添加当前目录到模块搜索路径
 current_dir = os.path.dirname(__file__)
@@ -66,7 +44,29 @@ def run_in_background(func, on_done=None, on_error=None):
     t.start()
     return t
 
-
+import re
+import re as _re
+import threading
+import time
+import logging
+import shutil
+import psutil
+import platform
+#你知道吗，这段代码看起来狗屁不通，但是他就是能跑
+from logging.handlers import RotatingFileHandler
+from PyQt6.QtWidgets import *
+from PyQt6.QtGui import *
+from PyQt6.QtCore import *
+from advanced_text_edit import *
+from syntax_checker import *
+from config_manager import *
+from plugin_manager import *
+from preview_window import *
+from system_integration import *
+from language_manager import *
+from language_manager import init_language_manager
+from lib_1 import plugin_manager
+from lib_1 import plugin_manager as plugin_manager
 
 class MainWindow(QMainWindow):
     def __init__(self, file_to_open=None):

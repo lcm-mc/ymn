@@ -1,27 +1,19 @@
 """
-Copyright (C) LCM_MC(https://github.com/LCMLCMLCMLCMM/ https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2024-2026
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konard Müller 2025-2026
+Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
 
-This program is free software: you can redistribute it and/or modify it
-under the terms of the GNU Affero General Public License
-as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version,
-with ADDITIONAL TERMS as stated in the LICENSE file
-in the root of this project.
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY
-or FITNESS FOR A PARTICULAR PURPOSE.
-
-See the GNU Affero General Public License,
-and the ADDITIONAL TERMS in the LICENSE file, for details.
-
-You should have received a copy of the
-GNU Affero General Public License along with this program.
-If not, see <https://www.gnu.org/licenses/>.
-
-Additional Terms apply; refer to the LICENSE file
-for the complete terms.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 """
 
 from PIL import Image

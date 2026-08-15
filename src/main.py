@@ -1,33 +1,28 @@
 """
-Copyright (C) LCM_MC(https://github.com/LCMLCMLCMLCMM/ https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2024-2026
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konard Müller 2025-2026
+Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
 
-This program is free software: you can redistribute it and/or modify it
-under the terms of the GNU Affero General Public License
-as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version,
-with ADDITIONAL TERMS as stated in the LICENSE file
-in the root of this project.
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY
-or FITNESS FOR A PARTICULAR PURPOSE.
-
-See the GNU Affero General Public License,
-and the ADDITIONAL TERMS in the LICENSE file, for details.
-
-You should have received a copy of the
-GNU Affero General Public License along with this program.
-If not, see <https://www.gnu.org/licenses/>.
-
-Additional Terms apply; refer to the LICENSE file
-for the complete terms.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 """
 
 import sys
 import os
 import re
 import threading
+import time
+import logging
+from logging.handlers import RotatingFileHandler
 
 # 添加当前目录到模块搜索路径
 current_dir = os.path.dirname(__file__)
@@ -36,6 +31,24 @@ lib_2_path = os.path.join(current_dir, 'lib_2')
 
 sys.path.insert(0, lib_1_path)
 sys.path.insert(0, lib_2_path)
+
+# Helper to run blocking tasks in background and marshal results to main thread
+def run_in_background(func, on_done=None, on_error=None):
+    """Run func() in a daemon thread. When finished, call on_done(result) in the Qt main thread using QTimer.singleShot(0, ...).
+    on_error(exception) is called on exception (also marshaled to main thread).
+    """
+    def _worker():
+        try:
+            res = func()
+            if on_done:
+                QTimer.singleShot(0, lambda r=res: on_done(r))
+        except Exception as e:
+            logging.exception("后台任务发生异常")
+            if on_error:
+                QTimer.singleShot(0, lambda err=e: on_error(err))
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()
+    return t
 
 # Prefer the lib_1 plugin_manager module for QSS plugin support and logging
 try:
@@ -465,7 +478,7 @@ class MainWindow(QMainWindow):
         # 从main.py向上两级目录到达项目根目录
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
         project_root = os.path.dirname(main_py_dir)  # 项目根目录
-        version_file_path = os.path.join("data","version.txt")    #为什么要在这里单独做一个函数
+        version_file_path = os.path.join(project_root, "data", "version.txt")
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -478,27 +491,41 @@ class MainWindow(QMainWindow):
         self.version_label.setText(f"VERSION {version}")
 
     def update_system_resources(self):
-        """更新系统资源使用情况"""
+        """更新系统资源使用情况（尽量非阻塞，减少 UI 更新）。"""
         # 获取内存使用情况
-        memory = psutil.virtual_memory()        #阿里云服务器好贵
+        memory = psutil.virtual_memory()
         total_memory = memory.total / (1024 ** 2)  # MB
-        available_memory = memory.available / (1024 ** 2)  # MB
         used_memory = memory.used / (1024 ** 2)  # MB
-        memory_percent = memory.percent
 
-        # 获取CPU使用率
-        cpu_percent = psutil.cpu_percent(interval=0.1)
+        # 获取CPU使用率（非阻塞）
+        try:
+            cpu_percent = psutil.cpu_percent(interval=None)
+        except Exception:
+            cpu_percent = 0.0
 
-        # 更新RAM和CPU标签
-        ram_cpu_text = f"RAM {used_memory:.0f}MB/{total_memory:.0f}MB | CPU {cpu_percent}%"
-        self.ram_cpu_label.setText(ram_cpu_text)
+        # 只在显示内容变化时更新 UI，减少重绘
+        ram_cpu_text = f"RAM {used_memory:.0f}MB/{total_memory:.0f}MB | CPU {cpu_percent:.0f}%"
+        if getattr(self, '_last_ram_cpu_text', None) != ram_cpu_text:
+            self.ram_cpu_label.setText(ram_cpu_text)
+            self._last_ram_cpu_text = ram_cpu_text
 
     def start_system_monitoring(self):
-        """启动系统监控定时器"""
+        """启动系统监控定时器（间隔可通过配置修改，默认为2000ms）。"""
+        # 预热 CPU 采样，避免首次读取阻塞或不准确
+        try:
+            psutil.cpu_percent(interval=None)
+        except Exception:
+            pass
+
         self.system_monitor_timer = QTimer(self)
         self.system_monitor_timer.timeout.connect(self.update_system_resources)
-        self.system_monitor_timer.start(2000)  # 每2秒更新一次
-        logging.info("启动系统监控定时器")
+        interval_ms = config_manager.get("system_monitor_interval_ms", 2000)
+        try:
+            interval_ms = int(interval_ms)
+        except Exception:
+            interval_ms = 2000
+        self.system_monitor_timer.start(interval_ms)
+        logging.info(f"启动系统监控定时器 (interval={interval_ms}ms)")
 
     def stop_system_monitoring(self):
         """停止系统监控定时器"""
@@ -542,16 +569,24 @@ class MainWindow(QMainWindow):
 
 
     def openSpecificFile(self, file_path):
-        """打开指定的文件"""
-        if self.text_edit.load_file_with_highlighting(file_path):
-            self.current_file_path = file_path
-            file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-            self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
-            self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
-            self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
-            logging.info(f"文件已加载: {file_path}")
-            # 更新最近打开的文件列表
-            config_manager.update_recent_files(file_path)
+        """打开指定的文件（后台加载以避免阻塞 UI）。"""
+        def _load():
+            return self.text_edit.load_file_with_highlighting(file_path)
+
+        def _on_done(result):
+            if result:
+                self.current_file_path = file_path
+                file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
+                self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
+                self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
+                self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
+                logging.info(f"文件已加载: {file_path}")
+                # 更新最近打开的文件列表
+                config_manager.update_recent_files(file_path)
+            else:
+                logging.warning(f"加载文件失败或被取消: {file_path}")
+
+        run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def newFile(self):
         """新建文件"""
@@ -563,50 +598,76 @@ class MainWindow(QMainWindow):
         logging.info("用户选择新建文件")
 
     def openFile(self):
-        """打开文件"""
+        """打开文件（后台加载内容以避免卡顿）。"""
         file_path, _ = QFileDialog.getOpenFileName(
             self, self.lang_mgr.t('dialogs', 'open_file'), '',
             self._getFileFilters()
         )
         logging.info(f"用户选择打开文件路径: {file_path}")
-        if file_path:
-            # 使用高级文本编辑器加载文件
-            if self.text_edit.load_file_with_highlighting(file_path):
+        if not file_path:
+            return
+
+        def _load():
+            return self.text_edit.load_file_with_highlighting(file_path)
+
+        def _on_done(result):
+            if result:
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
                 self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
                 logging.info(f"文件已加载: {file_path}")
-                # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
+            else:
+                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_load_failed', default='加载文件失败'))
+
+        run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def saveFile(self):
-        """保存文件"""
-        if self.current_file_path:
-            if self.text_edit.save_file():
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=self.current_file_path))
-        else:
+        """保存文件（后台保存以避免阻塞）。"""
+        if not self.current_file_path:
             self.saveAsFile()
+            return
+
+        def _save():
+            return self.text_edit.save_file()
+
+        def _on_done(result):
+            if result:
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=self.current_file_path))
+                logging.info(f"文件已保存: {self.current_file_path}")
+            else:
+                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
+
+        run_in_background(_save, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def saveAsFile(self):
-        """另存为文件"""
+        """另存为文件（后台保存以避免阻塞）。"""
         file_path, _ = QFileDialog.getSaveFileName(
             self, self.lang_mgr.t('dialogs', 'save_file'), '',
             self._getFileFilters()
         )
         logging.info(f"用户选择另存为路径: {file_path}")
-        if file_path:
-            if self.text_edit.save_file(file_path):
+        if not file_path:
+            return
+
+        def _save():
+            return self.text_edit.save_file(file_path)
+
+        def _on_done(result):
+            if result:
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
                 self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-
-                # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
-        logging.info(f"文件已保存: {file_path}")
+                logging.info(f"文件已保存: {file_path}")
+            else:
+                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
+
+        run_in_background(_save, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def updateRecentFilesMenu(self, menu):
         """更新最近打开的文件菜单"""
@@ -619,23 +680,31 @@ class MainWindow(QMainWindow):
             menu.addAction(action)
 
     def loadRecentFile(self, file_path):
-        """加载最近打开的文件"""
-        if os.path.exists(file_path):
-            if self.text_edit.load_file_with_highlighting(file_path):
+        """加载最近打开的文件（后台加载以避免阻塞）。"""
+        if not os.path.exists(file_path):
+            QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
+            logging.warning(f"尝试加载不存在的文件: {file_path}")
+            recent_files = config_manager.get_recent_files()
+            if file_path in recent_files:
+                recent_files.remove(file_path)
+                config_manager.set("recent_files", recent_files)
+            return
+
+        def _load():
+            return self.text_edit.load_file_with_highlighting(file_path)
+
+        def _on_done(result):
+            if result:
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
                 self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
                 self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
                 logging.info(f"文件已加载: {file_path}")
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
-        else:
-            QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
-            logging.warning(f"尝试加载不存在的文件: {file_path}")
-            # 从最近文件列表中移除不存在的文件
-            recent_files = config_manager.get_recent_files()
-            if file_path in recent_files:
-                recent_files.remove(file_path)
-                config_manager.set("recent_files", recent_files)
+            else:
+                logging.warning(f"加载最近文件失败: {file_path}")
+
+        run_in_background(_load, on_done=_on_done, on_error=lambda e: logging.error(f"加载最近文件时异常: {e}"))
 
     def findText(self):
         """查找文本"""
@@ -660,28 +729,37 @@ class MainWindow(QMainWindow):
             logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
-        """执行语法检查"""
-        is_valid, messages = self.text_edit.check_syntax()
-        logging.info(f"语法检查结果: is_valid={is_valid}, messages={messages}")
+        """执行语法检查（后台执行以避免 UI 阻塞）。"""
+        def _check():
+            return self.text_edit.check_syntax()
 
-        if is_valid and not messages:  # 没有任何问题
-            msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
-            QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
-        elif is_valid and messages:  # 有警告但没有错误
-            msg_box = QMessageBox(self)
-            msg_box.setIcon(QMessageBox.Icon.Information)
-            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
-            msg_box.setDetailedText('\n'.join(messages))
-            msg_box.exec()
-        else:  # 存在错误
-            msg_box = QMessageBox(self)
-            msg_box.setIcon(QMessageBox.Icon.Warning)
-            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
-            msg_box.setDetailedText('\n'.join(messages))
-            msg_box.exec()
-            logging.info("语法检查发现问题: " + '\n'.join(messages))
+        def _on_done(result):
+            try:
+                is_valid, messages = result
+            except Exception:
+                is_valid, messages = False, [str(result)]
+            logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
+
+            if is_valid and not messages:  # 没有任何问题
+                msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
+                QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
+            elif is_valid and messages:  # 有警告但没有错误
+                msg_box = QMessageBox(self)
+                msg_box.setIcon(QMessageBox.Icon.Information)
+                msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+                msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
+                msg_box.setDetailedText('\n'.join(messages))
+                msg_box.exec()
+            else:  # 存在错误
+                msg_box = QMessageBox(self)
+                msg_box.setIcon(QMessageBox.Icon.Warning)
+                msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+                msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
+                msg_box.setDetailedText('\n'.join(messages))
+                msg_box.exec()
+                logging.info("语法检查发现问题: " + '\n'.join(messages))
+
+        run_in_background(_check, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -702,39 +780,48 @@ class MainWindow(QMainWindow):
         self.cursor_pos_label.setText(self.lang_mgr.t('status_bar','line_col', line=line, col=col))
 
     def loadPlugin(self):
-        """加载插件"""
+        """加载插件（复制与执行在后台进行）。"""
         plugin_path, _ = QFileDialog.getOpenFileName(
             self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
             self._getPluginFilters()
         )
         logging.info(f"用户选择加载插件: {plugin_path}")
 
-        if plugin_path:
-            # 将插件复制到插件目录
-            import shutil
-            plugin_filename = os.path.basename(plugin_path)
-            dest_path = os.path.join("plugins", plugin_filename)
+        if not plugin_path:
+            return
 
+        import shutil
+        plugin_filename = os.path.basename(plugin_path)
+        dest_path = os.path.join("plugins", plugin_filename)
+
+        def _copy_and_apply():
+            os.makedirs("plugins", exist_ok=True)
+            shutil.copy2(plugin_path, dest_path)
+            # 尝试执行/应用插件（如果支持）
             try:
-                os.makedirs("plugins", exist_ok=True)
-                shutil.copy2(plugin_path, dest_path)
-                # 记录为已加载插件并尝试应用
-                try:
-                    from lib_1 import plugin_manager
-                    success, msg = plugin_manager.execute_plugin(dest_path)
-                    if success:
-                        QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded_applied', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载并应用'))
-                    else:
-                        QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='提示'), self.lang_mgr.t('messages','plugin_copied_but_apply_failed', msg=msg, default=f'插件复制成功但应用失败: {msg}'))
-                except Exception as e:
-                    logging.error(f"执行插件 {plugin_filename} 时发生错误: {str(e)}")
-                    QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载到插件目录'))
+                from lib_1 import plugin_manager
+                success, msg = plugin_manager.execute_plugin(dest_path)
+                return (success, msg)
             except Exception as e:
-                logging.error(f"加载插件 {plugin_path} 时发生错误: {str(e)}")
-                QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_load_failed', error=str(e), default=f'加载插件失败: {str(e)}'))
+                logging.exception("执行插件时出错")
+                return e
+
+        def _on_done(res):
+            if isinstance(res, Exception):
+                QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_load_failed', error=str(res), default=f'加载插件失败: {str(res)}'))
+                return
+            success, msg = res
+            if success:
+                QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded_applied', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载并应用'))
+            else:
+                QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载到插件目录'))
+                if msg:
+                    logging.warning(f"插件应用警告: {msg}")
+
+        run_in_background(_copy_and_apply, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def executePlugin(self):
-        """执行插件"""
+        """执行插件（后台执行以避免阻塞）。"""
         available_plugins = plugin_manager.get_available_plugins()      #我不是男娘qaq
 
         if not available_plugins:
@@ -747,14 +834,28 @@ class MainWindow(QMainWindow):
         )
         logging.info(f"用户选择执行插件: {plugin_name}, 确认: {ok}")
 
-        if ok and plugin_name:
-            plugin_path = os.path.join("plugins", plugin_name)
-            success, output = plugin_manager.execute_plugin(plugin_path)
+        if not (ok and plugin_name):
+            return
+
+        plugin_path = os.path.join("plugins", plugin_name)
+
+        def _exec():
+            return plugin_manager.execute_plugin(plugin_path)
+
+        def _on_done(res):
+            try:
+                success, output = res
+            except Exception as e:
+                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed', default='插件执行失败'), str(res))
+                logging.exception("插件执行异常")
+                return
 
             if success:
                 QMessageBox.information(self, self.lang_mgr.t('messages','plugin_exec_success', default='插件执行成功'), self.lang_mgr.t('messages','plugin_exec_success_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行成功:\n{output}'))
             else:
                 QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed', default='插件执行失败'), self.lang_mgr.t('messages','plugin_exec_failed_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行失败:\n{output}'))
+
+        run_in_background(_exec, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
     def managePlugins(self):
         """管理插件"""
@@ -920,6 +1021,7 @@ class FindReplaceDialog(QDialog):
         if pattern is None:
             return []
 
+        # 正则表达式搜索（保持原有行为）
         if self.regex_checkbox.isChecked():
             matches = []
             for match in pattern.finditer(text):
@@ -930,30 +1032,47 @@ class FindReplaceDialog(QDialog):
                 matches.append((start, end))
             return matches
 
+        # 整词匹配，使用 find 循环以提升速度
         if self.whole_word_checkbox.isChecked():
             matches = []
-            needle = query
-            if not self.case_checkbox.isChecked():
+            if self.case_checkbox.isChecked():
+                text_normal = text
+                needle = query
+            else:
                 text_normal = text.lower()
                 needle = query.lower()
-            else:
-                text_normal = text
             index = 0
+            n = len(needle)
             while True:
                 idx = text_normal.find(needle, index)
                 if idx < 0:
                     break
                 before_ok = idx == 0 or not text_normal[idx - 1].isalnum()
-                after_ok = idx + len(needle) >= len(text_normal) or not text_normal[idx + len(needle)].isalnum()
+                after_ok = idx + n >= len(text_normal) or not text_normal[idx + n].isalnum()
                 if before_ok and after_ok:
-                    matches.append((idx, idx + len(needle)))
-                index = idx + len(needle)
+                    matches.append((idx, idx + n))
+                index = idx + n
             return matches
 
+        # 非整词匹配：使用 find 循环（比对每个位置更高效）
+        matches = []
         if self.case_checkbox.isChecked():
-            return [(idx, idx + len(query)) for idx in range(len(text)) if text.startswith(query, idx)]
-
-        return [(idx, idx + len(query)) for idx in range(len(text)) if text.lower().startswith(query.lower(), idx)]
+            text_search = text
+            needle = query
+        else:
+            text_search = text.lower()
+            needle = query.lower()
+        start = 0
+        n = len(needle)
+        if n == 0:
+            return []
+        while True:
+            idx = text_search.find(needle, start)
+            if idx == -1:
+                break
+            matches.append((idx, idx + n))
+            start = idx + n
+        return matches
 
     def findNext(self):
         query = self.search_edit.text().strip()
@@ -970,8 +1089,11 @@ class FindReplaceDialog(QDialog):
         worker.start()
 
     def _search_worker(self, query):
+        t0 = time.time()
         text = self.editor.toPlainText()
         matches = self._collect_matches(text, query)
+        t1 = time.time()
+        logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
         if matches:
             first_match = matches[0]
         else:
@@ -1038,6 +1160,7 @@ class FindReplaceDialog(QDialog):
         worker.start()
 
     def _replace_all_worker(self, query, replace_text):
+        t0 = time.time()
         original = self.editor.toPlainText()
         pattern = self._build_pattern(query)
         replaced_text = original
@@ -1089,6 +1212,8 @@ class FindReplaceDialog(QDialog):
                     count = len(_re.findall(_re.compile(pattern_text, re.IGNORECASE), original))
                     replaced_text = _re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
 
+        t1 = time.time()
+        logging.debug(f"替换完成: query={query!r} count={count} time={t1-t0:.3f}s")
         self.replace_result_ready.emit({'count': count, 'text': replaced_text})
 
     def _on_replace_result_ready(self, payload):
@@ -1141,17 +1266,26 @@ class PluginManagementDialog(QDialog):
         self.setLayout(layout)
 
     def refreshPluginList(self):
-        """刷新插件列表"""
+        """刷新插件列表（后台读取以避免阻塞）。"""
         self.plugin_list.clear()
-        available_plugins = plugin_manager.get_available_plugins()
-        self.plugin_list.addItems(available_plugins)
+
+        def _get():
+            return plugin_manager.get_available_plugins()
+
+        def _on_done(res):
+            try:
+                self.plugin_list.addItems(res)
+            except Exception:
+                logging.exception("更新插件列表失败")
+
+        run_in_background(_get, on_done=_on_done, on_error=lambda e: logging.error(f"获取插件列表异常: {e}"))
 
     def deleteSelectedPlugin(self):
         """删除选中的插件"""
         selected_items = self.plugin_list.selectedItems()
         if not selected_items:
             QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('dialogs','select_plugin_first', default='请先选择要删除的插件'))
-            logging.warn("用户尝试删除插件但未选择任何插件")
+            logging.warning("用户尝试删除插件但未选择任何插件")
             return
 
         for item in selected_items:
@@ -1175,7 +1309,29 @@ class PluginManagementDialog(QDialog):
 
 
 def main():
-    logging.info("老大我们这样真的能拿到STAR吗")
+    # Initialize logging early so subsequent modules get logs.
+    log_dir = os.path.join(os.path.dirname(__file__), 'log')
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+    except Exception:
+        pass
+    log_file = os.path.join(log_dir, 'yunmo.log')
+    handler = RotatingFileHandler(log_file, maxBytes=5 * 1024 * 1024, backupCount=3, encoding='utf-8')
+    formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
+    handler.setFormatter(formatter)
+    root_logger = logging.getLogger()
+    # Avoid adding duplicate handlers on repeated runs
+    if not any(isinstance(h, RotatingFileHandler) and getattr(h, 'baseFilename', None) == os.path.abspath(log_file) for h in root_logger.handlers):
+        root_logger.addHandler(handler)
+    # Ensure at least a stream handler exists for stderr during dev
+    if not any(isinstance(h, logging.StreamHandler) for h in root_logger.handlers):
+        stream = logging.StreamHandler()
+        stream.setFormatter(formatter)
+        root_logger.addHandler(stream)
+    root_logger.setLevel(logging.DEBUG)
+    logging.info("日志已初始化: %s", log_file)
+    logging.debug("日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）")
+
     app = QApplication(sys.argv)
     app.setApplicationName('云墨笔记')
     app.setOrganizationName('Yunmo')
@@ -1186,7 +1342,6 @@ def main():
     from language_manager import init_language_manager
     current_lang = config_manager.get("language", "zh-CN")
     logging.info(f"当前语言设置: {current_lang}, 正在初始化语言管理器")
-    #算我求你了去爱发电给点赞助吧
     init_language_manager(current_lang)
 
     # 检查是否有命令行参数传入文件名
@@ -1196,14 +1351,25 @@ def main():
         logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
-    # Load QSS plugins from config (if any) and apply to QApplication
+    # Load QSS plugins from config (if any) and apply to QApplication (do in background)
     try:
         from lib_1 import plugin_manager
-        plugin_manager.load_plugins(QApplication.instance())
-        logging.info("已加载插件")
-        #关注塔菲喵~关注塔菲谢谢喵~
+        def _load_plugins():
+            try:
+                plugin_manager.load_plugins(QApplication.instance())
+                return True
+            except Exception as e:
+                logging.exception("加载插件时出错")
+                return e
+        def _on_plugins_loaded(res):
+            if res is True:
+                logging.info("已加载插件（后台完成）")
+            else:
+                logging.warning(f"插件加载异常: {res}")
+        run_in_background(_load_plugins, on_done=_on_plugins_loaded)
     except Exception:
-        pass
+        logging.exception("无法导入 plugin_manager")
+
     window = MainWindow(file_to_open)
     window.show()
     logging.info("主窗口显示")

@@ -1,27 +1,19 @@
 """
-Copyright (C) LCM_MC(https://github.com/LCMLCMLCMLCMM/ https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2024-2026
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konard Müller 2025-2026
+Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
 
-This program is free software: you can redistribute it and/or modify it
-under the terms of the GNU Affero General Public License
-as published by the Free Software Foundation,
-either version 3 of the License, or (at your option) any later version,
-with ADDITIONAL TERMS as stated in the LICENSE file
-in the root of this project.
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY
-or FITNESS FOR A PARTICULAR PURPOSE.
-
-See the GNU Affero General Public License,
-and the ADDITIONAL TERMS in the LICENSE file, for details.
-
-You should have received a copy of the
-GNU Affero General Public License along with this program.
-If not, see <https://www.gnu.org/licenses/>.
-
-Additional Terms apply; refer to the LICENSE file
-for the complete terms.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 """
 
 from PyQt6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
@@ -31,6 +23,9 @@ from PyQt6.QtCore import QStringListModel
 import threading
 
 MAX_AUTO_HIGHLIGHT_LINES = 5000
+# Thresholds for large file streaming
+LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB — stream in chunks for files larger than this
+CHUNK_SIZE = 1 * 1024 * 1024  # 1 MB chunks
 
 from PyQt6.QtGui import QTextCursor
 import os
@@ -214,7 +209,78 @@ class AdvancedTextEdit(QPlainTextEdit):
                 QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
                 return False
 
-        # 大文件走后台线程
+        # 大文件处理：如果非常大则以流方式分块加载，避免在内存中一次性创建超大字符串
+        try:
+            size = os.path.getsize(file_path)
+        except Exception:
+            size = None
+
+        if size is not None and size > LARGE_FILE_STREAM_THRESHOLD:
+            import codecs
+            def worker_stream():
+                err = None
+                first_chunk = True
+                decoder = codecs.getincrementaldecoder('utf-8')()
+                try:
+                    with open(file_path, 'rb') as bf:
+                        while True:
+                            b = bf.read(CHUNK_SIZE)
+                            if not b:
+                                break
+                            try:
+                                text_chunk = decoder.decode(b)
+                            except Exception:
+                                # fallback: try replace errors
+                                text_chunk = b.decode('utf-8', errors='replace')
+                            def append_chunk(chunk=text_chunk, first=first_chunk):
+                                try:
+                                    if first:
+                                        # replace initial content
+                                        self.setPlainText(chunk)
+                                    else:
+                                        cursor = self.textCursor()
+                                        cursor.movePosition(QTextCursor.MoveOperation.End)
+                                        cursor.insertText(chunk)
+                                except Exception:
+                                    pass
+                            try:
+                                QTimer.singleShot(0, append_chunk)
+                            except Exception:
+                                append_chunk()
+                            first_chunk = False
+                    # flush any decoder buffered bytes
+                    try:
+                        tail = decoder.decode(b'', final=True)
+                        if tail:
+                            QTimer.singleShot(0, lambda t=tail: self.insertPlainText(t))
+                    except Exception:
+                        pass
+                except Exception as e:
+                    err = e
+                def finish_stream():
+                    if err:
+                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(err)}')
+                        return
+                    # set current path and decide highlighting based on size
+                    self.current_file_path = file_path
+                    # Use first N chars to detect type — do not trigger full highlighting for huge files
+                    try:
+                        doc_text = self.document().toPlainText()[:4000]
+                    except Exception:
+                        doc_text = ''
+                    detected = detect_file_type(doc_text, file_path)
+                    # For huge files, avoid heavy highlighting
+                    logging.info(f"大文件已分块加载: {file_path} (size={size}) — 禁用自动高亮以避免卡顿")
+                    self.highlighter = None
+                    self._last_text_snapshot = None
+                try:
+                    QTimer.singleShot(0, finish_stream)
+                except Exception:
+                    finish_stream()
+            threading.Thread(target=worker_stream, daemon=True).start()
+            return True
+
+        # 其它大文件但不超出流阈值：采用原先的后台一次性读取（保留现有行为）
         def worker():
             content = None
             err = None

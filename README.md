@@ -407,6 +407,6 @@ WScript.Echo "Plugin execution completed."
 
 ## 许可证
 
-AGPLv3 许可证 - 详细信息请参见源代码。
+WTFPL 许可证，无任何附加条款
 
 _作者写这个项目写到16.1就变男娘了（悲）还是没逃过图灵的诅咒_

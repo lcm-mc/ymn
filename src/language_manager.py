@@ -81,11 +81,6 @@ class LanguageManager:
         try:
             with open(lang_file, 'r', encoding='utf-8') as f:
                 self.translations = json.load(f)
-                # FUCK HUAWEI，FUCK XIAOMI，FUCK OPPO，FUCK VIVO，FUCK SAMSUNG
-                # FUCK MEIZU，FUCK REALME，FUCK ONEPLUS，FUCK LENOVO，FUCK ASUS
-                # FUCK BLACKSHARK，FUCK REDMAGIC，FUCK ZTE，FUCK HONOR，FUCK MOTOROLA
-                # FUCK NUBIA，FUCK TCL，FUCK INFINIX，FUCK LAVA，，FUCK SPICE，FUCK LYF
-                # FUCK PANASONIC,FUCK MICROSOFT,FUCK GOOGLE,FUCK ORACLE,FUCK ALIBABA
             self.current_language = language_code
             return True
         except json.JSONDecodeError as e:

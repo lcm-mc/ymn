@@ -23,6 +23,10 @@ import threading
 import time
 import logging
 from logging.handlers import RotatingFileHandler
+from language_manager import init_language_manager
+from lib_1 import plugin_manager
+import shutil
+import re as _re
 
 # 添加当前目录到模块搜索路径
 current_dir = os.path.dirname(__file__)
@@ -32,11 +36,9 @@ lib_2_path = os.path.join(current_dir, 'lib_2')
 sys.path.insert(0, lib_1_path)
 sys.path.insert(0, lib_2_path)
 
-# Helper to run blocking tasks in background and marshal results to main thread
+# 帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):
-    """Run func() in a daemon thread. When finished, call on_done(result) in the Qt main thread using QTimer.singleShot(0, ...).
-    on_error(exception) is called on exception (also marshaled to main thread).
-    """
+
     def _worker():
         try:
             res = func()
@@ -50,16 +52,8 @@ def run_in_background(func, on_done=None, on_error=None):
     t.start()
     return t
 
-# Prefer the lib_1 plugin_manager module for QSS plugin support and logging
-try:
-    from lib_1 import plugin_manager as plugin_manager
-except Exception:
-    # Fallback to plain plugin_manager import if lib_1 import fails
-    try:
-        import plugin_manager as plugin_manager
-    except Exception:
-        plugin_manager = None
 
+from lib_1 import plugin_manager as plugin_manager
 from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
@@ -148,8 +142,8 @@ class MainWindow(QMainWindow):
                     app.setStyleSheet("")
                 else:
                     self.setStyleSheet("")
-            except Exception:
-                pass
+            except Exception as err:
+                logging.error(err)
 
         # 如果有指定文件需要打开，则打开它
         if self.file_to_open and os.path.exists(self.file_to_open):
@@ -478,7 +472,7 @@ class MainWindow(QMainWindow):
         # 从main.py向上两级目录到达项目根目录
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
         project_root = os.path.dirname(main_py_dir)  # 项目根目录
-        version_file_path = os.path.join(project_root, "data", "version.txt")
+        version_file_path = "data\\version.txt"     #使用完整路径时内容不显示，此处换用相对路径
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -729,37 +723,46 @@ class MainWindow(QMainWindow):
             logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
-        """执行语法检查（后台执行以避免 UI 阻塞）。"""
-        def _check():
-            return self.text_edit.check_syntax()
+        """执行语法检查（同步执行并以弹窗显示结果，同时同步返回结果）。
+        说明：原先使用后台线程异步执行，这里改为同步调用以便立即弹窗并返回检查结果。
+        请注意：对于非常大的文件，可能会短暂阻塞 UI；若需异步请改回后台执行。
+        """
+        # 直接在主线程调用 AdvancedTextEdit.check_syntax（该方法会发射信号并返回结果）
+        try:
+            is_valid, messages = self.text_edit.check_syntax()
+        except Exception as e:
+            # 检查异常时弹窗提示并同步返回错误信息
+            QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e))
+            logging.exception("语法检查执行时发生异常")
+            return False, [str(e)]
 
-        def _on_done(result):
-            try:
-                is_valid, messages = result
-            except Exception:
-                is_valid, messages = False, [str(result)]
-            logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
+        logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
 
-            if is_valid and not messages:  # 没有任何问题
-                msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
-                QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
-            elif is_valid and messages:  # 有警告但没有错误
-                msg_box = QMessageBox(self)
-                msg_box.setIcon(QMessageBox.Icon.Information)
-                msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-                msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
-                msg_box.setDetailedText('\n'.join(messages))
-                msg_box.exec()
-            else:  # 存在错误
-                msg_box = QMessageBox(self)
-                msg_box.setIcon(QMessageBox.Icon.Warning)
-                msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-                msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
-                msg_box.setDetailedText('\n'.join(messages))
-                msg_box.exec()
-                logging.info("语法检查发现问题: " + '\n'.join(messages))
+        # 根据检查结果同步弹窗显示（保持原有信息层级：通过 / 警告 / 错误）
+        if is_valid and not messages:
+            # 语法通过提示
+            msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
+            QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
+        elif is_valid and messages:
+            # 仅有警告，显示详细信息
+            msg_box = QMessageBox(self)
+            msg_box.setIcon(QMessageBox.Icon.Information)
+            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
+            msg_box.setDetailedText('\n'.join(messages))
+            msg_box.exec()
+        else:
+            # 存在错误，使用警告图标并显示详细信息
+            msg_box = QMessageBox(self)
+            msg_box.setIcon(QMessageBox.Icon.Warning)
+            msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
+            msg_box.setDetailedText('\n'.join(messages))
+            msg_box.exec()
+            logging.info("语法检查发现问题: " + '\n'.join(messages))
 
-        run_in_background(_check, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        # 同步返回检查结果，调用者可根据返回值做进一步处理
+        return is_valid, messages
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -790,7 +793,7 @@ class MainWindow(QMainWindow):
         if not plugin_path:
             return
 
-        import shutil
+
         plugin_filename = os.path.basename(plugin_path)
         dest_path = os.path.join("plugins", plugin_filename)
 
@@ -799,7 +802,7 @@ class MainWindow(QMainWindow):
             shutil.copy2(plugin_path, dest_path)
             # 尝试执行/应用插件（如果支持）
             try:
-                from lib_1 import plugin_manager
+
                 success, msg = plugin_manager.execute_plugin(dest_path)
                 return (success, msg)
             except Exception as e:
@@ -1207,7 +1210,7 @@ class FindReplaceDialog(QDialog):
                     count = original.count(query)
                     replaced_text = original.replace(query, replace_text)
                 else:
-                    import re as _re
+
                     pattern_text = re.escape(query)
                     count = len(_re.findall(_re.compile(pattern_text, re.IGNORECASE), original))
                     replaced_text = _re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
@@ -1320,10 +1323,10 @@ def main():
     formatter = logging.Formatter('%(asctime)s %(levelname)s %(name)s %(message)s')
     handler.setFormatter(formatter)
     root_logger = logging.getLogger()
-    # Avoid adding duplicate handlers on repeated runs
+    # 避免在重复运行时添加重复的处理程序
     if not any(isinstance(h, RotatingFileHandler) and getattr(h, 'baseFilename', None) == os.path.abspath(log_file) for h in root_logger.handlers):
         root_logger.addHandler(handler)
-    # Ensure at least a stream handler exists for stderr during dev
+    # 确保在开发期间至少有一个用于 stderr 的流处理器
     if not any(isinstance(h, logging.StreamHandler) for h in root_logger.handlers):
         stream = logging.StreamHandler()
         stream.setFormatter(formatter)
@@ -1339,7 +1342,7 @@ def main():
     logging.info("加载配置文件")
     
     # 初始化语言管理器
-    from language_manager import init_language_manager
+
     current_lang = config_manager.get("language", "zh-CN")
     logging.info(f"当前语言设置: {current_lang}, 正在初始化语言管理器")
     init_language_manager(current_lang)
@@ -1353,7 +1356,7 @@ def main():
     #这官方魔怔了，是个魔方
     # Load QSS plugins from config (if any) and apply to QApplication (do in background)
     try:
-        from lib_1 import plugin_manager
+
         def _load_plugins():
             try:
                 plugin_manager.load_plugins(QApplication.instance())

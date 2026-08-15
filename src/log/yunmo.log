@@ -59,3 +59,108 @@
 2026-08-15 16:24:10,237 INFO root 系统监控已停止
 2026-08-15 16:24:10,238 INFO root 窗口尺寸已保存: 951x821
 2026-08-15 16:24:10,238 INFO root 检查文档是否有未保存的更改
+2026-08-15 16:32:20,961 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:32:20,961 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:32:20,994 INFO root 正在启动
+2026-08-15 16:32:20,994 INFO root 加载配置文件
+2026-08-15 16:32:20,994 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:32:20,994 INFO root 检查命令行参数
+2026-08-15 16:32:20,995 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1353, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:32:21,215 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:32:21,506 INFO root 主窗口显示
+2026-08-15 16:32:27,653 INFO root 停止系统监控定时器
+2026-08-15 16:32:27,653 INFO root 系统监控已停止
+2026-08-15 16:32:27,654 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 16:32:27,654 INFO root 检查文档是否有未保存的更改
+2026-08-15 16:33:41,892 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:33:41,892 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:33:41,913 INFO root 正在启动
+2026-08-15 16:33:41,913 INFO root 加载配置文件
+2026-08-15 16:33:41,913 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:33:41,914 INFO root 检查命令行参数
+2026-08-15 16:33:41,914 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1353, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:33:41,944 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:33:42,091 INFO root 主窗口显示
+2026-08-15 16:33:47,196 INFO root 停止系统监控定时器
+2026-08-15 16:33:47,196 INFO root 系统监控已停止
+2026-08-15 16:33:47,198 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 16:33:47,198 INFO root 检查文档是否有未保存的更改
+2026-08-15 16:34:35,611 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:34:35,612 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:34:35,628 INFO root 正在启动
+2026-08-15 16:34:35,628 INFO root 加载配置文件
+2026-08-15 16:34:35,629 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:34:35,629 INFO root 检查命令行参数
+2026-08-15 16:34:35,629 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1353, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:34:35,656 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:34:35,803 INFO root 主窗口显示
+2026-08-15 16:34:40,004 INFO root 停止系统监控定时器
+2026-08-15 16:34:40,004 INFO root 系统监控已停止
+2026-08-15 16:34:40,006 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 16:34:40,006 INFO root 检查文档是否有未保存的更改
+2026-08-15 16:35:50,284 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:35:50,285 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:35:50,304 INFO root 正在启动
+2026-08-15 16:35:50,304 INFO root 加载配置文件
+2026-08-15 16:35:50,304 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:35:50,304 INFO root 检查命令行参数
+2026-08-15 16:35:50,304 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1353, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:35:50,331 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:35:50,478 INFO root 主窗口显示
+2026-08-15 16:35:52,421 INFO root 停止系统监控定时器
+2026-08-15 16:35:52,421 INFO root 系统监控已停止
+2026-08-15 16:35:52,422 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 16:35:52,422 INFO root 检查文档是否有未保存的更改
+2026-08-15 16:44:01,887 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:44:01,887 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:44:01,907 INFO root 正在启动
+2026-08-15 16:44:01,907 INFO root 加载配置文件
+2026-08-15 16:44:01,907 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:44:01,908 INFO root 检查命令行参数
+2026-08-15 16:44:01,908 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1353, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:44:01,942 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:44:02,093 INFO root 主窗口显示
+2026-08-15 16:59:08,719 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 16:59:08,719 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 16:59:08,738 INFO root 正在启动
+2026-08-15 16:59:08,738 INFO root 加载配置文件
+2026-08-15 16:59:08,738 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 16:59:08,738 INFO root 检查命令行参数
+2026-08-15 16:59:08,738 ERROR root 加载插件时出错
+Traceback (most recent call last):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1362, in _load_plugins
+    plugin_manager.load_plugins(QApplication.instance())
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'PluginManager' object has no attribute 'load_plugins'
+2026-08-15 16:59:08,766 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 16:59:08,951 INFO root 主窗口显示
+2026-08-15 16:59:11,778 INFO root 语法检查结果: is_valid=True, messages_count=1
+2026-08-15 16:59:14,811 INFO root 停止系统监控定时器
+2026-08-15 16:59:14,811 INFO root 系统监控已停止
+2026-08-15 16:59:14,812 INFO root 窗口尺寸已保存: 951x821
+2026-08-15 16:59:14,812 INFO root 检查文档是否有未保存的更改

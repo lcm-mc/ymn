@@ -10,3 +10,16 @@
 2026-08-15 13:42:58,231 INFO root 系统监控已停止
 2026-08-15 13:42:58,233 INFO root 窗口尺寸已保存: 1555x925
 2026-08-15 13:42:58,233 INFO root 检查文档是否有未保存的更改
+2026-08-15 14:42:58,294 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-15 14:42:58,295 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-15 14:42:58,353 INFO root 正在启动
+2026-08-15 14:42:58,353 INFO root 加载配置文件
+2026-08-15 14:42:58,353 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-15 14:42:58,354 INFO root 检查命令行参数
+2026-08-15 14:42:58,505 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-15 14:42:58,655 INFO root 主窗口显示
+2026-08-15 14:43:04,374 INFO root 用户选择打开文件路径: C:/Users/lcm_m/PycharmProjects/yunmo-note/src/main.py
+2026-08-15 14:43:09,743 INFO root 停止系统监控定时器
+2026-08-15 14:43:09,744 INFO root 系统监控已停止
+2026-08-15 14:43:09,745 INFO root 窗口尺寸已保存: 1555x925
+2026-08-15 14:43:09,745 INFO root 检查文档是否有未保存的更改

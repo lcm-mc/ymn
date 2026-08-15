@@ -1,7 +1,5 @@
 """
-Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
-Copyright (C) Konard Müller 2025-2026
-Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
 
 This program is free software. You can redistribute it and/or modify it
 under the terms of the WTFPL (Do What The Fuck You Want To Public License),
@@ -19,8 +17,6 @@ SOFTWARE.
 import sys
 import os
 
-
-# Using package-qualified imports for local libraries (lib_1 and lib_2 are packages)
 
 # 帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):

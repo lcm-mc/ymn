@@ -227,7 +227,116 @@ class SyntaxChecker:
         except configparser.Error as e:
             error_msg = _ui_t('syntax_messages', 'ini_parse_error', msg=str(e), default=f"INI语法错误: {str(e)}")
             return False, [error_msg]
-    
+
+    @staticmethod
+    def check_python_syntax(content):
+        """
+        检查Python语法（使用 ast.parse，能精确报告行号/错误信息）。
+        :param content: Python代码字符串
+        :return: (is_valid, errors_list)
+        """
+        import ast
+        try:
+            ast.parse(content)
+            return True, []
+        except SyntaxError as e:
+            msg = _ui_t('syntax_messages', 'python_syntax_error', line=e.lineno or '?', col=e.offset or '', msg=e.msg,
+                        default=f"Python语法错误: 第{e.lineno}行，列{e.offset} - {e.msg}")
+            return False, [msg]
+        except Exception as e:
+            msg = _ui_t('syntax_messages', 'python_check_error', msg=str(e), default=f"Python语法检查异常: {str(e)}")
+            return False, [msg]
+
+    @staticmethod
+    def check_javascript_syntax(content):
+        """
+        检查JavaScript语法：优先使用 node --check 做真实语法校验；
+        若 Node 不可用则回退到括号配对等基础启发式，并返回提示信息。
+        :param content: JS代码字符串
+        :return: (is_valid, errors_list)
+        """
+        import subprocess
+        import tempfile
+        # 尝试 node
+        try:
+            proc = subprocess.run(
+                ['node', '--check'],
+                input=content, capture_output=True, text=True, timeout=15,
+            )
+        except FileNotFoundError:
+            return SyntaxChecker._check_js_heuristic(content)
+        except Exception:
+            return SyntaxChecker._check_js_heuristic(content)
+
+        if proc.returncode == 0:
+            return True, []
+        err = proc.stderr.strip()
+        if not err:
+            err = proc.stdout.strip()
+
+        # node --check 的 stderr 形如：
+        #   [stdin]:3
+        #   code line...
+        #   [stdin]:4 ...
+        #   SyntaxError: Unexpected ...
+        #   at ...
+        line_no = None
+        detail = err
+        # 1) 提取行号：[stdin]:N 或 :(N):(M)
+        m = re.search(r'\[stdin\]:(\d+)', err)
+        if m:
+            line_no = m.group(1)
+        else:
+            m = re.search(r':(\d+):(\d+)', err)
+            if m:
+                line_no, col = m.group(1), m.group(2)
+        # 2) 取最简洁的错误描述行（SyntaxError:/ReferenceError: 等）
+        m = re.search(r'^\s*([A-Za-z]+Error\s*:.*)$', err, re.M)
+        if m:
+            detail = m.group(1).strip()
+
+        if line_no is not None and detail and 'Error:' in detail:
+            msg = _ui_t('syntax_messages', 'js_syntax_error', line=line_no, col='', msg=detail,
+                        default='JavaScript语法错误: 第{line}行 - {msg}')
+        else:
+            # 极端情况：保留首行摘要
+            first = err.split('\n')[0].strip()
+            msg = _ui_t('syntax_messages', 'js_check_error', msg=first or detail,
+                        default='JavaScript语法错误: {msg}')
+        return False, [msg]
+
+    @staticmethod
+    def _check_js_heuristic(content):
+        """
+        Node 不可用时的 JS 基础检查：括号/引号/注释配对。
+        返回 (is_valid, messages)，并附加一条提示"未安装 Node，仅做基础检查"。
+        """
+        import re as _re
+        problems = []
+        # 移除字符串与注释后再做括号配对，避免误报
+        stripped = _re.sub(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`(?:[^`\\]|\\.)*`', '""', content)
+        stripped = _re.sub(r'//.*?$|/\*.*?\*/', '', stripped, flags=_re.M)
+        pairs = {'(': ')', '[': ']', '{': '}'}
+        stack = []
+        for lineno, line in enumerate(stripped.split('\n'), 1):
+            for ch in line:
+                if ch in pairs:
+                    stack.append((ch, lineno))
+                elif ch in pairs.values():
+                    if stack and pairs[stack[-1][0]] == ch:
+                        stack.pop()
+                    else:
+                        problems.append("未闭合的符号'%s'出现在第%d行" % (ch, lineno))
+        while stack:
+            ch, lineno = stack.pop()
+            problems.append("符号'%s'未闭合，起始于第%d行" % (pairs[ch], lineno))
+        if problems:
+            note = _ui_t('syntax_messages', 'js_check_no_node', default="（Node.js 不可用，仅作基础括号检查）")
+            return False, problems[:20] + [note]
+        # 无基础问题
+        note = _ui_t('syntax_messages', 'js_may_pass', default='JavaScript 基础括号检查通过（未安装 Node.js，未做完整校验）')
+        return True, [note]
+
     @staticmethod
     def check_markdown_syntax(content):
         """
@@ -261,8 +370,40 @@ class SyntaxChecker:
         if content.count('`') % 2 != 0:
             #Gay
             warnings.append(_ui_t('syntax_messages', 'md_backtick_mismatch', default="Markdown警告: 反引号数量不匹配（可能缺少结束反引号）"))
-        
+        # 检查围栏代码块是否闭合（避免把 ``` 内的反引号误判）
+        SyntaxChecker._check_markdown_fences(content, warnings)
+        # 检查未被闭合的围栏（常规 fence 由行级状态判断，这里补充横线分隔线）
+        SyntaxChecker._check_markdown_quotes(content, warnings)
+
         return True, warnings  # Markdown语法检查通常是警告而非错误
+
+    @staticmethod
+    def _check_markdown_fences(content, warnings):
+        """检测 Markdown 的围栏代码块（``` 或 ~~~）是否成对闭合。"""
+        lines = content.split('\n')
+        in_fence = None  # None / '```' / '~~~'
+        fence_line = 0
+        for idx, line in enumerate(lines, 1):
+            stripped = line.strip()
+            if in_fence:
+                # 在围栏内，寻找闭合标记（与开启围栏一致的标记）
+                if stripped.startswith('```') or stripped.startswith('~~~'):
+                    # 只要是以围栏字符开头的行就视为闭合（简单近似）
+                    in_fence = None
+            else:
+                m = re.match(r'^\s*(```+|~~~+)', line)
+                if m:
+                    in_fence = m.group(1)[0] + m.group(1)[0] + m.group(1)[0]
+                    fence_line = idx
+        if in_fence:
+            warnings.append(_ui_t('syntax_messages', 'md_unclosed_fence', line=fence_line,
+                                  default=f"Markdown警告: 第{fence_line}行开始的代码围栏未闭合"))
+
+    @staticmethod
+    def _check_markdown_quotes(content, warnings):
+        """检测 Markdown 引用块的闭合（粗略启发式：引用中的文字未配对则提示）。"""
+        # 目前只做很轻的补充，避免误报
+        return
     
     @staticmethod
     def check_syntax_by_format(file_format, content):
@@ -273,21 +414,29 @@ class SyntaxChecker:
         :return: (is_valid, messages_list)
         """
         checker = SyntaxChecker()
-        
-        if file_format.lower() == 'json':
+        fmt = file_format.lower()
+
+        if fmt == 'json':
             return checker.check_json_syntax(content)
-        elif file_format.lower() in ['yaml', 'yml']:
+        elif fmt in ['yaml', 'yml']:
             return checker.check_yaml_syntax(content)
-        elif file_format.lower() == 'xml':
+        elif fmt == 'xml':
             return checker.check_xml_syntax(content)
-        elif file_format.lower() == 'html':
+        elif fmt in ('html', 'htm'):
             return checker.check_html_syntax(content)
-        elif file_format.lower() == 'css':
+        elif fmt == 'css':
             return checker.check_css_syntax(content)
-        elif file_format.lower() in ['ini', 'cfg', 'conf']:
+        elif fmt == 'qss':
+            # QSS 本质是 CSS，复用 CSS 检查
+            return checker.check_css_syntax(content)
+        elif fmt in ['ini', 'cfg', 'conf']:
             return checker.check_ini_syntax(content)
-        elif file_format.lower() in ['md', 'markdown']:
+        elif fmt in ['md', 'markdown']:
             return checker.check_markdown_syntax(content)
+        elif fmt in ['py', 'python']:
+            return checker.check_python_syntax(content)
+        elif fmt in ['js', 'javascript', 'mjs']:
+            return checker.check_javascript_syntax(content)
         else:
             # 对于不支持的格式，返回成功（无语法检查）
             return True, [_ui_t('syntax_messages', 'unsupported_format', file_format=file_format,

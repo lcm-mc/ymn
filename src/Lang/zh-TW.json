@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown警告: 方括號數量不匹配",
         "md_parenthesis_mismatch": "Markdown警告: 圓括號數量不匹配",
         "md_backtick_mismatch": "Markdown警告: 反引號數量不匹配（可能缺少結束反引號）",
-        "unsupported_format": "語法檢查: 未支援的檔案格式 '{file_format}', 跳過語法檢查"
+        "unsupported_format": "語法檢查: 未支援的檔案格式 '{file_format}', 跳過語法檢查",
+        "python_syntax_error": "Python語法錯誤: 第{line}行，列{col} - {msg}",
+        "python_check_error": "Python語法檢查異常: {msg}",
+        "js_syntax_error": "JavaScript語法錯誤: 第{line}行，列{col} - {msg}",
+        "js_check_error": "JavaScript語法錯誤: {msg}",
+        "js_check_no_node": "（Node.js 不可用，僅作基礎括號檢查）",
+        "js_may_pass": "JavaScript 基礎括號檢查通過（未安裝 Node.js，未做完整校驗）",
+        "md_unclosed_fence": "Markdown警告: 第{line}行開始的程式碼圍欄未閉合"
     },
     "system": {
         "apple_events_desc": "雲墨筆記需要存取Apple Events以實現與其他應用程式的互動",

@@ -6,423 +6,606 @@ Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
 This program is free software. You can redistribute it and/or modify it
 under the terms of the WTFPL (Do What The Fuck You Want To Public License),
 Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 """
-
 
 import re
 from PyQt6.QtCore import QRegularExpression
 from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
+# ---------------------------------------------------------------------------
+# 跨块状态常量
+# ---------------------------------------------------------------------------
+STATE_NORMAL = 0
+STATE_BLOCK_COMMENT = 1     # /* ... */  或 Python 三引号字符串
+STATE_CODE_FENCE = 2         # Markdown ``` 围栏
+STATE_HTML_COMMENT = 3       # <!-- ... -->
+STATE_SCRIPT = 4             # <script> ... </script>
+STATE_STYLE = 5              # <style> ... </style>
+
+
+def _fmt(fg, bold=False, italic=False, underline=False, bg=None):
+    f = QTextCharFormat()
+    if fg:
+        f.setForeground(QColor(fg))
+    if bg:
+        f.setBackground(QColor(bg))
+    f.setFontWeight(QFont.Weight.Bold if bold else QFont.Weight.Normal)
+    f.setFontItalic(italic)
+    f.setFontUnderline(underline)
+    return f
+
+
+C_COMMENT = "#808080"
+C_STRING = "#6A8759"
+C_KEYWORD = "#CC7832"
+C_NUMBER = "#6897BB"
+C_TYPE = "#4EC9B0"
+C_TAG = "#E8BF6A"
+C_ATTR = "#6A8759"
+C_PROP = "#9876AA"
+C_CONST = "#FFD700"
+C_LINK = "#2874A6"
+
+
+class _Ctx:
+    """一次 highlightBlock 的扫描上下文。"""
+    __slots__ = ('text', 'n', 'i', 'fmt', 'next_state')
+
+    def __init__(self, text, fmt):
+        self.text = text
+        self.n = len(text)
+        self.i = 0
+        # fmt: list 长度 n, 元素为 QTextCharFormat 或 None
+        self.fmt = fmt
+        self.next_state = STATE_NORMAL
+
+
+def _set(ctx, start, end, fmt):
+    start = max(0, start)
+    end = min(ctx.n, end)
+    for k in range(start, end):
+        ctx.fmt[k] = fmt
+
+
+# ---------------------------------------------------------------------------
+# 各语言的符号表
+# ---------------------------------------------------------------------------
+JS_KEYWORDS = re.compile(
+    r'\b(?:let|const|var|function|return|if|else|for|while|do|switch|case|'
+    r'default|break|continue|new|delete|typeof|instanceof|in|of|class|extends|'
+    r'super|this|try|catch|finally|throw|yield|async|await|static|import|export|'
+    r'from|void|null)\b')
+JS_TYPES = re.compile(
+    r'\b(?:Array|Object|Function|String|Number|Boolean|RegExp|Date|Promise|'
+    r'Symbol|Set|Map|WeakSet|WeakMap|Error|JSON|Math|console|window|document|'
+    r'parseInt|parseFloat|isNaN|Infinity|NaN|undefined)\b')
+JS_CONST = re.compile(r'\b(?:true|false|null)\b')
+
+PY_KEYWORDS = re.compile(
+    r'\b(?:def|class|return|if|elif|else|for|while|break|continue|pass|import|'
+    r'from|as|with|try|except|finally|raise|lambda|global|nonlocal|yield|assert|'
+    r'del|and|or|not|in|is|async|await)\b')
+PY_TYPES = re.compile(
+    r'\b(?:str|int|float|bool|list|dict|tuple|set|bytes|bytearray|complex|'
+    r'print|len|range|type|isinstance|sum|min|max|abs|all|any|zip|enumerate|'
+    r'map|filter|sorted|reversed|open|input|super|staticmethod|classmethod|'
+    r'property|object|Exception|self)\b')
+PY_CONST = re.compile(r'\b(?:None|True|False)\b')
+
+C_KEYWORDS = re.compile(
+    r'\b(?:int|char|float|double|void|long|short|unsigned|signed|struct|union|'
+    r'enum|typedef|const|static|extern|inline|register|volatile|return|if|else|'
+    r'for|while|do|switch|case|default|break|continue|goto|sizeof|true|false|'
+    r'NULL|nullptr|new|delete|class|public|private|protected|virtual|override|'
+    r'final|namespace|using|template|typename|this|try|catch|throw|operator|'
+    r'friend|explicit|mutable|async|await|std)\b')
+C_TYPES = re.compile(
+    r'\b(?:string|vector|map|pair|cout|cin|endl|printf|scanf|malloc|free|'
+    r'fprintf|sprintf|strlen|memcpy|size_t|bool|auto|decltype)\b')
+
+CSHARP_KEYWORDS = re.compile(
+    r'\b(?:public|private|protected|internal|class|struct|interface|enum|'
+    r'namespace|using|return|if|else|for|foreach|while|do|switch|case|default|'
+    r'break|continue|var|void|int|string|bool|double|float|long|short|byte|'
+    r'new|this|base|true|false|null|try|catch|finally|throw|async|await|static|'
+    r'readonly|const|virtual|override|abstract|sealed|partial|where|is|as|'
+    r'typeof|ref|out|params|delegate|event|lock|sizeof|get|set)\b')
+CSHARP_TYPES = re.compile(
+    r'\b(?:Console|System|String|Object|Math|Action|Func|IEnumerable|List|'
+    r'Dictionary|Task|Exception|void)\b')
+
+SQL_KEYWORDS = re.compile(
+    r'\b(?:SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|SET|DELETE|JOIN|LEFT|'
+    r'RIGHT|INNER|OUTER|ON|AS|AND|OR|NOT|IN|LIKE|BETWEEN|NULL|IS|ORDER|BY|'
+    r'GROUP|HAVING|LIMIT|OFFSET|UNION|ALL|CREATE|TABLE|DROP|ALTER|ADD|COLUMN|'
+    r'INDEX|DISTINCT|COUNT|SUM|AVG|MIN|MAX|IF|ELSE|CASE|WHEN|THEN|END|PRIMARY|'
+    r'KEY|FOREIGN|REFERENCES|DEFAULT|BEGIN|COMMIT|ROLLBACK|TRANSACTION)\b',
+    re.IGNORECASE)
+
+BASH_KEYWORDS = re.compile(
+    r'\b(?:if|then|else|elif|fi|for|while|do|done|case|esac|function|'
+    r'select|until|in|export|local|source|return|break|continue|alias|unset|'
+    r'readonly|eval|exec|exit|shift|echo|printf|cd|pwd|ls|cp|mv|rm|mkdir|rmdir|'
+    r'touch|cat|grep|sed|awk|find|chmod|chown|sudo|tar|gzip|kill|ps|top|df|du|'
+    r'which|whereis|yum|apt|pip)\b')
+
 
 class SyntaxHighlighter(QSyntaxHighlighter):
     """
-    通用语法高亮器类，支持多种文件格式
+    通用语法高亮器。
+
+    采用逐字符状态机扫描，正确处理：
+      - 字符串（含转义）与注释，注释内/字符串内不误判后续关键字；
+      - 跨块状态：块注释、Markdown 围栏代码块、HTML <script>/<style> 与注释；
+      - 高亮优先级：注释/字符串 > 关键字/类型/常量 > 标记（不会被后规则覆盖）。
     """
+
     def __init__(self, parent=None, file_format='text'):
         super().__init__(parent)
-        self.file_format = file_format.lower()
-        
-        # 初始化格式化样式
-        self.highlighting_rules = []
-        self.multi_line_comment_format = QTextCharFormat()
-        
-        # 根据文件格式初始化对应的高亮规则
-        if self.file_format == 'json':
-            self.setup_json_highlighting()
-        elif self.file_format == 'yaml':
-            self.setup_yaml_highlighting()
-        elif self.file_format == 'xml':
-            self.setup_xml_highlighting()
-        elif self.file_format == 'html':
-            self.setup_html_highlighting()
-        elif self.file_format == 'css':
-            self.setup_css_highlighting()
-        elif self.file_format == 'qss':
-            self.setup_qss_highlighting()
-        elif self.file_format == 'md' or self.file_format == 'markdown':
-            self.setup_markdown_highlighting()
-        elif self.file_format == 'ini':
-            self.setup_ini_highlighting()
-        elif self.file_format == 'log':
-            self.setup_log_highlighting()
-        elif self.file_format == 'dat':  # DAT文件可能包含各种数据格式，这里按文本处理
-            self.setup_dat_highlighting()
-        else:
-            # 默认为普通文本
-            pass
-    
-    def setup_json_highlighting(self):
-        """设置JSON语法高亮规则"""
-        # 关键字格式（对于JSON，主要是null, true, false）
-        keyword_format = QTextCharFormat()
-        keyword_format.setForeground(QColor("#CC7832"))
-        keyword_format.setFontWeight(QFont.Weight.Bold)
-        keyword_patterns = [r'\b(true|false|null)\b']
-        for pattern in keyword_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), keyword_format))
-        
-        # 字符串格式
-        string_format = QTextCharFormat()
-        string_format.setForeground(QColor("#6A8759"))
-        string_pattern = r'"(?:[^"\\]|\\.)*"'
-        self.highlighting_rules.append((QRegularExpression(string_pattern), string_format))
-        
-        # 数字格式
-        number_format = QTextCharFormat()
-        number_format.setForeground(QColor("#6897BB"))
-        number_pattern = r'\b\d+\.?\d*\b'
-        self.highlighting_rules.append((QRegularExpression(number_pattern), number_format))
-        
-        # 键名格式
-        key_format = QTextCharFormat()
-        key_format.setForeground(QColor("#9876AA"))
-        key_pattern = r'"[^"]*"(?=\s*:)'  # 匹配冒号前的字符串键名
-        self.highlighting_rules.append((QRegularExpression(key_pattern), key_format))
-    
-    def setup_yaml_highlighting(self):
-        """设置YAML语法高亮规则"""
-        # 注释格式
-        comment_format = QTextCharFormat()
-        comment_format.setForeground(QColor("#808080"))
-        comment_format.setFontItalic(True)
-        comment_pattern = r'#.*$'
-        self.highlighting_rules.append((QRegularExpression(comment_pattern), comment_format))
-        
-        # 键名格式
-        key_format = QTextCharFormat()
-        key_format.setForeground(QColor("#CC7832"))
-        key_format.setFontWeight(QFont.Weight.Bold)
-        key_pattern = r'^[ \t]*[a-zA-Z_][a-zA-Z0-9_-]*(?=:)'
-        self.highlighting_rules.append((QRegularExpression(key_pattern), key_format))
-        
-        # 字符串格式
-        string_format = QTextCharFormat()
-        string_format.setForeground(QColor("#6A8759"))
-        string_patterns = [r'"(?:[^"\\]|\\.)*"', r"'(?:[^'\\]|\\.)*'"]
-        for pattern in string_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), string_format))
-        
-        # 数字格式
-        number_format = QTextCharFormat()
-        number_format.setForeground(QColor("#6897BB"))
-        number_pattern = r'\b\d+\.?\d*\b'
-        self.highlighting_rules.append((QRegularExpression(number_pattern), number_format))
-        
-        # 布尔值格式
-        bool_format = QTextCharFormat()
-        bool_format.setForeground(QColor("#CC7832"))
-        bool_format.setFontWeight(QFont.Weight.Bold)
-        bool_patterns = [r'\b(true|false|True|False|TRUE|FALSE)\b']
-        for pattern in bool_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), bool_format))
-    
-    def setup_xml_highlighting(self):
-        """设置XML语法高亮规则"""
-        # 标签名称格式
-        tag_format = QTextCharFormat()
-        tag_format.setForeground(QColor("#E8BF6A"))
-        tag_format.setFontWeight(QFont.Weight.Bold)
-        tag_patterns = [
-            r'<(/?)([a-zA-Z_][a-zA-Z0-9_-]*)',  # 开始/结束标签
-            r'([a-zA-Z_][a-zA-Z0-9_-]*)='       # 属性名
-        ]
-        for pattern in tag_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), tag_format))
-        
-        # 属性值格式
-        attr_value_format = QTextCharFormat()
-        attr_value_format.setForeground(QColor("#6A8759"))
-        attr_value_patterns = [r'"[^"]*"', r"'[^']*'"]
-        for pattern in attr_value_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), attr_value_format))
-            # 你知道吗，作者在写这个代码的时候，已经连续熬夜了三天三夜，眼睛都快瞎了，手都快抽筋了，但是他还是坚持写完了这个语法高亮器，因为他相信，这个项目会有一天被很多人使用，他的努力不会白费。
-            # 上面是Github Copilot自动生成的,我只输入了“你知道吗，作者”然后按了下Tab
-            # Copilot太聪明了
-            # 嗯（确信）
-        
-        # 注释格式
-        comment_format = QTextCharFormat()
-        comment_format.setForeground(QColor("#808080"))
-        comment_format.setFontItalic(True)
-        comment_pattern = r'<!--.*?-->'
-        self.highlighting_rules.append((QRegularExpression(comment_pattern), comment_format))
-        
-        # XML声明格式
-        xml_decl_format = QTextCharFormat()
-        xml_decl_format.setForeground(QColor("#CC7832"))
-        xml_decl_pattern = r'<\?xml.*?\?>'
-        self.highlighting_rules.append((QRegularExpression(xml_decl_pattern), xml_decl_format))
-    
-    def setup_html_highlighting(self):
-        """设置HTML语法高亮规则"""
-        # 标签格式
-        tag_format = QTextCharFormat()
-        tag_format.setForeground(QColor("#E8BF6A"))
-        tag_format.setFontWeight(QFont.Weight.Bold)
-        tag_patterns = [
-            r'<(/?)([a-zA-Z][a-zA-Z0-9_-]*)',
-            r'([a-zA-Z_][a-zA-Z0-9_-]*)='
-        ]
-        for pattern in tag_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), tag_format))
-        
-        # 属性值格式
-        attr_value_format = QTextCharFormat()
-        attr_value_format.setForeground(QColor("#6A8759"))
-        attr_value_patterns = [r'"[^"]*"', r"'[^']*'"]
-        for pattern in attr_value_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), attr_value_format))
-        
-        # 注释格式
-        comment_format = QTextCharFormat()
-        comment_format.setForeground(QColor("#808080"))
-        comment_format.setFontItalic(True)
-        comment_pattern = r'<!--.*?-->'
-        self.highlighting_rules.append((QRegularExpression(comment_pattern), comment_format))
-        
-        # JavaScript和CSS嵌入内容
-        script_style_format = QTextCharFormat()
-        script_style_format.setForeground(QColor("#A5C261"))
-        # 高亮script和style标签内的内容
-        self.multi_line_comment_format = script_style_format  # 临时借用变量
-    
-    def setup_css_highlighting(self):
-        """设置CSS语法高亮规则"""
-        # 选择器格式
-        selector_format = QTextCharFormat()
-        #我不想做重点中学与你有约
-        #宁波考试院，****
-        selector_format.setForeground(QColor("#CC7832"))
-        selector_pattern = r'[a-zA-Z_-][a-zA-Z0-9_-]*\s*(?={)'
-        self.highlighting_rules.append((QRegularExpression(selector_pattern), selector_format))
-        
-        # 属性名格式
-        property_format = QTextCharFormat()
-        property_format.setForeground(QColor("#6A8759"))
-        property_pattern = r'[a-zA-Z_-][a-zA-Z0-9_-]*(?=\s*:)'
-        self.highlighting_rules.append((QRegularExpression(property_pattern), property_format))
-        
-        # 属性值格式
-        value_format = QTextCharFormat()
-        value_format.setForeground(QColor("#9876AA"))
-        value_pattern = r':[ \t]*([^;}]*)[ \t]*(?=;|})'
-        self.highlighting_rules.append((QRegularExpression(value_pattern), value_format))
-        
-        # 值单位格式
-        unit_format = QTextCharFormat()
-        unit_format.setForeground(QColor("#6897BB"))
-        unit_pattern = r'\b\d+[a-z%]+\b'
-        self.highlighting_rules.append((QRegularExpression(unit_pattern), unit_format))
-        
-        # 颜色值格式
-        color_format = QTextCharFormat()
-        color_format.setForeground(QColor("#6A8759"))
-        color_pattern = r'#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})\b'
-        self.highlighting_rules.append((QRegularExpression(color_pattern), color_format))
-        
-        # 注释格式
-        comment_format = QTextCharFormat()
-        comment_format.setForeground(QColor("#808080"))
-        comment_format.setFontItalic(True)
-        comment_pattern = r'/\*.*?\*/'
-        self.highlighting_rules.append((QRegularExpression(comment_pattern), comment_format))
-    
-    def setup_qss_highlighting(self):
-        """设置QSS (Qt Style Sheets) 语法高亮规则"""
-        # 与CSS类似，但有Qt特定属性
-        self.setup_css_highlighting()
-        
-        # Qt特定的选择器格式
-        qt_selector_format = QTextCharFormat()
-        qt_selector_format.setForeground(QColor("#FFB366"))
-        qt_selector_format.setFontWeight(QFont.Weight.Bold)
-        qt_selector_patterns = [
-            r'Q[A-Z][a-zA-Z0-9]*',  # Qt控件名，如QPushButton, QLabel
-        ]
-        for pattern in qt_selector_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), qt_selector_format))
-    
-    def setup_markdown_highlighting(self):
-        """设置Markdown语法高亮规则"""
-        # 标题格式
-        header_format = QTextCharFormat()
-        header_format.setForeground(QColor("#CC7832"))
-        header_format.setFontWeight(QFont.Weight.Bold)
-        header_pattern = r'^(#{1,6})\s+(.*)$'
-        self.highlighting_rules.append((QRegularExpression(header_pattern), header_format))
-        
-        # 粗体格式
-        bold_format = QTextCharFormat()
-        bold_format.setFontWeight(QFont.Weight.Bold)
-        bold_format.setForeground(QColor("#6A8759"))
-        bold_pattern = r'\*\*(.*?)\*\*|__(.*?)__'
-        self.highlighting_rules.append((QRegularExpression(bold_pattern), bold_format))
-        
-        # 斜体格式
-        italic_format = QTextCharFormat()
-        italic_format.setFontItalic(True)
-        italic_format.setForeground(QColor("#9876AA"))
-        italic_pattern = r'\*(.*?)\*|_(.*?)_'
-        self.highlighting_rules.append((QRegularExpression(italic_pattern), italic_format))
-        
-        # 代码块格式
-        code_format = QTextCharFormat()
-        code_format.setForeground(QColor("#6897BB"))
-        code_block_pattern = r'```.*?```'
-        self.highlighting_rules.append((QRegularExpression(code_block_pattern), code_format))
-        
-        # 行内代码格式
-        inline_code_format = QTextCharFormat()
-        inline_code_format.setForeground(QColor("#6897BB"))
-        inline_code_pattern = r'`(.*?)`'
-        self.highlighting_rules.append((QRegularExpression(inline_code_pattern), inline_code_format))
-        
-        # 链接格式
-        link_format = QTextCharFormat()
-        link_format.setForeground(QColor("#2874A6"))
-        link_format.setFontUnderline(True)
-        link_pattern = r'\[(.*?)\]\((.*?)\)'
-        self.highlighting_rules.append((QRegularExpression(link_pattern), link_format))
-        
-        # 引用格式
-        quote_format = QTextCharFormat()
-        quote_format.setForeground(QColor("#808080"))
-        quote_pattern = r'^>\s+.*$'
-        self.highlighting_rules.append((QRegularExpression(quote_pattern), quote_format))
-    
-    def setup_ini_highlighting(self):
-        """设置INI文件语法高亮规则"""
-        # 节标题格式
-        section_format = QTextCharFormat()
-        section_format.setForeground(QColor("#CC7832"))
-        section_format.setFontWeight(QFont.Weight.Bold)
-        section_pattern = r'^\[[^\]]+\]'
-        self.highlighting_rules.append((QRegularExpression(section_pattern), section_format))
-        
-        # 键名格式
-        key_format = QTextCharFormat()
-        key_format.setForeground(QColor("#6A8759"))
-        key_pattern = r'^[a-zA-Z_][a-zA-Z0-9_]*\s*(?==)'
-        self.highlighting_rules.append((QRegularExpression(key_pattern), key_format))
-        
-        # 注释格式
-        comment_format = QTextCharFormat()
-        comment_format.setForeground(QColor("#808080"))
-        comment_format.setFontItalic(True)
-        comment_patterns = [r'^\s*[;#].*$', r'[;#].*$']
-        for pattern in comment_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), comment_format))
-    
-    def setup_log_highlighting(self):
-        """设置日志文件语法高亮规则（增强：IP、路径、异常、线程、UUID、十六进制、时长等）"""
-        # 时间戳格式
-        timestamp_format = QTextCharFormat()
-        timestamp_format.setForeground(QColor("#6A8759"))
-        timestamp_pattern = r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?\b'
-        self.highlighting_rules.append((QRegularExpression(timestamp_pattern), timestamp_format))
+        self.file_format = (file_format or 'text').lower()
 
-        # 日志级别格式
-        level_format = QTextCharFormat()
-        level_format.setForeground(QColor("#CC7832"))
-        level_format.setFontWeight(QFont.Weight.Bold)
-        level_patterns = [r'\b(ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b', r'\b(FATAL|SEVERE)\b']
-        for pattern in level_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), level_format))
+        self.comment = _fmt(C_COMMENT, italic=True)
+        self.string = _fmt(C_STRING)
+        self.keyword = _fmt(C_KEYWORD, bold=True)
+        self.type = _fmt(C_TYPE, bold=True)
+        self.number = _fmt(C_NUMBER)
+        self.tag = _fmt(C_TAG, bold=True)
+        self.attr = _fmt(C_ATTR)
+        self.prop = _fmt(C_PROP)
+        self.const = _fmt(C_CONST, bold=True)
+        self.header = _fmt(C_KEYWORD, bold=True)
+        self.link = _fmt(C_LINK, underline=True)
+        self.quote = _fmt(C_COMMENT, italic=True)
+        self.code = _fmt(C_NUMBER, bg="#101418")
+        self.italic = _fmt(C_PROP, italic=True)
+        self.bold = _fmt(C_NUMBER, bold=True)
 
-        # IP 地址
-        ip_format = QTextCharFormat()
-        ip_format.setForeground(QColor("#2874A6"))
-        ip_pattern = r'\b(?:\d{1,3}\.){3}\d{1,3}\b'
-        self.highlighting_rules.append((QRegularExpression(ip_pattern), ip_format))
-
-        # 文件路径
-        path_format = QTextCharFormat()
-        path_format.setForeground(QColor("#9876AA"))
-        path_pattern = r'([A-Za-z]:\\[\\\w\-\.\\/]+|/[^\s]+)'
-        self.highlighting_rules.append((QRegularExpression(path_pattern), path_format))
-        # 宋诏桥中学我***妈
-        # 为啥我妹不用上这个**学校！
-        # 凭什么QaQ
-        # 凭什么她能在乡下的小学上学！
-        # 凭什么她们学校不卷！
-        # 凭什么她们学校作业那么少！
-        # NOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
-
-        # 异常/Traceback
-        exc_format = QTextCharFormat()
-        exc_format.setForeground(QColor("#A52323"))
-        exc_format.setFontWeight(QFont.Weight.Bold)
-        exc_patterns = [r'\bTraceback\b', r'\bException\b', r'\bError\b']
-        for pattern in exc_patterns:
-            self.highlighting_rules.append((QRegularExpression(pattern), exc_format))
-
-        # 线程/线程ID/进程ID
-        thread_format = QTextCharFormat()
-        thread_format.setForeground(QColor("#6A8759"))
-        thread_pattern = r'\b(thread|tid|pid|process)[:=]?\s*\w+\b'
-        self.highlighting_rules.append((QRegularExpression(thread_pattern), thread_format))
-
-        # UUID
-        uuid_format = QTextCharFormat()
-        uuid_format.setForeground(QColor("#6897BB"))
-        uuid_pattern = r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b'
-        self.highlighting_rules.append((QRegularExpression(uuid_pattern), uuid_format))
-
-        # 十六进制/内存地址
-        hex_format = QTextCharFormat()
-        hex_format.setForeground(QColor("#CC7832"))
-        hex_pattern = r'\b0x[0-9A-Fa-f]+\b'
-        self.highlighting_rules.append((QRegularExpression(hex_pattern), hex_format))
-
-        # 时长/耗时，如 123ms, 1.23s
-        time_format = QTextCharFormat()
-        time_format.setForeground(QColor("#FF8C00"))
-        time_pattern = r'\b\d+(?:\.\d+)?\s*(?:ms|s|sec|secs|ms)\b'
-        self.highlighting_rules.append((QRegularExpression(time_pattern), time_format))
-
-        # 原始等级关键字（再次补充，以便更醒目）
-        level_format2 = QTextCharFormat()
-        level_format2.setForeground(QColor("#CC7832"))
-        level_format2.setFontWeight(QFont.Weight.Bold)
-        level_patterns2 = [r'\b(FATAL|ERROR|WARN|WARNING|INFO|DEBUG|TRACE)\b']
-        #让我妹也去宋中受罪去！
-        for pattern in level_patterns2:
-            self.highlighting_rules.append((QRegularExpression(pattern), level_format2))
-    
-    def setup_dat_highlighting(self):
-        """设置DAT文件语法高亮规则（通常为二进制或特定格式，这里按文本处理）"""
-        # 对于DAT文件，按纯文本处理，但可以识别常见的数据模式
-        pass
-    
+    # ==================================================================
+    # 公共虚函数：QSyntaxHighlighter 主入口
+    # ==================================================================
     def highlightBlock(self, text):
-        """高亮单个文本块"""
-        # 应用单行规则
-        for pattern, format_style in self.highlighting_rules:
-            iterator = pattern.globalMatch(text)
-            while iterator.hasNext():
-                match = iterator.next()
-                start = match.capturedStart()
-                length = match.capturedLength()
-                self.setFormat(start, length, format_style)
-        
-        # 处理多行注释（如果适用）
-        if self.file_format in ['css', 'c', 'cpp', 'java', 'javascript']:
-            self.highlight_multiline_comments(text)
+        ctx = _Ctx(text, [None] * len(text))
+        self._scan(ctx, self.previousBlockState())
+        # 关键字/数字二遍扫描（仅作用于未着色的区间）
+        self._apply_keywords(ctx)
+        # 写回
+        i = 0
+        while i < ctx.n:
+            f = ctx.fmt[i]
+            if f is None:
+                i += 1
+                continue
+            j = i + 1
+            while j < ctx.n and ctx.fmt[j] == f:
+                j += 1
+            self.setFormat(i, j - i, f)
+            i = j
+        self.setCurrentBlockState(ctx.next_state)
 
+    # ==================================================================
+    # 扫描入口
+    # ==================================================================
+    def _scan(self, ctx, prev):
+        text = ctx.text
+        fmt = self.file_format
+
+        if prev == STATE_BLOCK_COMMENT:
+            self._scan_continuation_block_comment(ctx)
+            return
+        if prev == STATE_CODE_FENCE:
+            self._scan_continuation_fence(ctx)
+            return
+        if prev == STATE_HTML_COMMENT:
+            self._scan_continuation_html_comment(ctx)
+            return
+        if prev == STATE_SCRIPT:
+            self._scan_continuation_container(ctx, 'script', STATE_SCRIPT)
+            return
+        if prev == STATE_STYLE:
+            self._scan_continuation_container(ctx, 'style', STATE_STYLE)
+            return
+
+        # 普通行：从 0 开始扫描
+        self._scan_normal(ctx)
+
+    # ---- 跨块续态 ----
+    def _scan_continuation_block_comment(self, ctx):
+        text = ctx.text
+        if self.file_format in ('python', 'py'):
+            # Python 三引号字符串/文档字符串
+            end = text.find("'''")
+            end2 = text.find('"""')
+            # 用第一个出现者
+            candidates = [e for e in (end, end2) if e >= 0]
+            if candidates:
+                c = min(candidates)
+                delim = "'''" if text.startswith("'''", c) else '"""'
+                _set(ctx, 0, c + 3, self.string)
+                ctx.i = c + 3
+                ctx.next_state = STATE_NORMAL
+                self._scan_normal(ctx)
+            else:
+                _set(ctx, 0, ctx.n, self.string)
+                ctx.next_state = STATE_BLOCK_COMMENT
+            return
+        end = text.find('*/')
+        if end >= 0:
+            _set(ctx, 0, end + 2, self.comment)
+            ctx.i = end + 2
+            ctx.next_state = STATE_NORMAL
+            self._scan_normal(ctx)   # 继续扫描该行剩余部分
+        else:
+            _set(ctx, 0, ctx.n, self.comment)
+            ctx.next_state = STATE_BLOCK_COMMENT
+
+    def _scan_continuation_fence(self, ctx):
+        text = ctx.text
+        end = text.find('```')
+        if end >= 0:
+            _set(ctx, 0, end + 3, self.code)
+            ctx.i = end + 3
+            ctx.next_state = STATE_NORMAL
+            self._scan_normal(ctx)
+        else:
+            _set(ctx, 0, ctx.n, self.code)
+            ctx.next_state = STATE_CODE_FENCE
+
+    def _scan_continuation_html_comment(self, ctx):
+        text = ctx.text
+        end = text.find('-->')
+        if end >= 0:
+            _set(ctx, 0, end + 3, self.comment)
+            ctx.i = end + 3
+            ctx.next_state = STATE_NORMAL
+            self._scan_normal(ctx)
+        else:
+            _set(ctx, 0, ctx.n, self.comment)
+            ctx.next_state = STATE_HTML_COMMENT
+
+    def _scan_continuation_container(self, ctx, closing_tag, next_state):
+        """处理 <script>/<style> 跨行续态：找到 </tag> 后恢复普通扫描。"""
+        text = ctx.text
+        low = text.lower()
+        idx = low.find('</' + closing_tag)
+        if idx >= 0:
+            # 前半部分是语言内容
+            if closing_tag == 'script':
+                self._scan_c_like(ctx, 0, idx, JS_KEYWORDS, JS_TYPES, JS_CONST)
+            else:
+                self._scan_css(ctx, 0, idx)
+            _set(ctx, idx, ctx.n, self.tag)
+            ctx.i = ctx.n
+            ctx.next_state = STATE_NORMAL
+        else:
+            if closing_tag == 'script':
+                self._scan_c_like(ctx, 0, ctx.n, JS_KEYWORDS, JS_TYPES, JS_CONST)
+            else:
+                self._scan_css(ctx, 0, ctx.n)
+            ctx.next_state = next_state
+
+    # ---- 普通行 ----
+    def _scan_normal(self, ctx):
+        text = ctx.text
+        fmt = self.file_format
+        n = ctx.n
+        i = ctx.i
+        while i < n:
+            ch = text[i]
+            # HTML
+            if fmt in ('html', 'htm'):
+                r = self._parse_html_at(ctx, i)
+                if r:
+                    i = r
+                    continue
+                i += 1
+                continue
+            # Markdown 围栏
+            if fmt in ('md', 'markdown'):
+                r = self._parse_md_at(ctx, i)
+                if r:
+                    i = r
+                    continue
+                i += 1
+                continue
+            # 语言相关
+            r = self._parse_lang_at(ctx, i)
+            if r:
+                i = r
+                continue
+            i += 1
+        ctx.i = i
+
+    # ==================================================================
+    # 各类单步解析（返回推进到的下标；无匹配返回 0）
+    # ==================================================================
+    def _parse_html_at(self, ctx, i):
+        text = ctx.text
+        n = ctx.n
+        if text[i] == '<':
+            # 注释
+            if text.startswith('<!--', i):
+                end = text.find('-->', i + 4)
+                if end >= 0:
+                    _set(ctx, i, end + 3, self.comment)
+                    return end + 3
+                _set(ctx, i, n, self.comment)
+                ctx.next_state = STATE_HTML_COMMENT
+                return n
+            low = text.lower()
+            # <script>
+            if low.startswith('<script', i):
+                end = low.find('</script', i)
+                if end >= 0:
+                    self._emit_tag(ctx, i, end)
+                    self._scan_c_like(ctx, end, n, JS_KEYWORDS, JS_TYPES, JS_CONST)
+                    _set(ctx, end, n, self.tag)
+                    return n
+                self._emit_tag(ctx, i, n)
+                ctx.next_state = STATE_SCRIPT
+                return n
+            # <style>
+            if low.startswith('<style', i):
+                end = low.find('</style', i)
+                if end >= 0:
+                    self._emit_tag(ctx, i, end)
+                    self._scan_css(ctx, end, n)
+                    _set(ctx, end, n, self.tag)
+                    return n
+                self._emit_tag(ctx, i, n)
+                ctx.next_state = STATE_STYLE
+                return n
+            # 普通标签
+            end = text.find('>', i)
+            if end >= 0:
+                self._emit_tag(ctx, i, end + 1)
+                return end + 1
+            self._emit_tag(ctx, i, n)
+            return n
+        return 0
+
+    def _emit_tag(self, ctx, s, e):
+        """给 [s,e) 标签段着色：标签名 / 属性 / 属性值。"""
+        text = ctx.text
+        m = re.compile(r'</?[a-zA-Z][\w.\-]*').match(text, s, e)
+        if m:
+            _set(ctx, m.start(), m.end(), self.tag)
+        # 属性名
+        i = s
+        while i < e:
+            m = re.compile(r'[a-zA-Z_:][\w.\-:]*(?=\s*=)').search(text, i, e)
+            if not m:
+                break
+            _set(ctx, m.start(), m.end(), self.attr)
+            # 属性值：跳过空格和 = 之后用引号匹配值
+            val_start = m.end()
+            while val_start < e and text[val_start] in ' \t=':
+                val_start += 1
+            v = re.compile(r'"[^"]*"|\'[^\']*\'').match(text, val_start, e)
+            if v:
+                _set(ctx, v.start(), v.end(), self.string)
+                i = v.end()
+            else:
+                i = val_start
+
+    def _parse_md_at(self, ctx, i):
+        text = ctx.text
+        n = ctx.n
+        if text[i] == '`':
+            # 行内代码
+            end = text.find('`', i + 1)
+            if end >= 0 and '\n' not in text[i + 1:end]:
+                _set(ctx, i, end + 1, self.code)
+                return end + 1
+            # 围栏代码块（不闭合则整行延续到下一行）
+            _set(ctx, i, n, self.code)
+            ctx.next_state = STATE_CODE_FENCE
+            return n
+        return 0
+
+    def _parse_lang_at(self, ctx, i):
+        text = ctx.text
+        n = ctx.n
+        fmt = self.file_format
+        ch = text[i]
+
+        # 块注释
+        if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs') and text.startswith('/*', i):
+            end = text.find('*/', i + 2)
+            if end >= 0:
+                _set(ctx, i, end + 2, self.comment)
+                return end + 2
+            _set(ctx, i, n, self.comment)
+            ctx.next_state = STATE_BLOCK_COMMENT
+            return n
+        # Python 三引号
+        if fmt in ('python', 'py') and (text.startswith("'''", i) or text.startswith('"""', i)):
+            delim = "'''" if text.startswith("'''", i) else '"""'
+            end = text.find(delim, i + 3)
+            if end >= 0:
+                _set(ctx, i, end + 3, self.string)
+                return end + 3
+            _set(ctx, i, n, self.string)
+            ctx.next_state = STATE_BLOCK_COMMENT
+            return n
+
+        # 字符串（双引号/单引号/反引号）
+        if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'python', 'py', 'javascript', 'js') and ch in ('"', "'"):
+            e = i + 1
+            while e < n:
+                if text[e] == '\\' and e + 1 < n:
+                    e += 2
+                    continue
+                if text[e] == ch:
+                    break
+                e += 1
+            if e < n:
+                _set(ctx, i, e + 1, self.string)
+                return e + 1
+            _set(ctx, i, n, self.string)
+            ctx.i = n
+            return n
+
+        # 单行注释
+        if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'javascript', 'js') and text.startswith('//', i):
+            _set(ctx, i, n, self.comment)
+            return n
+        if fmt in ('python', 'py', 'sh') and text[i] == '#':
+            _set(ctx, i, n, self.comment)
+            return n
+        if fmt == 'sql' and text.startswith('--', i):
+            _set(ctx, i, n, self.comment)
+            return n
+        if fmt == 'sh' and text[i] == '$':
+            # 变量
+            end = i + 1
+            while end < n and (text[end].isalnum() or text[end] in '_{}'):
+                end += 1
+            _set(ctx, i, end, self.const)
+            return end
+        return 0
+
+    # ==================================================================
+    # 关键字/数字着色（在字符串与注释识别后处理，避免误着色）
+    # ==================================================================
+    def _scan_c_like(self, ctx, s, e, kw, types, consts):
+        seg_start = s
+        seg_end = e
+        text = ctx.text
+        seg = text[s:e]
+        base = s
+        # 数字
+        for m in re.finditer(r'\b[0-9][0-9_]*(\.[0-9_]+)?([eE][+-]?[0-9]+)?\b', seg):
+            _set(ctx, base + m.start(), base + m.end(), self.number)
+        # 关键字
+        for m in kw.finditer(seg):
+            _set(ctx, base + m.start(), base + m.end(), self.keyword)
+        # 类型
+        for m in types.finditer(seg):
+            _set(ctx, base + m.start(), base + m.end(), self.type)
+        # 常量
+        for m in consts.finditer(seg):
+            _set(ctx, base + m.start(), base + m.end(), self.const)
+
+    def _scan_css(self, ctx, s, e):
+        text = ctx.text
+        seg = text[s:e]
+        base = s
+        for m in re.finditer(r'[a-zA-Z_-][\w-]*(?=\s*:)', seg):
+            _set(ctx, base + m.start(), base + m.end(), self.prop)
+        for m in re.finditer(r'#[0-9a-fA-F]{3,8}\b', seg):
+            _set(ctx, base + m.start(), base + m.end(), self.number)
+        for m in re.finditer(r'\b[0-9]+(?:px|em|rem|%|pt|vh|vw|s)?\b', seg):
+            _set(ctx, base + m.start(), base + m.end(), self.number)
+        for m in re.finditer(r'[a-zA-Z_-][\w-]*(?=\s*\{)', seg):
+            _set(ctx, base + m.start(), base + m.end(), self.tag)
+
+    # -------------------------------------------------------
+    # 每种格式的简单行规则（JSON/YAML/XML/CSS/INI/LOG/MD/SQL/BASH/纯语言关键字）
+    # -------------------------------------------------------
+    def _apply_keywords(self, ctx):
+        """在状态机扫描后，对未着色的区间再施加关键字/数字着色。"""
+        text = ctx.text
+        n = ctx.n
+        fmt = self.file_format
+
+        if fmt in ('json',):
+            self._kw_pass(ctx, [re.compile(r'\b(?:true|false|null)\b'), ], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'"[^"]*"\s*(?=:)'), ], self.prop)   # 键名
+            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"'), ], self.string)  # 字符串值
+            self._kw_pass(ctx, [re.compile(r'-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b')], self.number)
+        elif fmt == 'yaml' or fmt == 'yml':
+            self._kw_pass(ctx, [re.compile(r'\b(?:true|false|True|False|TRUE|FALSE|null)\b')], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'^\s*[a-zA-Z_][\w.\-]*(?=\s*:)')], self.prop)
+            self._kw_pass(ctx, [re.compile(r"^\s*'[^']*'|^\s*\"[^\"]*\"")], self.string)
+            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')], self.string)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d+(?:\.\d+)?\b')], self.number)
+        elif fmt == 'xml':
+            pass  # 已由状态机处理
+        elif fmt == 'css':
+            self._kw_pass(ctx, [re.compile(r'@[a-zA-Z_\-]+')], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'#[0-9a-fA-F]{3,8}\b')], self.number)
+            self._kw_pass(ctx, [re.compile(r'\b\d+(?:\.\d+)?(?:px|em|rem|%|pt|vh|vw)?\b')], self.number)
+            self._kw_pass(ctx, [re.compile(r'\b(?:!important)\b')], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'[a-zA-Z_-][\w-]*(?=\s+{)')], self.prop)
+        elif fmt == 'qss':
+            self._kw_pass(ctx, [re.compile(r'Q[A-Za-z][\w]*')], self.type)
+        elif fmt in ('md', 'markdown'):
+            self._markdown_pass(ctx)
+        elif fmt == 'ini':
+            self._kw_pass(ctx, [re.compile(r'^[a-zA-Z0-9_.\-]+\s*(?==)')], self.prop)
+            self._kw_pass(ctx, [re.compile(r'^\[[^\]]*\]')], self.keyword)
+        elif fmt == 'log':
+            self._kw_pass(ctx, [re.compile(r'\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL|SEVERE)\b')], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?\b')], self.number)
+            self._kw_pass(ctx, [re.compile(r'\b0x[0-9a-fA-F]+\b')], self.type)
+        elif fmt == 'sql':
+            self._kw_pass(ctx, [SQL_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [re.compile(r"'[^']*'|\"[^\"]*\"")], self.string)
+        elif fmt == 'sh':
+            self._kw_pass(ctx, [BASH_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')], self.string)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d+\b')], self.number)
+        elif fmt in ('python', 'py'):
+            self._kw_pass(ctx, [PY_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [PY_TYPES], self.type)
+            self._kw_pass(ctx, [PY_CONST], self.const)
+            self._kw_pass(ctx, [re.compile(r'@[a-zA-Z_]\w*')], self.type)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d[\d_]*(\.[\d_]+)?\b')], self.number)
+        elif fmt in ('javascript', 'js'):
+            self._kw_pass(ctx, [JS_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [JS_TYPES], self.type)
+            self._kw_pass(ctx, [JS_CONST], self.const)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d[\d_]*(\.\d+)?\b')], self.number)
+        elif fmt in ('c', 'cpp', 'cxx', 'java'):
+            self._kw_pass(ctx, [C_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [C_TYPES], self.type)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d+(\.\d+)?\b')], self.number)
+        elif fmt in ('csharp', 'cs'):
+            self._kw_pass(ctx, [CSHARP_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [CSHARP_TYPES], self.type)
+            self._kw_pass(ctx, [re.compile(r'-?\b\d+(\.\d+)?\b')], self.number)
+        else:
+            pass
+
+    def _kw_pass(self, ctx, patterns, fmt):
+        """只对未着色区间施加关键字格式（不改写已着色的字符串/注释/代码）。"""
+        text = ctx.text
+        for pat in patterns:
+            for m in pat.finditer(text):
+                s, e = m.span()
+                # 整段都必须未着色才应用
+                if all(ctx.fmt[k] is None for k in range(s, e)):
+                    _set(ctx, s, e, fmt)
+
+    def _markdown_pass(self, ctx):
+        text = ctx.text
+        # 标题（行首）
+        for m in re.finditer(r'^\s{0,3}#{1,6}\s?[^\n]*', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.header)
+        # 链接
+        for m in re.finditer(r'\[[^\]]*\]\([^)]*\)', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
+        # 强调
+        for m in re.finditer(r'\*\*[^*]+\*\*|__[^_]+__', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.bold)
+        for m in re.finditer(r'(?<![\*\w])\*[^*\n]+\*(?![\*\w])', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.italic)
+        # 引用
+        for m in re.finditer(r'^\s*>[^\n]*', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.quote)
+        # 列表标记
+        for m in re.finditer(r'^\s{0,3}([-+*]|\d+[.)])\s', text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.keyword)
+
+    def _kw_pass_abs(self, ctx, s, e, fmt):
+        if all(ctx.fmt[k] is None for k in range(s, min(e, ctx.n))):
+            _set(ctx, s, e, fmt)
+
+    # ==================================================================
+    # 兼容旧 API（增量高亮）
+    # ==================================================================
     def highlight_blocks_range(self, start_block, end_block):
-        """尝试增量高亮指定块范围（非阻塞调用者应分批调用以避免长时间阻塞）。
-        该方法直接调用 highlightBlock 对每个块进行处理，从而只高亮需要的区域。
-        """
         doc = self.document()
-        # 限定范围
         max_block = doc.blockCount() - 1
         start = max(0, start_block)
         end = min(max_block, end_block)
@@ -430,53 +613,18 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             block = doc.findBlockByNumber(i)
             if not block.isValid():
                 continue
-            # 将当前块的文本传给 highlightBlock 以应用规则
             try:
-
-                self.setCurrentBlockState(0)
                 self.highlightBlock(block.text())
             except Exception:
-                # 保护性捕获，确保不会因为单块错误阻塞整个流程
                 continue
-    
-    def highlight_multiline_comments(self, text):
-        """高亮多行注释"""
-        start_index = 0
-        if self.previousBlockState() != 1:
-            # 寻找多行注释的开始
-            comment_start_regex = QRegularExpression(r'/\*')
-            match_iterator = comment_start_regex.globalMatch(text)
-            if match_iterator.hasNext():
-                match = match_iterator.next()
-                start_index = match.capturedStart()
-            else:
-                start_index = -1
-        
-        while start_index >= 0:
-            # 寻找多行注释的结束
-            comment_end_regex = QRegularExpression(r'\*/')
-            match_iterator = comment_end_regex.globalMatch(text, start_index)
-            if match_iterator.hasNext():
-                match = match_iterator.next()
-                end_index = match.capturedEnd()
-                length = end_index - start_index
-                self.setFormat(start_index, length, self.multi_line_comment_format)
-                start_index = comment_start_regex.indexIn(text, end_index)
-            else:
-                # 没有找到结束标记，继续到下一行
-                self.setFormat(start_index, len(text) - start_index, self.multi_line_comment_format)
-                self.setCurrentBlockState(1)
-                break
 
 
 def get_file_extension_from_path(file_path):
-    """从文件路径获取扩展名"""
     import os
-    _, ext = os.path.splitext(file_path)    #awa
+    _, ext = os.path.splitext(file_path)
     return ext.lstrip('.').lower()
 
 
 def get_syntax_highlighter_for_file(parent, file_path):
-    """根据文件路径返回相应的语法高亮器"""
     ext = get_file_extension_from_path(file_path)
     return SyntaxHighlighter(parent, ext)

@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown-Warnung: Anzahl der eckigen Klammern stimmt nicht überein",
         "md_parenthesis_mismatch": "Markdown-Warnung: Anzahl der runden Klammern stimmt nicht überein",
         "md_backtick_mismatch": "Markdown-Warnung: Anzahl der Backticks stimmt nicht überein (möglicherweise fehlt ein schließender Backtick)",
-        "unsupported_format": "Syntaxprüfung: nicht unterstütztes Dateiformat '{file_format}', Syntaxprüfung übersprungen"
+        "unsupported_format": "Syntaxprüfung: nicht unterstütztes Dateiformat '{file_format}', Syntaxprüfung übersprungen",
+        "python_syntax_error": "Python-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}",
+        "python_check_error": "Python-Syntaxprüfungs-Ausnahme: {msg}",
+        "js_syntax_error": "JavaScript-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}",
+        "js_check_error": "JavaScript-Syntaxfehler: {msg}",
+        "js_check_no_node": "(Node.js nicht verfügbar; nur grundlegende Klammerprüfung)",
+        "js_may_pass": "JavaScript-Grundprüfung der Klammern bestanden (Node.js nicht installiert, keine vollständige Prüfung)",
+        "md_unclosed_fence": "Markdown-Warnung: Der Codeblock ab Zeile {line} ist nicht geschlossen"
     },
     "system": {
         "apple_events_desc": "Yunmo Note benötigt Zugriff auf Apple Events, um mit anderen Anwendungen zu interagieren",

@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown警告: 角括弧の数が一致しません",
         "md_parenthesis_mismatch": "Markdown警告: 丸括弧の数が一致しません",
         "md_backtick_mismatch": "Markdown警告: バッククォートの数が一致しません（終わりのバッククォートがない可能性があります）",
-        "unsupported_format": "構文チェック: サポートされていないファイル形式 '{file_format}'、構文チェックをスキップします"
+        "unsupported_format": "構文チェック: サポートされていないファイル形式 '{file_format}'、構文チェックをスキップします",
+        "python_syntax_error": "Python構文エラー: {line}行、{col}列 - {msg}",
+        "python_check_error": "Python構文チェックの例外: {msg}",
+        "js_syntax_error": "JavaScript構文エラー: {line}行、{col}列 - {msg}",
+        "js_check_error": "JavaScript構文エラー: {msg}",
+        "js_check_no_node": "（Node.js が利用できません。基本的な括弧チェックのみ）",
+        "js_may_pass": "JavaScriptの基本的な括弧チェックに合格しました（Node.js がインストールされていないため完全なチェックは省略）",
+        "md_unclosed_fence": "Markdown警告: {line}行目で始まるコードフェンスが閉じられていません"
     },
     "system": {
         "apple_events_desc": "Yunmo Note が他のアプリケーションと連携するには Apple Events へのアクセスが必要です",

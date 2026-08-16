@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown warning: mismatched number of square brackets",
         "md_parenthesis_mismatch": "Markdown warning: mismatched number of parentheses",
         "md_backtick_mismatch": "Markdown warning: mismatched number of backticks (possibly missing a closing backtick)",
-        "unsupported_format": "Syntax check: unsupported file format '{file_format}', skipping syntax check"
+        "unsupported_format": "Syntax check: unsupported file format '{file_format}', skipping syntax check",
+        "python_syntax_error": "Python syntax error: line {line}, column {col} - {msg}",
+        "python_check_error": "Python syntax check exception: {msg}",
+        "js_syntax_error": "JavaScript syntax error: line {line}, column {col} - {msg}",
+        "js_check_error": "JavaScript syntax error: {msg}",
+        "js_check_no_node": "(Node.js is unavailable; basic bracket check only)",
+        "js_may_pass": "JavaScript basic bracket check hath passed (Node.js not installed, full check skipped)",
+        "md_unclosed_fence": "Markdown warning: code fence starting at line {line} is not closed"
     },
     "system": {
         "apple_events_desc": "Yunmo Note needeth access to Apple Events to interact with other applications",

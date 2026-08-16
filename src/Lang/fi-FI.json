@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown-varoitus: hakasulkeiden määrä ei täsmää",
         "md_parenthesis_mismatch": "Markdown-varoitus: sulkeiden määrä ei täsmää",
         "md_backtick_mismatch": "Markdown-varoitus: takakenomerkkien määrä ei täsmää (lopettava takakenomerkki saattaa puuttua)",
-        "unsupported_format": "Syntaksintarkistus: tuettu tiedostomuoto '{file_format}', syntaksintarkistus ohitetaan"
+        "unsupported_format": "Syntaksintarkistus: tuettu tiedostomuoto '{file_format}', syntaksintarkistus ohitetaan",
+        "python_syntax_error": "Python-syntaksivirhe: rivi {line}, sarake {col} - {msg}",
+        "python_check_error": "Python-syntaksintarkistuksen poikkeus: {msg}",
+        "js_syntax_error": "JavaScript-syntaksivirhe: rivi {line}, sarake {col} - {msg}",
+        "js_check_error": "JavaScript-syntaksivirhe: {msg}",
+        "js_check_no_node": "(Node.js ei ole käytettävissä; vain perussulkutarkistus)",
+        "js_may_pass": "JavaScriptin perussulkutarkistus läpäisty (Node.js ei ole asennettu, täyttä tarkistusta ei tehty)",
+        "md_unclosed_fence": "Markdown-varoitus: riviltä {line} alkava koodilohko ei ole suljettu"
     },
     "system": {
         "apple_events_desc": "Yunmo Note tarvitsee pääsyn Apple Events -tapahtumiin ollakseen vuorovaikutuksessa muiden sovellusten kanssa",

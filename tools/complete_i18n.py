@@ -133,6 +133,13 @@ NEW_KEYS = {
         'md_parenthesis_mismatch': 'Markdown警告: 圆括号数量不匹配',
         'md_backtick_mismatch': 'Markdown警告: 反引号数量不匹配（可能缺少结束反引号）',
         'unsupported_format': "语法检查: 未支持的文件格式 '{file_format}', 跳过语法检查",
+        'python_syntax_error': 'Python语法错误: 第{line}行，列{col} - {msg}',
+        'python_check_error': 'Python语法检查异常: {msg}',
+        'js_syntax_error': 'JavaScript语法错误: 第{line}行，列{col} - {msg}',
+        'js_check_error': 'JavaScript语法错误: {msg}',
+        'js_check_no_node': '（Node.js 不可用，仅作基础括号检查）',
+        'js_may_pass': 'JavaScript 基础括号检查通过（未安装 Node.js，未做完整校验）',
+        'md_unclosed_fence': 'Markdown警告: 第{line}行开始的代码围栏未闭合',
     },
     'system': {
         'apple_events_desc': '云墨笔记需要访问Apple Events以实现与其他应用的交互',
@@ -1343,6 +1350,146 @@ LANG_TRANS = {
 },
 }
 
+# 4.5) 语法检查新键（Python / JavaScript / Markdown 围栏）的各语言翻译。
+# key: '语言' -> {'syntax_messages.key': value}，缺少的语言回退到 zh-CN。
+SYNTAX_EXTRA = {
+'zh-CN': {
+    'syntax_messages.python_syntax_error': 'Python语法错误: 第{line}行，列{col} - {msg}',
+    'syntax_messages.python_check_error': 'Python语法检查异常: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript语法错误: 第{line}行，列{col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript语法错误: {msg}',
+    'syntax_messages.js_check_no_node': '（Node.js 不可用，仅作基础括号检查）',
+    'syntax_messages.js_may_pass': 'JavaScript 基础括号检查通过（未安装 Node.js，未做完整校验）',
+    'syntax_messages.md_unclosed_fence': 'Markdown警告: 第{line}行开始的代码围栏未闭合',
+},
+'zh-TW': {
+    'syntax_messages.python_syntax_error': 'Python語法錯誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.python_check_error': 'Python語法檢查異常: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript語法錯誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript語法錯誤: {msg}',
+    'syntax_messages.js_check_no_node': '（Node.js 不可用，僅作基礎括號檢查）',
+    'syntax_messages.js_may_pass': 'JavaScript 基礎括號檢查通過（未安裝 Node.js，未做完整校驗）',
+    'syntax_messages.md_unclosed_fence': 'Markdown警告: 第{line}行開始的程式碼圍欄未閉合',
+},
+'zh-HK': {
+    'syntax_messages.python_syntax_error': 'Python語法錯誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.python_check_error': 'Python語法檢查異常: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript語法錯誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript語法錯誤: {msg}',
+    'syntax_messages.js_check_no_node': '（Node.js 唔可用，僅作基礎括號檢查）',
+    'syntax_messages.js_may_pass': 'JavaScript 基礎括號檢查通過（未安裝 Node.js，未做完整驗證）',
+    'syntax_messages.md_unclosed_fence': 'Markdown警告: 第{line}行開始嘅代碼圍欄未閉合',
+},
+'zh-Classical': {
+    'syntax_messages.python_syntax_error': 'Python文法之誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.python_check_error': 'Python文法之異: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript文法之誤: 第{line}行，列{col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript文法之誤: {msg}',
+    'syntax_messages.js_check_no_node': '（Node.js 不可用，僅作基礎括號之察）',
+    'syntax_messages.js_may_pass': 'JavaScript 基礎括號之察既過（未裝 Node.js，未盡校之）',
+    'syntax_messages.md_unclosed_fence': 'Markdown之警: 第{line}行起之代碼圍欄未閉',
+},
+'en-US': {
+    'syntax_messages.python_syntax_error': 'Python syntax error: line {line}, column {col} - {msg}',
+    'syntax_messages.python_check_error': 'Python syntax check exception: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript syntax error: line {line}, column {col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript syntax error: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js unavailable; basic bracket check only)',
+    'syntax_messages.js_may_pass': 'JavaScript basic bracket check passed (Node.js not installed, full check skipped)',
+    'syntax_messages.md_unclosed_fence': 'Markdown warning: code fence starting at line {line} is not closed',
+},
+'en-UK': {
+    'syntax_messages.python_syntax_error': 'Python syntax error: line {line}, column {col} - {msg}',
+    'syntax_messages.python_check_error': 'Python syntax check exception: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript syntax error: line {line}, column {col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript syntax error: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js is unavailable; basic bracket check only)',
+    'syntax_messages.js_may_pass': 'JavaScript basic bracket check hath passed (Node.js not installed, full check skipped)',
+    'syntax_messages.md_unclosed_fence': 'Markdown warning: code fence starting at line {line} is not closed',
+},
+'de-DE': {
+    'syntax_messages.python_syntax_error': 'Python-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
+    'syntax_messages.python_check_error': 'Python-Syntaxprüfungs-Ausnahme: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript-Syntaxfehler: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js nicht verfügbar; nur grundlegende Klammerprüfung)',
+    'syntax_messages.js_may_pass': 'JavaScript-Grundprüfung der Klammern bestanden (Node.js nicht installiert, keine vollständige Prüfung)',
+    'syntax_messages.md_unclosed_fence': 'Markdown-Warnung: Der Codeblock ab Zeile {line} ist nicht geschlossen',
+},
+'de-AT': {
+    'syntax_messages.python_syntax_error': 'Python-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
+    'syntax_messages.python_check_error': 'Python-Syntaxprüfungs-Ausnahme: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript-Syntaxfehler: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js nicht verfügbar; nur grundlegende Klammerprüfung)',
+    'syntax_messages.js_may_pass': 'JavaScript-Grundprüfung der Klammern bestanden (Node.js nicht installiert, keine vollständige Prüfung)',
+    'syntax_messages.md_unclosed_fence': 'Markdown-Warnung: Der Codeblock ab Zeile {line} ist nicht geschlossen',
+},
+'fr-FR': {
+    'syntax_messages.python_syntax_error': 'Erreur de syntaxe Python : ligne {line}, colonne {col} - {msg}',
+    'syntax_messages.python_check_error': 'Exception de vérification de syntaxe Python : {msg}',
+    'syntax_messages.js_syntax_error': 'Erreur de syntaxe JavaScript : ligne {line}, colonne {col} - {msg}',
+    'syntax_messages.js_check_error': 'Erreur de syntaxe JavaScript : {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js indisponible ; vérification de base des parenthèses uniquement)',
+    'syntax_messages.js_may_pass': 'Vérification de base des parenthèses JavaScript réussie (Node.js non installé, pas de vérification complète)',
+    'syntax_messages.md_unclosed_fence': 'Avertissement Markdown : bloc de code commençant à la ligne {line} non fermé',
+},
+'es-ES': {
+    'syntax_messages.python_syntax_error': 'Error de sintaxis de Python: línea {line}, columna {col} - {msg}',
+    'syntax_messages.python_check_error': 'Excepción de comprobación de sintaxis de Python: {msg}',
+    'syntax_messages.js_syntax_error': 'Error de sintaxis de JavaScript: línea {line}, columna {col} - {msg}',
+    'syntax_messages.js_check_error': 'Error de sintaxis de JavaScript: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js no disponible; solo verificación básica de paréntesis)',
+    'syntax_messages.js_may_pass': 'Verificación básica de paréntesis de JavaScript superada (Node.js no instalado, sin verificación completa)',
+    'syntax_messages.md_unclosed_fence': 'Advertencia de Markdown: bloque de código que comienza en la línea {line} no cerrado',
+},
+'ru-RU': {
+    'syntax_messages.python_syntax_error': 'Ошибка синтаксиса Python: строка {line}, столбец {col} - {msg}',
+    'syntax_messages.python_check_error': 'Исключение при проверке синтаксиса Python: {msg}',
+    'syntax_messages.js_syntax_error': 'Ошибка синтаксиса JavaScript: строка {line}, столбец {col} - {msg}',
+    'syntax_messages.js_check_error': 'Ошибка синтаксиса JavaScript: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js недоступен; только базовая проверка скобок)',
+    'syntax_messages.js_may_pass': 'Базовая проверка скобок JavaScript пройдена (Node.js не установлен, полная проверка пропущена)',
+    'syntax_messages.md_unclosed_fence': 'Предупреждение Markdown: блок кода, начинающийся на строке {line}, не закрыт',
+},
+'ja-JP': {
+    'syntax_messages.python_syntax_error': 'Python構文エラー: {line}行、{col}列 - {msg}',
+    'syntax_messages.python_check_error': 'Python構文チェックの例外: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript構文エラー: {line}行、{col}列 - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript構文エラー: {msg}',
+    'syntax_messages.js_check_no_node': '（Node.js が利用できません。基本的な括弧チェックのみ）',
+    'syntax_messages.js_may_pass': 'JavaScriptの基本的な括弧チェックに合格しました（Node.js がインストールされていないため完全なチェックは省略）',
+    'syntax_messages.md_unclosed_fence': 'Markdown警告: {line}行目で始まるコードフェンスが閉じられていません',
+},
+'ko-KR': {
+    'syntax_messages.python_syntax_error': 'Python 구문 오류: {line}행, {col}열 - {msg}',
+    'syntax_messages.python_check_error': 'Python 구문 검사 예외: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript 구문 오류: {line}행, {col}열 - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript 구문 오류: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js를 사용할 수 없으므로 기본 괄호 검사만 수행)',
+    'syntax_messages.js_may_pass': 'JavaScript 기본 괄호 검사를 통과했습니다 (Node.js 미설치, 전체 검사 생략)',
+    'syntax_messages.md_unclosed_fence': 'Markdown 경고: {line}행에서 시작하는 코드 펜스가 닫히지 않았습니다',
+},
+'fi-FI': {
+    'syntax_messages.python_syntax_error': 'Python-syntaksivirhe: rivi {line}, sarake {col} - {msg}',
+    'syntax_messages.python_check_error': 'Python-syntaksintarkistuksen poikkeus: {msg}',
+    'syntax_messages.js_syntax_error': 'JavaScript-syntaksivirhe: rivi {line}, sarake {col} - {msg}',
+    'syntax_messages.js_check_error': 'JavaScript-syntaksivirhe: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js ei ole käytettävissä; vain perussulkutarkistus)',
+    'syntax_messages.js_may_pass': 'JavaScriptin perussulkutarkistus läpäisty (Node.js ei ole asennettu, täyttä tarkistusta ei tehty)',
+    'syntax_messages.md_unclosed_fence': 'Markdown-varoitus: riviltä {line} alkava koodilohko ei ole suljettu',
+},
+'pl-PL': {
+    'syntax_messages.python_syntax_error': 'Błąd składni Pythona: wiersz {line}, kolumna {col} - {msg}',
+    'syntax_messages.python_check_error': 'Wyjątek podczas sprawdzania składni Pythona: {msg}',
+    'syntax_messages.js_syntax_error': 'Błąd składni JavaScript: wiersz {line}, kolumna {col} - {msg}',
+    'syntax_messages.js_check_error': 'Błąd składni JavaScript: {msg}',
+    'syntax_messages.js_check_no_node': '(Node.js niedostępny; tylko podstawowe sprawdzenie nawiasów)',
+    'syntax_messages.js_may_pass': 'Podstawowe sprawdzenie nawiasów języka JavaScript przeszło pomyślnie (Node.js nie jest zainstalowany, pełne sprawdzenie pominięto)',
+    'syntax_messages.md_unclosed_fence': 'Ostrzeżenie Markdown: blok kodu rozpoczynający się w wierszu {line} nie został zamknięty',
+},
+}
+
 # ---------------------------------------------------------------------------
 # 4) 合并逻辑
 # ---------------------------------------------------------------------------
@@ -1398,6 +1545,12 @@ def main():
         else:
             lang_trans = LANG_TRANS.get(lang, {})
         for flat_key, value in lang_trans.items():
+            section, key = flat_key.split('.', 1)
+            data.setdefault(section, {})[key] = value
+
+        # 语法检查新键：SYNTAX_EXTRA 提供各语言翻译，回退到 zh-CN
+        syntax_extra = SYNTAX_EXTRA.get(lang, SYNTAX_EXTRA['zh-CN'])
+        for flat_key, value in syntax_extra.items():
             section, key = flat_key.split('.', 1)
             data.setdefault(section, {})[key] = value
 

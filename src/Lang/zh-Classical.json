@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown之警: 方括號數量不匹",
         "md_parenthesis_mismatch": "Markdown之警: 圓括號數量不匹",
         "md_backtick_mismatch": "Markdown之警: 反引號數量不匹（或闕結束反引號）",
-        "unsupported_format": "文法檢查: 未支持之格式 '{file_format}', 略過文法檢查"
+        "unsupported_format": "文法檢查: 未支持之格式 '{file_format}', 略過文法檢查",
+        "python_syntax_error": "Python文法之誤: 第{line}行，列{col} - {msg}",
+        "python_check_error": "Python文法之異: {msg}",
+        "js_syntax_error": "JavaScript文法之誤: 第{line}行，列{col} - {msg}",
+        "js_check_error": "JavaScript文法之誤: {msg}",
+        "js_check_no_node": "（Node.js 不可用，僅作基礎括號之察）",
+        "js_may_pass": "JavaScript 基礎括號之察既過（未裝 Node.js，未盡校之）",
+        "md_unclosed_fence": "Markdown之警: 第{line}行起之代碼圍欄未閉"
     },
     "system": {
         "apple_events_desc": "雲墨劄記需存取Apple Events以與他應用互動",

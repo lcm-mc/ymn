@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Ostrzeżenie Markdown: liczba nawiasów kwadratowych nie jest zgodna",
         "md_parenthesis_mismatch": "Ostrzeżenie Markdown: liczba nawiasów okrągłych nie jest zgodna",
         "md_backtick_mismatch": "Ostrzeżenie Markdown: liczba apostrofów nie jest zgodna (może brakować zamykającego apostrofu)",
-        "unsupported_format": "Sprawdzanie składni: nieobsługiwany format pliku '{file_format}', pominięto sprawdzanie"
+        "unsupported_format": "Sprawdzanie składni: nieobsługiwany format pliku '{file_format}', pominięto sprawdzanie",
+        "python_syntax_error": "Błąd składni Pythona: wiersz {line}, kolumna {col} - {msg}",
+        "python_check_error": "Wyjątek podczas sprawdzania składni Pythona: {msg}",
+        "js_syntax_error": "Błąd składni JavaScript: wiersz {line}, kolumna {col} - {msg}",
+        "js_check_error": "Błąd składni JavaScript: {msg}",
+        "js_check_no_node": "(Node.js niedostępny; tylko podstawowe sprawdzenie nawiasów)",
+        "js_may_pass": "Podstawowe sprawdzenie nawiasów języka JavaScript przeszło pomyślnie (Node.js nie jest zainstalowany, pełne sprawdzenie pominięto)",
+        "md_unclosed_fence": "Ostrzeżenie Markdown: blok kodu rozpoczynający się w wierszu {line} nie został zamknięty"
     },
     "system": {
         "apple_events_desc": "Yunmo Note wymaga dostępu do zdarzeń Apple Events, aby współdziałać z innymi aplikacjami",

@@ -93,6 +93,20 @@ def detect_file_type(content, file_path=None):
             # 如果以 { 或 [ 开头，仍然视作类似 JSON
             return 'json'
 
+    # Shebang 识别（Python 脚本等）
+    first_line = s.split('\n', 1)[0]
+    if first_line.startswith('#!'):
+        if 'python' in first_line:
+            return 'py'
+        if 'node' in first_line or 'js' in first_line:
+            return 'js'
+        if 'sh' in first_line or 'bash' in first_line:
+            return 'sh'
+        if 'sql' in first_line:
+            return 'sql'
+        if 'perl' in first_line or 'ruby' in first_line:
+            return 'text'
+
     if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:    ## Markdown 启发式（以 #、-、>、``` 开头的行）
         return 'md'
     # 备用：如果有提供扩展，就使用扩展

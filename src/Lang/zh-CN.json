@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Markdown警告: 方括号数量不匹配",
         "md_parenthesis_mismatch": "Markdown警告: 圆括号数量不匹配",
         "md_backtick_mismatch": "Markdown警告: 反引号数量不匹配（可能缺少结束反引号）",
-        "unsupported_format": "语法检查: 未支持的文件格式 '{file_format}', 跳过语法检查"
+        "unsupported_format": "语法检查: 未支持的文件格式 '{file_format}', 跳过语法检查",
+        "python_syntax_error": "Python语法错误: 第{line}行，列{col} - {msg}",
+        "python_check_error": "Python语法检查异常: {msg}",
+        "js_syntax_error": "JavaScript语法错误: 第{line}行，列{col} - {msg}",
+        "js_check_error": "JavaScript语法错误: {msg}",
+        "js_check_no_node": "（Node.js 不可用，仅作基础括号检查）",
+        "js_may_pass": "JavaScript 基础括号检查通过（未安装 Node.js，未做完整校验）",
+        "md_unclosed_fence": "Markdown警告: 第{line}行开始的代码围栏未闭合"
     },
     "system": {
         "apple_events_desc": "云墨笔记需要访问Apple Events以实现与其他应用的交互",

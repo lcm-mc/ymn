@@ -254,7 +254,14 @@
         "md_bracket_mismatch": "Advertencia de Markdown: número de corchetes no coincide",
         "md_parenthesis_mismatch": "Advertencia de Markdown: número de paréntesis no coincide",
         "md_backtick_mismatch": "Advertencia de Markdown: número de comillas invertidas no coincide (posiblemente falta una comilla de cierre)",
-        "unsupported_format": "Comprobación de sintaxis: formato de archivo no compatible '{file_format}', se omite la comprobación"
+        "unsupported_format": "Comprobación de sintaxis: formato de archivo no compatible '{file_format}', se omite la comprobación",
+        "python_syntax_error": "Error de sintaxis de Python: línea {line}, columna {col} - {msg}",
+        "python_check_error": "Excepción de comprobación de sintaxis de Python: {msg}",
+        "js_syntax_error": "Error de sintaxis de JavaScript: línea {line}, columna {col} - {msg}",
+        "js_check_error": "Error de sintaxis de JavaScript: {msg}",
+        "js_check_no_node": "(Node.js no disponible; solo verificación básica de paréntesis)",
+        "js_may_pass": "Verificación básica de paréntesis de JavaScript superada (Node.js no instalado, sin verificación completa)",
+        "md_unclosed_fence": "Advertencia de Markdown: bloque de código que comienza en la línea {line} no cerrado"
     },
     "system": {
         "apple_events_desc": "Yunmo Note necesita acceso a los eventos de Apple para interactuar con otras aplicaciones",

@@ -1,0 +1,412 @@
+"""
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
+
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+"""
+Node.js 插件宿主（Python 侧）。
+
+负责启动 node 子进程，并以「JSON 行协议」与之通信，为 Node.js 插件提供：
+  - GUI 控件桥：在主窗口的插件面板中创建 / 操控 PyQt6 控件。
+  - 编辑器访问：读取 / 写入当前编辑器内容。
+  - 外部 Python 库桥：pyImport / pyGetAttr / pyCall，让插件调用任意已安装的
+    Python 库（numpy、openpyxl、requests……）。
+  - Node.js 扩展：插件内原生 require（node 内置模块 / npm 依赖）天然可用。
+
+线程模型：宿主通过 Qt QProcess 运行，所有信号都在 Qt 主线程触发，
+因此可以在回调中安全地创建 / 操作控件。
+"""
+
+import json
+import logging
+import os
+import shutil
+
+from PyQt6.QtCore import QObject, QProcess, QProcessEnvironment
+from PyQt6.QtWidgets import (
+    QVBoxLayout, QPushButton, QLabel, QLineEdit, QPlainTextEdit,
+    QCheckBox, QComboBox, QSpinBox, QHBoxLayout, QListWidget, QTextEdit,
+)
+
+logger = logging.getLogger(__name__)
+
+
+# 允许 Plugins 创建的控件类型白名单（映射到 Qt 类）。
+WIDGET_TYPES = {
+    'QLabel': QLabel,
+    'QPushButton': QPushButton,
+    'QLineEdit': QLineEdit,
+    'QPlainTextEdit': QPlainTextEdit,
+    'QTextEdit': QTextEdit,
+    'QCheckBox': QCheckBox,
+    'QComboBox': QComboBox,
+    'QSpinBox': QSpinBox,
+    'QListWidget': QListWidget,
+}
+
+
+def _locate_node():
+    """查找 node 可执行文件。返回节点命令（可能带路径）或 None。"""
+    node = shutil.which('node')
+    if node:
+        return node
+    # 常见安装路径兜底
+    for candidate in (
+        os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'nodejs', 'node.exe'),
+        os.path.join(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'), 'nodejs', 'node.exe'),
+    ):
+        if os.path.exists(candidate):
+            return candidate
+    return None
+
+
+class _PyObjRegistry:
+    """保存 Python 对象句柄 <-> 对象 的映射。"""
+
+    def __init__(self):
+        self._objs = {}
+        self._next = 1
+
+    def store(self, obj):
+        handle = self._next
+        self._next += 1
+        self._objs[handle] = obj
+        return handle
+
+    def get(self, handle):
+        return self._objs.get(handle)
+
+
+class NodePluginHost(QObject):
+    """一个 Node.js 插件的宿主。通过 QProcess 驱动 node。"""
+
+    def __init__(self, controller, plugin_path, parent=None):
+        """
+        Args:
+            controller: 提供 GUI / 编辑器能力的控制对象，需实现
+                add_plugin_widget(widget)、get_editor_text()、set_editor_text(text)、
+                get_editor_path()、insert_text(text)、replace_selected_text(text)、
+                get_selected_text()。
+            plugin_path: 插件 .js/.mjs 文件的绝对路径。
+        """
+        super().__init__(parent)
+        self.controller = controller
+        self.plugin_path = os.path.abspath(plugin_path)
+        self.proc = QProcess(self)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.readyReadStandardOutput.connect(self._on_stdout)
+        self.proc.finished.connect(self._on_finished)
+        self.proc.errorOccurred.connect(self._on_error)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
+        self._line_buffer = b''
+        self._widgets = {}          # handle(int) -> Qt widget
+        self._widget_events = {}    # widget handle -> event name
+        self._py = _PyObjRegistry()
+        self._on_finish_cb = None
+        self._finish_reported = False
+
+    # -- 启动 / 停止 -------------------------------------------------------
+    def start(self):
+        """启动 node 子进程，加载插件。"""
+        node = _locate_node()
+        if not node:
+            self._fail('Node.js 未找到，请安装 Node.js 并加入 PATH 后重试。')
+            return
+
+        api = os.path.join(os.path.dirname(__file__), '..', 'node_api.js')
+        api = os.path.abspath(api)
+
+        # 便于 Node 侧解析的 _SOURCE_DIR / NODE_PATH
+        plugin_dir = os.path.dirname(self.plugin_path)
+        env = QProcessEnvironment.systemEnvironment()
+        env_path = env.value('NODE_PATH', '')
+        parts = env_path.split(os.pathsep) if env_path else []
+        if plugin_dir not in parts:
+            parts.append(plugin_dir)
+        env.insert('NODE_PATH', os.pathsep.join(parts))
+        env.insert('YUNMO_PLUGIN_PATH', self.plugin_path)
+        self.proc.setProcessEnvironment(env)
+
+        args = ['-r', api, self.plugin_path]
+        logger.info("启动 Node 插件: node %s", ' '.join(repr(a) for a in args))
+        self.proc.start(node, args)
+        if not self.proc.waitForStarted(5000):
+            self._fail('Node.js 启动失败（超时）。')
+
+    def stop(self):
+        """停止插件进程。"""
+        try:
+            if self.proc.state() != QProcess.ProcessState.NotRunning:
+                self.proc.terminate()
+                if not self.proc.waitForFinished(2000):
+                    self.proc.kill()
+        except Exception as e:
+            logger.exception("停止 Node 插件失败: %s", e)
+
+    def is_running(self):
+        return self.proc.state() != QProcess.ProcessState.NotRunning
+
+    def set_on_finish(self, cb):
+        """设置插件结束时的回调 cb(success: bool, output: str)。"""
+        self._on_finish_cb = cb
+
+    # -- 内部：错误处理 ----------------------------------------------------
+    def _fail(self, message):
+        logger.error("Node 插件失败: %s", message)
+        if self._on_finish_cb:
+            self._finish_reported = True
+            self._on_finish_cb(False, message)
+        self.stop()
+
+    # -- stdio -------------------------------------------------------------
+    def _on_stdout(self):
+        data = bytes(self.proc.readAllStandardOutput())
+        self._line_buffer += data
+        *lines, self._line_buffer = self._line_buffer.split(b'\n')
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line.decode('utf-8', 'replace'))
+            except Exception:
+                continue
+            self._dispatch(msg)
+
+    def _send(self, msg):
+        """向 node 写一行 JSON 响应。"""
+        try:
+            payload = (json.dumps(msg, ensure_ascii=False) + '\n').encode('utf-8')
+            self.proc.write(payload)
+            self.proc.waitForBytesWritten(200)
+        except Exception as e:
+            logger.exception("写入 Node 响应失败: %s", e)
+
+    def _reply(self, req_id, ok, result=None, error=None):
+        self._send({'type': 'response', 'id': req_id, 'ok': ok,
+                    'result': result, 'error': error})
+
+    # -- 分发 --------------------------------------------------------------
+    def _dispatch(self, msg):
+        if msg.get('type') != 'request':
+            return
+        method = msg.get('method')
+        params = msg.get('params') or {}
+        req_id = msg.get('id')
+        handler = getattr(self, '_m_' + method, None)
+        if handler is None:
+            self._reply(req_id, False, error='unknown method: %s' % method)
+            return
+        try:
+            result = handler(params)
+            self._reply(req_id, True, result=self._sanitize(result))
+        except Exception as e:
+            logger.exception("插件方法 %s 执行失败", method)
+            self._reply(req_id, False, error='%s: %s' % (type(e).__name__, e))
+
+    @staticmethod
+    def _sanitize(value):
+        """将返回值转换为可 JSON 序列化的形式。"""
+        if value is None or isinstance(value, (str, int, float, bool)):
+            return value
+        if isinstance(value, (list, tuple)):
+            return [NodePluginHost._sanitize(v) for v in value]
+        if isinstance(value, dict):
+            return {str(k): NodePluginHost._sanitize(v) for k, v in value.items()}
+        return str(value)
+
+    # -- 方法实现 ----------------------------------------------------------
+    def _m_log(self, params):
+        logger.info("[Node插件] %s", params.get('text', ''))
+        return True
+
+    def _m_pluginReady(self, params):
+        logger.info("Node 插件已就绪: %s", self.plugin_path)
+        return True
+
+    def _m_subscribeEvent(self, params):
+        return True
+
+    def _m_pluginFinish(self, params):
+        logger.info("Node 插件主动结束: %s", params.get('result'))
+        if self._on_finish_cb:
+            self._finish_reported = True
+            self._on_finish_cb(True, str(params.get('result', '')))
+        self.stop()
+        return True
+
+    # -- 编辑器 ------------------------------------------------------------
+    def _m_getEditorText(self, params):
+        return self.controller.get_editor_text()
+
+    def _m_setEditorText(self, params):
+        self.controller.set_editor_text(params.get('text', ''))
+        return True
+
+    def _m_getSelectedText(self, params):
+        return self.controller.get_selected_text()
+
+    def _m_replaceSelectedText(self, params):
+        self.controller.replace_selected_text(params.get('text', ''))
+        return True
+
+    def _m_insertText(self, params):
+        self.controller.insert_text(params.get('text', ''))
+        return True
+
+    def _m_getEditorPath(self, params):
+        return self.controller.get_editor_path()
+
+    # -- 控件桥 ------------------------------------------------------------
+    def _m_createWidget(self, params):
+        wtype = params.get('type')
+        cls = WIDGET_TYPES.get(wtype)
+        if cls is None:
+            raise ValueError('不支持的控件类型: %s' % wtype)
+        props = params.get('props') or {}
+        widget = cls()
+        self._apply_widget_props(widget, props)
+        if wtype in ('QPushButton', 'QCheckBox'):
+            event_name = 'click_' + str(id(widget))
+            self._connect_widget_event(widget, 'clicked', event_name)
+            self._widget_events[id(widget)] = event_name
+        handle = id(widget)
+        self._widgets[handle] = widget
+        return handle
+
+    def _apply_widget_props(self, widget, props):
+        # 仅白名单：text / placeholder / checked
+        if 'text' in props and hasattr(widget, 'setText'):
+            try:
+                widget.setText(str(props['text']))
+            except Exception:
+                pass
+        if 'placeholder' in props and hasattr(widget, 'setPlaceholderText'):
+            try:
+                widget.setPlaceholderText(str(props['placeholder']))
+            except Exception:
+                pass
+        if 'checked' in props and hasattr(widget, 'setChecked'):
+            try:
+                widget.setChecked(bool(props['checked']))
+            except Exception:
+                pass
+
+    def _connect_widget_event(self, widget, qt_signal, event_name):
+        """把控件的 Qt 信号转发为发送给 Node 的桥事件。"""
+        try:
+            getattr(widget, qt_signal).connect(
+                lambda *a, **k: self._emit_event(event_name))
+        except Exception as e:
+            logger.exception("绑定控件事件失败: %s", e)
+
+    def _emit_event(self, event_name):
+        # 向 Node 推送事件，让插件端的 yunmo.on(event_name) 处理
+        self._send({'type': 'event', 'name': event_name, 'data': {}})
+
+    def _m_setWidgetText(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        try:
+            w.setText(str(params.get('text', '')))
+        except Exception:
+            w.setPlainText(str(params.get('text', '')))
+        return True
+
+    def _m_getWidgetText(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        try:
+            return w.text()
+        except Exception:
+            return w.toPlainText()
+
+    def _m_setWidgetProperty(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        prop = params.get('prop')
+        value = params.get('value')
+        if prop == 'enabled':
+            w.setEnabled(bool(value))
+        elif prop == 'visible':
+            w.setVisible(bool(value))
+        elif prop == 'tooltip':
+            w.setToolTip(str(value))
+        else:
+            setter = getattr(w, 'set' + prop.capitalize(), None)
+            if callable(setter):
+                setter(value)
+            else:
+                raise ValueError('不支持的属性: %s' % prop)
+        return True
+
+    def _m_addToLayout(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        self.controller.add_plugin_widget(w)
+        return True
+
+    # -- Python 库桥 -------------------------------------------------------
+    def _m_pyImport(self, params):
+        import importlib
+        module_name = params.get('module')
+        try:
+            mod = importlib.import_module(module_name)
+        except Exception as e:
+            raise RuntimeError('无法导入 Python 库 %s: %s' % (module_name, e))
+        return self._py.store(mod)
+
+    def _m_pyGetAttr(self, params):
+        import builtins
+        obj = self._py.get(params.get('handle'))
+        if obj is None:
+            raise ValueError('无效 Python 句柄')
+        name = params.get('name')
+        try:
+            attr = builtins.__import__ if name == '__import__' else getattr(obj, name)
+        except AttributeError:
+            raise AttributeError('Python 对象无属性 %s' % name)
+        return self._py.store(attr)
+
+    def _m_pyCall(self, params):
+        obj = self._py.get(params.get('handle'))
+        if obj is None:
+            raise ValueError('无效 Python 句柄')
+        args = params.get('args') or []
+        resolved = []
+        for a in args:
+            if isinstance(a, dict) and a.get('__py_handle__') is not None:
+                resolved.append(self._py.get(a['__py_handle__']))
+            else:
+                resolved.append(a)
+        result = obj(*resolved)
+        if callable(result):
+            return self._py.store(result)
+        return result
+
+    # -- 结束 --------------------------------------------------------------
+    def _on_finished(self, exit_code, exit_status):
+        if not self._finish_reported and self._on_finish_cb:
+            self._finish_reported = True
+            self._on_finish_cb(True, '插件进程退出，code=%s' % exit_code)
+
+    def _on_error(self, error):
+        logger.error("Node 进程错误: %s", error)
+        if not self._finish_reported and self._on_finish_cb:
+            self._finish_reported = True
+            self._on_finish_cb(False, 'Node 进程错误: %s' % error)

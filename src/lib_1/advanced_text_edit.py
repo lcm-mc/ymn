@@ -24,9 +24,15 @@ from PyQt6.QtCore import QStringListModel
 import threading
 
 MAX_AUTO_HIGHLIGHT_LINES = 5000
-# 大文件流传输的阈值
-LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB — 大于这个文件就分块传输
-CHUNK_SIZE = 1 * 1024 * 1024  # 1 MB 的块
+# 大文件处理阈值：超过该大小采用分块读取与切片加载，避免一次性整串卡死 UI
+LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB
+# 读取与写入切片的固定大小（固定大小切片策略）
+READ_CHUNK_SIZE = 4 * 1024 * 1024   # 读取解码块：4 MB
+WRITE_SLICE_SIZE = 8 * 1024 * 1024  # 写入编辑器的切片：8 MB（比 1MB 更少次数的追加）
+# 超长行软分段：单个逻辑行超过该阈值就被按 SOFTWRAP_WIDTH 拆成多个显示行，
+# 避免 QPlainTextEdit 对单个上亿字符的 block 做 O(n) 光标定位/重绘导致假死。
+LONG_LINE_SOFTWRAP_THRESHOLD = 4096      # 超过 4096 字符的单行视为超长行
+SOFTWRAP_WIDTH = 2048                    # 软分段每段宽度（字符）
 
 from PyQt6.QtGui import QTextCursor
 import os
@@ -116,6 +122,33 @@ def detect_file_type(content, file_path=None):
     return 'text'
 
 
+def _soft_wrap_long_lines(content):
+    """对超长逻辑行做软分段（仅用于显示层，不改动磁盘文件）。
+
+    QPlainTextEdit 以“行(block)”为单位，单个几亿字符的 block 在做光标定位、
+    滚动重绘时会退化到 O(行长) 导致界面假死。此函数把超过
+    LONG_LINE_SOFTWRAP_THRESHOLD 的单行按 SOFTWRAP_WIDTH 用换行切开，
+    使 Qt 面对多个中等长度的 block。
+    返回 (显示文本, 是否发生了软分段)。
+    """
+    if not content or len(content) < LONG_LINE_SOFTWRAP_THRESHOLD:
+        return content, False
+    # 快速预筛：如果没有任何一行超长，直接返回
+    if max((len(ln) for ln in content.split('\n')), default=0) <= LONG_LINE_SOFTWRAP_THRESHOLD:
+        return content, False
+    parts = []
+    wrapped = False
+    for line in content.split('\n'):
+        if len(line) > LONG_LINE_SOFTWRAP_THRESHOLD:
+            wrapped = True
+            for i in range(0, len(line), SOFTWRAP_WIDTH):
+                parts.append(line[i:i + SOFTWRAP_WIDTH])
+        else:
+            parts.append(line)
+    return '\n'.join(parts), wrapped
+
+
+
 class AdvancedTextEdit(QPlainTextEdit):
     """
     增强补充：支持后台加载、自动类型识别、受控自动刷新与简单补全
@@ -133,6 +166,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         super().__init__(parent)
         self.current_file_path = ''
         self.current_file_format = 'text'
+        self._raw_content = None   # 软分段加载时的磁盘原始内容（用于无损保存）
         #关注我关注我关注我关注我关注我关注我
         self.highlighter = None
         
@@ -241,6 +275,65 @@ class AdvancedTextEdit(QPlainTextEdit):
                 apply()
         return True
 
+    def _apply_large_content_sliced(self, file_path, content):
+        """用固定大小切片在主线程写入大文件内容，并对超长行做软分段。
+
+        切片写入避免逐小段追加造成的编辑卡顿；软分段解决单个超长行的
+        QPlainTextEdit O(n) 光标定位/重绘假死。原始内容保存在
+        _raw_content，保存时若文档未被修改则原样写回（无损）。
+        """
+        def apply():
+            try:
+                self.setUpdatesEnabled(False)
+                doc = self.document()
+                doc.setUndoRedoEnabled(False)
+                paused = False
+                try:
+                    self.textChanged.disconnect(self._on_text_changed)
+                    paused = True
+                except Exception:
+                    paused = False
+                # 记录原始内容（用于无损保存）
+                self._raw_content = content
+                # 显示层软分段：把超长行切成多个中等长度行
+                display, _wrapped = _soft_wrap_long_lines(content)
+                n = len(display)
+                first_end = min(n, WRITE_SLICE_SIZE)
+                self.setPlainText(display[:first_end])
+                pos = first_end
+                cursor = self.textCursor()
+                while pos < n:
+                    end = min(n, pos + WRITE_SLICE_SIZE)
+                    cursor.movePosition(QTextCursor.MoveOperation.End)
+                    cursor.insertText(display[pos:end])
+                    pos = end
+                    from PyQt6.QtCore import QCoreApplication
+                    QCoreApplication.processEvents()
+                if paused:
+                    self.textChanged.connect(self._on_text_changed)
+                doc.setUndoRedoEnabled(True)
+                self.setUpdatesEnabled(True)
+                self.current_file_path = file_path
+                detected = detect_file_type(content[:4000], file_path)
+                self.highlighter = None
+                self.current_file_format = detected.lower()
+                self._last_text_snapshot = content
+                # 初始为未修改状态：软分段后的展示文本与磁盘原始一致（不触发保存差异）
+                doc.setModified(False)
+            except Exception:
+                logging.exception('大文件切片加载失败')
+                try:
+                    self.setUpdatesEnabled(True)
+                except Exception:
+                    pass
+        if threading.current_thread() is threading.main_thread():
+            apply()
+        else:
+            try:
+                self.run_in_main_signal.emit(apply)
+            except Exception:
+                apply()
+
     def load_file_with_highlighting(self, file_path):
         """
         异步或同步加载文件并根据内容或扩展名设置语法高亮。
@@ -285,77 +378,42 @@ class AdvancedTextEdit(QPlainTextEdit):
             size = None
 
         if size is not None and size > LARGE_FILE_STREAM_THRESHOLD:
-            import codecs
-            def worker_stream():
-                err = None
-                first_chunk = True
+            # 固定大小切片策略：后台线程按 READ_CHUNK_SIZE 读取并解码为完整字符串，
+            # 再在主线程通过 _apply_large_content_sliced 以 WRITE_SLICE_SIZE 切片写入，
+            # 避免逐小段 insertText 造成的 O(n^2) 卡顿。
+            def worker_slices():
+                import codecs
                 decoder = codecs.getincrementaldecoder('utf-8')()
+                pieces = []
                 try:
                     with open(file_path, 'rb') as bf:
                         while True:
-                            b = bf.read(CHUNK_SIZE)
+                            b = bf.read(READ_CHUNK_SIZE)
                             if not b:
                                 break
                             try:
-                                text_chunk = decoder.decode(b)
+                                text = decoder.decode(b)
                             except Exception:
-                                # 回退：尝试替换错误
-                                text_chunk = b.decode('utf-8', errors='replace')
-                            def append_chunk(chunk=text_chunk, first=first_chunk):
-                                try:
-                                    logging.debug('append_chunk: append len=%d first=%s', len(chunk), first)
-                                    if first:
-                                        # replace initial content
-                                        self.setPlainText(chunk)
-                                    else:
-                                        cursor = self.textCursor()
-                                        cursor.movePosition(QTextCursor.MoveOperation.End)
-                                        cursor.insertText(chunk)
-                                    logging.debug('append_chunk: completed')
-                                except Exception:
-                                    logging.exception('append_chunk: 追加文本失败')
-                            try:
-                                # 调度到主线程追加片段
-                                self.run_in_main_signal.emit(append_chunk)
-                            except Exception:
-                                try:
-                                    append_chunk()
-                                except Exception:
-                                    logging.exception('append_chunk 直接追加失败')
-                            first_chunk = False
-                    # 清空解码器缓冲的字节
-                    try:
-                        tail = decoder.decode(b'', final=True)
-                        if tail:
-                            QTimer.singleShot(0, lambda t=tail: self.insertPlainText(t))
-                    except Exception:
-                        pass
+                                text = b.decode('utf-8', errors='replace')
+                            if text:
+                                pieces.append(text)
+                    tail = decoder.decode(b'', final=True)
+                    if tail:
+                        pieces.append(tail)
                 except Exception as e:
-                    err = e
-                def finish_stream():
-                    if err:
-                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(err), default=f'无法打开文件: {str(err)}'))
-                        return
-                    # 设置当前路径并根据大小决定高亮显示
-                    self.current_file_path = file_path
-                    # 使用前 N 个字符来检测类型 — 不要对大文件触发完整高亮
+                    err = str(e)
+                    def _show(err=err):
+                        QMessageBox.critical(None, _ui_t('messages','error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}'))
                     try:
-                        doc_text = self.document().toPlainText()[:4000]
+                        self.run_in_main_signal.emit(_show)
                     except Exception:
-                        doc_text = ''
-                    detected = detect_file_type(doc_text, file_path)
-                    # 对于大文件，避免大量高亮
-                    logging.info(f"大文件已分块加载: {file_path} (size={size}) — 禁用自动高亮以避免卡顿")
-                    self.highlighter = None
-                    self._last_text_snapshot = None
-                try:
-                    self.run_in_main_signal.emit(finish_stream)
-                except Exception:
-                    try:
-                        finish_stream()
-                    except Exception:
-                        logging.exception('finish_stream 直接调用失败')
-            threading.Thread(target=worker_stream, daemon=True).start()
+                        _show()
+                    return
+                content = ''.join(pieces)
+                logging.info(f"大文件已读取: {file_path} (size={size}) — 使用固定大小切片写入 ({WRITE_SLICE_SIZE} B)")
+                # 在主线程固定切片写入，并禁用自动高亮以避免卡顿
+                self._apply_large_content_sliced(file_path, content)
+            threading.Thread(target=worker_slices, daemon=True).start()
             return True
 
         # 其它大文件但不超出流阈值：后台一次性读取
@@ -389,8 +447,15 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         logging.info("开始保存文件: %s", save_path)
         try:
+            # 若为软分段加载的超长行文件且用户未修改，则原样写回磁盘原始内容（无损），
+            # 避免把显示层软换行写入文件。
+            if getattr(self, '_raw_content', None) and not self.document().isModified():
+                content = self._raw_content
+            else:
+                content = self.toPlainText()
             with open(save_path, 'w', encoding='utf-8') as file:
-                file.write(self.toPlainText())
+                file.write(content)
+            self.document().setModified(False)
             logging.info("文件保存完成: %s", save_path)
             return True
         except Exception as e:

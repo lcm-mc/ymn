@@ -166,3 +166,46 @@ Current thread 0x000069e4 (most recent call first):
 
 Current thread's C stack trace (most recent call first):
   <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x000063fc (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1533 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1539 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Thread 0x00006e70 (most recent call first):
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 373 in wait
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 669 in wait
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\pydevd.py", line 159 in _on_run
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydevd_bundle\pydevd_daemon_thread.py", line 39 in run
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1081 in _bootstrap_inner
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1043 in _bootstrap
+
+Thread 0x00000e88 (most recent call first):
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydevd_bundle\pydevd_comm.py", line 219 in _on_run
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydevd_bundle\pydevd_daemon_thread.py", line 39 in run
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1081 in _bootstrap_inner
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1043 in _bootstrap
+
+Thread 0x00003748 (most recent call first):
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 373 in wait
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\queue.py", line 213 in get
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydevd_bundle\pydevd_comm.py", line 296 in _on_run
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydevd_bundle\pydevd_daemon_thread.py", line 39 in run
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1081 in _bootstrap_inner
+  File "C:\Users\lcm_m\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1043 in _bootstrap
+
+Current thread 0x00001d50 (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1533 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1539 in <module>
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\_pydev_imps\_pydev_execfile.py", line 18 in execfile
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\pydevd.py", line 1648 in _exec
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\pydevd.py", line 1641 in run
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\pydevd.py", line 2373 in main
+  File "C:\Program Files\JetBrains\PyCharm 2025.2.6.2\plugins\python-ce\helpers\pydev\pydevd.py", line 2392 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>

@@ -82,10 +82,7 @@
 pip install -r requirements.txt
 ```
 
-主要依赖：
-- PyQt6 >= 6.4.0
-- PyYAML >= 6.0
-- cssutils >= 2.6.0
+
 
 ## 使用方法
 

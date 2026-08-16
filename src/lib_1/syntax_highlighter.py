@@ -199,7 +199,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         # 选择器格式
         selector_format = QTextCharFormat()
         #我不想做重点中学与你有约
-        #宁波考试院，你个**，娘希匹!
+        #宁波考试院，****
         selector_format.setForeground(QColor("#CC7832"))
         selector_pattern = r'[a-zA-Z_-][a-zA-Z0-9_-]*\s*(?={)'
         self.highlighting_rules.append((QRegularExpression(selector_pattern), selector_format))
@@ -348,8 +348,8 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         path_format.setForeground(QColor("#9876AA"))
         path_pattern = r'([A-Za-z]:\\[\\\w\-\.\\/]+|/[^\s]+)'
         self.highlighting_rules.append((QRegularExpression(path_pattern), path_format))
-        # 宋诏桥中学我草你妈
-        # 为啥我妹不用上这个狗比学校！
+        # 宋诏桥中学我***妈
+        # 为啥我妹不用上这个**学校！
         # 凭什么QaQ
         # 凭什么她能在乡下的小学上学！
         # 凭什么她们学校不卷！

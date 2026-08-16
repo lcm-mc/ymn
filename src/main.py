@@ -372,7 +372,7 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'python') + ';;' +
             self.lang_mgr.t('file_filters', 'all_files')
         )
-    
+            #你为什么要来看我这猎奇代码
     def _getPluginFilters(self):
         """获取插件文件过滤器字符串"""
         return (
@@ -413,7 +413,7 @@ class MainWindow(QMainWindow):
 
         # 打开
         open_btn = QAction(self.lang_mgr.t('toolbar', 'open'), self)
-        open_btn.triggered.connect(self.openFile)
+        open_btn.triggered.connect(self.openFile)    #你知道吗这行代码是作者穿女装写的
         toolbar.addAction(open_btn)
 
         # 保存

@@ -130,6 +130,61 @@ BASH_KEYWORDS = re.compile(
     r'which|whereis|yum|apt|pip)\b')
 
 
+# ---------------------------------------------------------------------------
+# 预编译正则（模块级只编译一次，避免在每次 highlightBlock 中重复 re.compile）
+# ---------------------------------------------------------------------------
+_RE_TAG_NAME = re.compile(r'</?[a-zA-Z][\w.\-]*')
+_RE_ATTR_NAME = re.compile(r'[a-zA-Z_:][\w.\-:]*(?=\s*=)')
+_RE_QUOTED_VALUE = re.compile(r'"[^"]*"|\'[^\']*\'')
+
+_RE_C_NUMBER = re.compile(r'\b[0-9][0-9_]*(\.[0-9_]+)?([eE][+-]?[0-9]+)?\b')
+
+_RE_CSS_PROP = re.compile(r'[a-zA-Z_-][\w-]*(?=\s*:)')
+_RE_HEX_COLOR = re.compile(r'#[0-9a-fA-F]{3,8}\b')
+_RE_CSS_NUMBER = re.compile(r'\b[0-9]+(?:px|em|rem|%|pt|vh|vw|s)?\b')
+_RE_CSS_SELECTOR = re.compile(r'[a-zA-Z_-][\w-]*(?=\s*\{)')
+
+_RE_BOOL_NULL = re.compile(r'\b(?:true|false|null)\b')
+_RE_JSON_KEY = re.compile(r'"[^"]*"\s*(?=:)')
+_RE_DOUBLE_STR = re.compile(r'"(?:[^"\\]|\\.)*"')
+_RE_JSON_NUMBER = re.compile(r'-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b')
+
+_RE_YAML_BOOL = re.compile(r'\b(?:true|false|True|False|TRUE|FALSE|null)\b')
+_RE_YAML_KEY = re.compile(r'^\s*[a-zA-Z_][\w.\-]*(?=\s*:)')
+_RE_YAML_LINE_STR = re.compile(r"^\s*'[^']*'|^\s*\"[^\"]*\"")
+_RE_QUOTED_STR = re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')
+_RE_YAML_NUMBER = re.compile(r'-?\b\d+(?:\.\d+)?\b')
+
+_RE_AT_RULE = re.compile(r'@[a-zA-Z_\-]+')
+_RE_CSS_NUMBER2 = re.compile(r'\b\d+(?:\.\d+)?(?:px|em|rem|%|pt|vh|vw)?\b')
+_RE_IMPORTANT = re.compile(r'\b(?:!important)\b')
+_RE_CSS_SELECTOR2 = re.compile(r'[a-zA-Z_-][\w-]*(?=\s+{)')
+_RE_QSS_CLASS = re.compile(r'Q[A-Za-z][\w]*')
+
+_RE_INI_KEY = re.compile(r'^[a-zA-Z0-9_.\-]+\s*(?==)')
+_RE_INI_SECTION = re.compile(r'^\[[^\]]*\]')
+
+_RE_LOG_LEVEL = re.compile(r'\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL|SEVERE)\b')
+_RE_LOG_TIMESTAMP = re.compile(r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?\b')
+_RE_HEX_NUMBER = re.compile(r'\b0x[0-9a-fA-F]+\b')
+
+_RE_SQL_STR = re.compile(r"'[^']*'|\"[^\"]*\"")
+_RE_INT = re.compile(r'-?\b\d+\b')
+
+_RE_DECORATOR = re.compile(r'@[a-zA-Z_]\w*')
+_RE_PY_NUMBER = re.compile(r'-?\b\d[\d_]*(\.[\d_]+)?\b')
+_RE_JS_NUMBER = re.compile(r'-?\b\d[\d_]*(\.\d+)?\b')
+_RE_C_INT_FLOAT = re.compile(r'-?\b\d+(?:\.\d+)?\b')
+
+_RE_MD_HEADING = re.compile(r'^\s{0,3}#{1,6}\s?[^\n]*')
+_RE_MD_LINK = re.compile(r'\[[^\]]*\]\([^)]*\)')
+_RE_MD_BOLD = re.compile(r'\*\*[^*]+\*\*|__[^_]+__')
+_RE_MD_ITALIC = re.compile(r'(?<![\*\w])\*[^*\n]+\*(?![\*\w])')
+_RE_MD_QUOTE = re.compile(r'^\s*>[^\n]*')
+_RE_MD_LIST = re.compile(r'^\s{0,3}([-+*]|\d+[.)])\s')
+
+
+
 class SyntaxHighlighter(QSyntaxHighlighter):
     """
     通用语法高亮器。
@@ -366,13 +421,13 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     def _emit_tag(self, ctx, s, e):
         """给 [s,e) 标签段着色：标签名 / 属性 / 属性值。"""
         text = ctx.text
-        m = re.compile(r'</?[a-zA-Z][\w.\-]*').match(text, s, e)
+        m = _RE_TAG_NAME.match(text, s, e)
         if m:
             _set(ctx, m.start(), m.end(), self.tag)
         # 属性名
         i = s
         while i < e:
-            m = re.compile(r'[a-zA-Z_:][\w.\-:]*(?=\s*=)').search(text, i, e)
+            m = _RE_ATTR_NAME.search(text, i, e)
             if not m:
                 break
             _set(ctx, m.start(), m.end(), self.attr)
@@ -380,7 +435,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             val_start = m.end()
             while val_start < e and text[val_start] in ' \t=':
                 val_start += 1
-            v = re.compile(r'"[^"]*"|\'[^\']*\'').match(text, val_start, e)
+            v = _RE_QUOTED_VALUE.match(text, val_start, e)
             if v:
                 _set(ctx, v.start(), v.end(), self.string)
                 i = v.end()
@@ -468,13 +523,11 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     # 关键字/数字着色（在字符串与注释识别后处理，避免误着色）
     # ==================================================================
     def _scan_c_like(self, ctx, s, e, kw, types, consts):
-        seg_start = s
-        seg_end = e
         text = ctx.text
         seg = text[s:e]
         base = s
         # 数字
-        for m in re.finditer(r'\b[0-9][0-9_]*(\.[0-9_]+)?([eE][+-]?[0-9]+)?\b', seg):
+        for m in _RE_C_NUMBER.finditer(seg):
             _set(ctx, base + m.start(), base + m.end(), self.number)
         # 关键字
         for m in kw.finditer(seg):
@@ -490,13 +543,13 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         text = ctx.text
         seg = text[s:e]
         base = s
-        for m in re.finditer(r'[a-zA-Z_-][\w-]*(?=\s*:)', seg):
+        for m in _RE_CSS_PROP.finditer(seg):
             _set(ctx, base + m.start(), base + m.end(), self.prop)
-        for m in re.finditer(r'#[0-9a-fA-F]{3,8}\b', seg):
+        for m in _RE_HEX_COLOR.finditer(seg):
             _set(ctx, base + m.start(), base + m.end(), self.number)
-        for m in re.finditer(r'\b[0-9]+(?:px|em|rem|%|pt|vh|vw|s)?\b', seg):
+        for m in _RE_CSS_NUMBER.finditer(seg):
             _set(ctx, base + m.start(), base + m.end(), self.number)
-        for m in re.finditer(r'[a-zA-Z_-][\w-]*(?=\s*\{)', seg):
+        for m in _RE_CSS_SELECTOR.finditer(seg):
             _set(ctx, base + m.start(), base + m.end(), self.tag)
 
     # -------------------------------------------------------
@@ -504,66 +557,64 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     # -------------------------------------------------------
     def _apply_keywords(self, ctx):
         """在状态机扫描后，对未着色的区间再施加关键字/数字着色。"""
-        text = ctx.text
-        n = ctx.n
         fmt = self.file_format
 
         if fmt in ('json',):
-            self._kw_pass(ctx, [re.compile(r'\b(?:true|false|null)\b'), ], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'"[^"]*"\s*(?=:)'), ], self.prop)   # 键名
-            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"'), ], self.string)  # 字符串值
-            self._kw_pass(ctx, [re.compile(r'-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_BOOL_NULL], self.keyword)
+            self._kw_pass(ctx, [_RE_JSON_KEY], self.prop)   # 键名
+            self._kw_pass(ctx, [_RE_DOUBLE_STR], self.string)  # 字符串值
+            self._kw_pass(ctx, [_RE_JSON_NUMBER], self.number)
         elif fmt == 'yaml' or fmt == 'yml':
-            self._kw_pass(ctx, [re.compile(r'\b(?:true|false|True|False|TRUE|FALSE|null)\b')], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'^\s*[a-zA-Z_][\w.\-]*(?=\s*:)')], self.prop)
-            self._kw_pass(ctx, [re.compile(r"^\s*'[^']*'|^\s*\"[^\"]*\"")], self.string)
-            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')], self.string)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d+(?:\.\d+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_YAML_BOOL], self.keyword)
+            self._kw_pass(ctx, [_RE_YAML_KEY], self.prop)
+            self._kw_pass(ctx, [_RE_YAML_LINE_STR], self.string)
+            self._kw_pass(ctx, [_RE_QUOTED_STR], self.string)
+            self._kw_pass(ctx, [_RE_YAML_NUMBER], self.number)
         elif fmt == 'xml':
             pass  # 已由状态机处理
         elif fmt == 'css':
-            self._kw_pass(ctx, [re.compile(r'@[a-zA-Z_\-]+')], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'#[0-9a-fA-F]{3,8}\b')], self.number)
-            self._kw_pass(ctx, [re.compile(r'\b\d+(?:\.\d+)?(?:px|em|rem|%|pt|vh|vw)?\b')], self.number)
-            self._kw_pass(ctx, [re.compile(r'\b(?:!important)\b')], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'[a-zA-Z_-][\w-]*(?=\s+{)')], self.prop)
+            self._kw_pass(ctx, [_RE_AT_RULE], self.keyword)
+            self._kw_pass(ctx, [_RE_HEX_COLOR], self.number)
+            self._kw_pass(ctx, [_RE_CSS_NUMBER2], self.number)
+            self._kw_pass(ctx, [_RE_IMPORTANT], self.keyword)
+            self._kw_pass(ctx, [_RE_CSS_SELECTOR2], self.prop)
         elif fmt == 'qss':
-            self._kw_pass(ctx, [re.compile(r'Q[A-Za-z][\w]*')], self.type)
+            self._kw_pass(ctx, [_RE_QSS_CLASS], self.type)
         elif fmt in ('md', 'markdown'):
             self._markdown_pass(ctx)
         elif fmt == 'ini':
-            self._kw_pass(ctx, [re.compile(r'^[a-zA-Z0-9_.\-]+\s*(?==)')], self.prop)
-            self._kw_pass(ctx, [re.compile(r'^\[[^\]]*\]')], self.keyword)
+            self._kw_pass(ctx, [_RE_INI_KEY], self.prop)
+            self._kw_pass(ctx, [_RE_INI_SECTION], self.keyword)
         elif fmt == 'log':
-            self._kw_pass(ctx, [re.compile(r'\b(?:TRACE|DEBUG|INFO|WARN|WARNING|ERROR|FATAL|SEVERE)\b')], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'\b\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}(?:,\d+)?\b')], self.number)
-            self._kw_pass(ctx, [re.compile(r'\b0x[0-9a-fA-F]+\b')], self.type)
+            self._kw_pass(ctx, [_RE_LOG_LEVEL], self.keyword)
+            self._kw_pass(ctx, [_RE_LOG_TIMESTAMP], self.number)
+            self._kw_pass(ctx, [_RE_HEX_NUMBER], self.type)
         elif fmt == 'sql':
             self._kw_pass(ctx, [SQL_KEYWORDS], self.keyword)
-            self._kw_pass(ctx, [re.compile(r"'[^']*'|\"[^\"]*\"")], self.string)
+            self._kw_pass(ctx, [_RE_SQL_STR], self.string)
         elif fmt == 'sh':
             self._kw_pass(ctx, [BASH_KEYWORDS], self.keyword)
-            self._kw_pass(ctx, [re.compile(r'"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'')], self.string)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d+\b')], self.number)
+            self._kw_pass(ctx, [_RE_QUOTED_STR], self.string)
+            self._kw_pass(ctx, [_RE_INT], self.number)
         elif fmt in ('python', 'py'):
             self._kw_pass(ctx, [PY_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [PY_TYPES], self.type)
             self._kw_pass(ctx, [PY_CONST], self.const)
-            self._kw_pass(ctx, [re.compile(r'@[a-zA-Z_]\w*')], self.type)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d[\d_]*(\.[\d_]+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_DECORATOR], self.type)
+            self._kw_pass(ctx, [_RE_PY_NUMBER], self.number)
         elif fmt in ('javascript', 'js'):
             self._kw_pass(ctx, [JS_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [JS_TYPES], self.type)
             self._kw_pass(ctx, [JS_CONST], self.const)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d[\d_]*(\.\d+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_JS_NUMBER], self.number)
         elif fmt in ('c', 'cpp', 'cxx', 'java'):
             self._kw_pass(ctx, [C_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [C_TYPES], self.type)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d+(\.\d+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
         elif fmt in ('csharp', 'cs'):
             self._kw_pass(ctx, [CSHARP_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [CSHARP_TYPES], self.type)
-            self._kw_pass(ctx, [re.compile(r'-?\b\d+(\.\d+)?\b')], self.number)
+            self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
         else:
             pass
 
@@ -580,21 +631,21 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     def _markdown_pass(self, ctx):
         text = ctx.text
         # 标题（行首）
-        for m in re.finditer(r'^\s{0,3}#{1,6}\s?[^\n]*', text):
+        for m in _RE_MD_HEADING.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.header)
         # 链接
-        for m in re.finditer(r'\[[^\]]*\]\([^)]*\)', text):
+        for m in _RE_MD_LINK.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
         # 强调
-        for m in re.finditer(r'\*\*[^*]+\*\*|__[^_]+__', text):
+        for m in _RE_MD_BOLD.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.bold)
-        for m in re.finditer(r'(?<![\*\w])\*[^*\n]+\*(?![\*\w])', text):
+        for m in _RE_MD_ITALIC.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.italic)
         # 引用
-        for m in re.finditer(r'^\s*>[^\n]*', text):
+        for m in _RE_MD_QUOTE.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.quote)
         # 列表标记
-        for m in re.finditer(r'^\s{0,3}([-+*]|\d+[.)])\s', text):
+        for m in _RE_MD_LIST.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.keyword)
 
     def _kw_pass_abs(self, ctx, s, e, fmt):

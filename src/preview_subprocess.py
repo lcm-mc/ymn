@@ -10,12 +10,11 @@ import os
 import time
 
 # 尝试导入 PyQt6 WebEngine，回退到 QTextBrowser
+from PyQt6.QtWidgets import QApplication, QTextBrowser
 try:
-    from PyQt6.QtWidgets import QApplication
     from PyQt6.QtWebEngineWidgets import QWebEngineView
     use_webengine = True
 except Exception:
-    from PyQt6.QtWidgets import QApplication, QTextBrowser
     use_webengine = False
 
 from PyQt6.QtCore import QTimer
@@ -34,17 +33,18 @@ def _ui_t(*keys, default=None, **kwargs):
 def main(html_path):
     app = QApplication(sys.argv)
 
+    # 优先使用 WebEngine；创建失败则回退到 QTextBrowser（两者均支持 setHtml）
     if use_webengine:
         try:
             view = QWebEngineView()
             view.setWindowTitle(_ui_t('preview', 'subprocess_webengine_title', default='外部预览（WebEngine）'))
-            view.resize(900, 700)
         except Exception:
-            use_webengine_local = False
+            view = QTextBrowser()
+            view.setWindowTitle(_ui_t('preview', 'subprocess_textbrowser_title', default='外部预览（QTextBrowser）'))
     else:
         view = QTextBrowser()
         view.setWindowTitle(_ui_t('preview', 'subprocess_textbrowser_title', default='外部预览（QTextBrowser）'))
-        view.resize(900, 700)
+    view.resize(900, 700)
 
     # 定期读取文件并渲染（简单而可靠）
     def reload():
@@ -52,24 +52,7 @@ def main(html_path):
             if os.path.exists(html_path):
                 with open(html_path, 'r', encoding='utf-8') as f:
                     content = f.read()
-                if use_webengine:
-                    try:
-                        view.setHtml(content)
-                    except Exception:
-                        # 回退到 QTextBrowser 如果 setHtml 在此层失败
-                        try:
-                            tb = QTextBrowser()
-                            tb.setHtml(content)
-                            tb.setWindowTitle(view.windowTitle())
-                            tb.resize(view.size())
-                            view.hide()
-                            tb.show()
-                            # 替换引用
-                            globals()['view'] = tb
-                        except Exception:
-                            pass
-                else:
-                    view.setHtml(content)
+                view.setHtml(content)
         except Exception:
             pass
 

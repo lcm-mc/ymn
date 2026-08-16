@@ -216,6 +216,31 @@ class AdvancedTextEdit(QPlainTextEdit):
             from PyQt6.QtCore import QTimer
             QTimer.singleShot(50, lambda: schedule_chunk(remaining_start))
     
+    def _apply_loaded_content(self, file_path, content):
+        """在主线程设置编辑器文本、应用语法高亮并保存快照（线程安全）。"""
+        def apply():
+            try:
+                self.setPlainText(content)
+            except Exception:
+                logging.exception('setPlainText 失败')
+            try:
+                self.current_file_path = file_path
+                detected = detect_file_type(content, file_path)
+                self.set_syntax_highlighting_for_format(detected)
+                self._last_text_snapshot = content
+            except Exception:
+                logging.exception('更新格式/路径失败')
+
+        if threading.current_thread() is threading.main_thread():
+            apply()
+        else:
+            try:
+                # 从任意线程安全地调度回主线程执行
+                self.run_in_main_signal.emit(apply)
+            except Exception:
+                apply()
+        return True
+
     def load_file_with_highlighting(self, file_path):
         """
         异步或同步加载文件并根据内容或扩展名设置语法高亮。
@@ -238,44 +263,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                     # 回退：二进制读取并替换错误以确保不会抛出
                     with open(file_path, 'rb') as bf:
                         content = bf.read().decode('utf-8', errors='replace')
-                in_background_thread = threading.current_thread() is not threading.main_thread()
-                if in_background_thread:
-                    def finish_in_main():
-                        try:
-                            logging.debug('finish_in_main(html): 开始在主线程设置文本 (len=%d) for %s', len(content), file_path)
-                            self.setPlainText(content)
-                            logging.debug('finish_in_main(html): setPlainText 已完成')
-                        except Exception:
-                            logging.exception('finish_in_main(html): setPlainText 失败')
-                        try:
-                            self.current_file_path = file_path
-                            detected = detect_file_type(content, file_path)
-                            self.set_syntax_highlighting_for_format(detected)
-                            self._last_text_snapshot = content
-                            logging.debug('finish_in_main(html): 语法高亮与路径设置完成')
-                        except Exception:
-                            logging.exception('finish_in_main(html): 更新格式/路径失败')
-                    try:
-                        # 从任意线程安全地调度回主线程执行
-                        self.run_in_main_signal.emit(finish_in_main)
-                    except Exception:
-                        logging.debug('run_in_main_signal.emit 失败，退回到直接调用 finish_in_main (html)')
-                        try:
-                            finish_in_main()
-                        except Exception:
-                            logging.exception('直接调用 finish_in_main 也失败 (html)')
-                    return True
-                else:
-                    try:
-                        self.setPlainText(content)
-                        self.current_file_path = file_path
-                        detected = detect_file_type(content, file_path)
-                        self.set_syntax_highlighting_for_format(detected)
-                        self._last_text_snapshot = content
-                        return True
-                    except Exception as e:
-                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
-                        return False
+                return self._apply_loaded_content(file_path, content)
             except Exception as e:
                 QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                 return False
@@ -285,46 +273,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             try:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
-                # 如果当前在后台线程中被调用，所有 GUI 操作必须调度回主线程
-                in_background_thread = threading.current_thread() is not threading.main_thread()
-                if in_background_thread:
-                    def finish_in_main():
-                        try:
-                            logging.debug('finish_in_main: 开始在主线程设置文本 (len=%d) for %s', len(content), file_path)
-                            self.setPlainText(content)
-                            logging.debug('finish_in_main: setPlainText 已完成')
-                        except Exception:
-                            logging.exception('finish_in_main: setPlainText 失败')
-                        try:
-                            self.current_file_path = file_path
-                            detected = detect_file_type(content, file_path)
-                            self.set_syntax_highlighting_for_format(detected)
-                            self._last_text_snapshot = content
-                            logging.debug('finish_in_main: 语法高亮与路径设置完成')
-                        except Exception:
-                            logging.exception('finish_in_main: 更新格式/路径失败')
-                    try:
-                        # 从任意线程安全地调度回主线程执行
-                        self.run_in_main_signal.emit(finish_in_main)
-                    except Exception:
-                        logging.debug('run_in_main_signal.emit 失败，退回到直接调用 finish_in_main')
-                        try:
-                            finish_in_main()
-                        except Exception:
-                            logging.exception('直接调用 finish_in_main 也失败')
-                    return True
-                else:
-                    # 同步在主线程安全执行 GUI 更新
-                    try:
-                        self.setPlainText(content)
-                        self.current_file_path = file_path
-                        detected = detect_file_type(content, file_path)
-                        self.set_syntax_highlighting_for_format(detected)
-                        self._last_text_snapshot = content
-                        return True
-                    except Exception as e:
-                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
-                        return False
+                return self._apply_loaded_content(file_path, content)
             except Exception as e:
                 QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                 return False
@@ -409,38 +358,21 @@ class AdvancedTextEdit(QPlainTextEdit):
             threading.Thread(target=worker_stream, daemon=True).start()
             return True
 
-        # 其它大文件但不超出流阈值：采用原先的后台一次性读取（保留现有行为）
+        # 其它大文件但不超出流阈值：后台一次性读取
         def worker():
-            content = None
-            err = None
             try:
                 with open(file_path, 'r', encoding='utf-8') as file:
                     content = file.read()
             except Exception as e:
-                content = None
-                err = e
-            # 在主线程设置文本与高亮
-            def finish():
-                if content is None:
-                    QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(err), default=f'无法打开文件: {str(err)}'))
-                    return
-                self.setPlainText(content)
-                self.current_file_path = file_path
-                detected = detect_file_type(content, file_path)
-                # 优先使用内容识别
-                self.set_syntax_highlighting_for_format(detected)
-                # 保存快照
-                self._last_text_snapshot = content
-
-            # 在主线程上调度
-            try:
-                # 将 finish 调度到主线程执行
-                self.run_in_main_signal.emit(finish)
-            except Exception:
+                err = str(e)
+                def _show_err(err=err):
+                    QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}'))
                 try:
-                    finish()
+                    self.run_in_main_signal.emit(_show_err)
                 except Exception:
-                    logging.exception('finish 直接调用失败')
+                    _show_err()
+                return
+            self._apply_loaded_content(file_path, content)
 
         threading.Thread(target=worker, daemon=True).start()
         return True

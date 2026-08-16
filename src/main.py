@@ -16,6 +16,27 @@ SOFTWARE.
 
 import sys
 import os
+import re
+import threading
+import time
+import logging
+import shutil
+import psutil
+import platform
+from logging.handlers import RotatingFileHandler
+from PyQt6.QtWidgets import *
+from PyQt6.QtGui import *
+from PyQt6.QtCore import *
+# 以下为自定义库
+from lib_1.advanced_text_edit import *
+from lib_2.syntax_checker import *
+from lib_1.config_manager import *
+from lib_1.plugin_manager import *
+from lib_1 import plugin_manager
+from lib_1.preview_window import *
+from lib_1.system_integration import *
+from language_manager import *
+from language_manager import init_language_manager
 
 
 # 帮助在后台运行阻塞任务并将结果传回主线程
@@ -55,29 +76,6 @@ def run_in_background(func, on_done=None, on_error=None):
     QTimer.singleShot(50, _poll)
     return t
 
-import re
-import re as _re
-import threading
-import time
-import logging
-import shutil
-import psutil
-import platform
-#你知道吗，这段代码看起来狗屁不通，但是他就是能跑
-from logging.handlers import RotatingFileHandler
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
-#以下为自定义库
-from lib_1.advanced_text_edit import *
-from lib_2.syntax_checker import *
-from lib_1.config_manager import *
-from lib_1.plugin_manager import *
-from lib_1 import plugin_manager
-from lib_1.preview_window import *
-from lib_1.system_integration import *
-from language_manager import *
-from language_manager import init_language_manager
 
 class MainWindow(QMainWindow):
     def __init__(self, file_to_open=None):
@@ -397,9 +395,8 @@ class MainWindow(QMainWindow):
             )
             sys.exit(0)
 
-        # 语言菜单
-        language_menu = menubar.addMenu(self.lang_mgr.t('menus', 'language', default='语言 (&L)'))
-        self._createLanguageMenu(language_menu)
+        # 切换失败（如语言不受支持）：仅记录日志，不中断程序
+        logging.warning("语言切换失败: %s", language_code)
 
     def createToolBars(self):
         logging.debug("开始创建工具栏")
@@ -643,8 +640,8 @@ class MainWindow(QMainWindow):
 
 
 
-    def openSpecificFile(self, file_path):
-        """打开指定的文件（后台加载以避免阻塞 UI）。"""
+    def _open_file_path(self, file_path, warn_on_failure=False):
+        """统一加载文件：后台加载（HTML 同步加载以保证内容可见），成功后更新标题/状态栏/最近文件。"""
         def _load():
             return self.text_edit.load_file_with_highlighting(file_path)
 
@@ -652,42 +649,30 @@ class MainWindow(QMainWindow):
             if result:
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
-                self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
-                self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
+                self.setWindowTitle(f"{self.lang_mgr.t('app', 'app_name', default='云墨笔记')} - {file_path}")
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
+                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
                 logging.info(f"文件已加载: {file_path}")
-                # 更新最近打开的文件列表
                 config_manager.update_recent_files(file_path)
-                # 额外保障：如果为 HTML 文件，主线程再次读取并设置文本，确保编辑器可见内容
-                try:
-                    if file_ext in ('html','htm'):
-                        try:
-                            with open(file_path, 'r', encoding='utf-8') as f:
-                                content = f.read()
-                        except Exception:
-                            with open(file_path, 'rb') as bf:
-                                content = bf.read().decode('utf-8', errors='replace')
-                        try:
-                            self.text_edit.setPlainText(content)
-                            logging.debug('主线程再次设置 HTML 文本以确保可见')
-                        except Exception:
-                            logging.exception('主线程设置 HTML 文本失败')
-                except Exception:
-                    pass
             else:
                 logging.warning(f"加载文件失败或被取消: {file_path}")
+                if warn_on_failure:
+                    QMessageBox.warning(self, self.lang_mgr.t('messages', 'warning', default='警告'), self.lang_mgr.t('messages', 'file_load_failed', default='加载文件失败'))
 
-        # 对于 HTML 文件优先同步加载以确保编辑器显示内容
+        # HTML 文件优先同步加载，确保编辑器立即显示内容（其余文件后台加载）
         file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
         if file_ext in ('html', 'htm'):
             try:
-                result = self.text_edit.load_file_with_highlighting(file_path)
-                _on_done(result)
+                _on_done(_load())
             except Exception as e:
                 logging.exception('同步加载 HTML 文件失败，退回到后台加载: %s', e)
-                run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+                run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
         else:
-            run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+            run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
+
+    def openSpecificFile(self, file_path):
+        """打开指定的文件。"""
+        self._open_file_path(file_path)
 
     def newFile(self):
         """新建文件"""
@@ -699,7 +684,7 @@ class MainWindow(QMainWindow):
         logging.info("用户选择新建文件")
 
     def openFile(self):
-        """打开文件（后台加载内容以避免卡顿）。"""
+        """打开文件（弹出文件选择对话框）。"""
         file_path, _ = QFileDialog.getOpenFileName(
             self, self.lang_mgr.t('dialogs', 'open_file'), '',
             self._getFileFilters()
@@ -707,33 +692,7 @@ class MainWindow(QMainWindow):
         logging.info(f"用户选择打开文件路径: {file_path}")
         if not file_path:
             return
-
-        def _load():
-            return self.text_edit.load_file_with_highlighting(file_path)
-
-        def _on_done(result):
-            if result:
-                self.current_file_path = file_path
-                file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path))
-                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-                logging.info(f"文件已加载: {file_path}")
-                config_manager.update_recent_files(file_path)
-            else:
-                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_load_failed', default='加载文件失败'))
-
-        # 对于 HTML 文件优先同步加载以确保编辑器显示内容
-        file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-        if file_ext in ('html', 'htm'):
-            try:
-                result = self.text_edit.load_file_with_highlighting(file_path)
-                _on_done(result)
-            except Exception as e:
-                logging.exception('同步加载 HTML 文件失败，退回到后台加载: %s', e)
-                run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
-        else:
-            run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        self._open_file_path(file_path, warn_on_failure=True)
 
     def saveFile(self):
         """保存文件（后台保存以避免阻塞）。"""
@@ -792,7 +751,7 @@ class MainWindow(QMainWindow):
             menu.addAction(action)
 
     def loadRecentFile(self, file_path):
-        """加载最近打开的文件（后台加载以避免阻塞）。"""
+        """加载最近打开的文件。"""
         if not os.path.exists(file_path):
             QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
             logging.warning(f"尝试加载不存在的文件: {file_path}")
@@ -801,22 +760,7 @@ class MainWindow(QMainWindow):
                 recent_files.remove(file_path)
                 config_manager.set("recent_files", recent_files)
             return
-
-        def _load():
-            return self.text_edit.load_file_with_highlighting(file_path)
-
-        def _on_done(result):
-            if result:
-                self.current_file_path = file_path
-                file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {file_path}")
-                self.status_label.setText(self.lang_mgr.t('status_bar','opened', path=file_path, default=f'已打开: {file_path}'))
-                logging.info(f"文件已加载: {file_path}")
-                self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {file_ext}")
-            else:
-                logging.warning(f"加载最近文件失败: {file_path}")
-
-        run_in_background(_load, on_done=_on_done, on_error=lambda e: logging.error(f"加载最近文件时异常: {e}"))
+        self._open_file_path(file_path)
 
     def findText(self):
         """查找文本"""
@@ -1333,8 +1277,8 @@ class FindReplaceDialog(QDialog):
                 else:
 
                     pattern_text = re.escape(query)
-                    count = len(_re.findall(_re.compile(pattern_text, re.IGNORECASE), original))
-                    replaced_text = _re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
+                    count = len(re.findall(pattern_text, original, flags=re.IGNORECASE))
+                    replaced_text = re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
 
         t1 = time.time()
         logging.debug(f"替换完成: query={query!r} count={count} time={t1-t0:.3f}s")

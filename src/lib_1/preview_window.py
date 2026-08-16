@@ -29,34 +29,6 @@ def _ui_t(*keys, default=None, **kwargs):
     except Exception:
         return default or '.'.join(keys)
 
-class PreviewWindow(QDialog):
-    """简化的预览占位窗口 — 暂时不进行 Markdown/HTML 渲染"""
-    def __init__(self, parent=None, content="", file_type="markdown", auto_update=True):
-        super().__init__(parent)
-        self.content = content
-        self.file_type = file_type.lower()
-        self.auto_update = auto_update
-        self.initUI()
-
-    def initUI(self):
-        self.setWindowTitle(_ui_t('preview', 'disabled_title', default='预览（已禁用）'))
-        self.resize(600, 200)
-        layout = QVBoxLayout()
-        msg = QLabel(_ui_t('preview', 'disabled_message', default='预览功能已被禁用以提高大型文件编辑性能。\n如需预览，请在设置中重新启用。'))
-        msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(msg)
-        btn = QPushButton(_ui_t('preview', 'close', default='关闭'))
-        btn.clicked.connect(self.close)
-        layout.addWidget(btn)
-        self.setLayout(layout)
-
-    def get_content(self):
-        return self.content
-
-    def update_preview(self):
-        return
-
-
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QPlainTextEdit, QPushButton
 try:
     # 尝试导入 PyQt6 的 WebEngine 组件

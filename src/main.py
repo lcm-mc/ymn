@@ -1210,7 +1210,7 @@ class FindReplaceDialog(QDialog):
         if cursor.hasSelection():
             selected_text = cursor.selectedText()
             if selected_text and (selected_text == query or (not self.case_checkbox.isChecked() and selected_text.lower() == query.lower())):
-                cursor.insertText(replace_text)
+                cursor.insertText(replace_text)         #替换匹配项
                 self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
 
     def replaceAll(self):

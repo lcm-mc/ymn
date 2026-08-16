@@ -1,0 +1,30 @@
+{
+    "theme": "default",
+    "font_family": "Microsoft YaHei",
+    "font_size": 10,
+    "window_width": 800,
+    "window_height": 600,
+    "recent_files": [],
+    "syntax_highlighting_enabled": true,
+    "syntax_checking_enabled": true,
+    "auto_save_enabled": false,
+    "auto_save_interval": 300,
+    "backup_enabled": true,
+    "loaded_plugins": [],
+    "supported_formats": [
+        "json",
+        "yaml",
+        "yml",
+        "xml",
+        "html",
+        "css",
+        "qss",
+        "md",
+        "markdown",
+        "ini",
+        "log",
+        "dat",
+        "txt",
+        "py"
+    ]
+}

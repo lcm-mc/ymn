@@ -16,11 +16,12 @@ from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 # 跨块状态常量
 # ---------------------------------------------------------------------------
 STATE_NORMAL = 0
-STATE_BLOCK_COMMENT = 1     # /* ... */  或 Python 三引号字符串
+STATE_BLOCK_COMMENT = 1     # /* ... */  （C 家族多行注释）
 STATE_CODE_FENCE = 2         # Markdown ``` 围栏
 STATE_HTML_COMMENT = 3       # <!-- ... -->
 STATE_SCRIPT = 4             # <script> ... </script>
 STATE_STYLE = 5              # <style> ... </style>
+STATE_PY_TRIPLE = 6          # Python 三引号字符串（跨行续态）
 
 
 def _fmt(fg, bold=False, italic=False, underline=False, bg=None):
@@ -35,9 +36,9 @@ def _fmt(fg, bold=False, italic=False, underline=False, bg=None):
     return f
 
 
-C_COMMENT = "#808080"
-C_STRING = "#6A8759"
-C_KEYWORD = "#CC7832"
+C_STRING = "#6A8759"     # 引号/字符串 → 绿色
+C_KEYWORD = "#CC7832"    # 关键字 → 橙色
+C_FUNC = "#C586C0"       # 函数名 → 紫色
 C_NUMBER = "#6897BB"
 C_TYPE = "#4EC9B0"
 C_TAG = "#E8BF6A"
@@ -45,6 +46,7 @@ C_ATTR = "#6A8759"
 C_PROP = "#9876AA"
 C_CONST = "#FFD700"
 C_LINK = "#2874A6"
+C_COMMENT = "#8E8E8E"    # 注释 → 灰色
 
 
 class _Ctx:
@@ -83,13 +85,12 @@ JS_CONST = re.compile(r'\b(?:true|false|null)\b')
 
 PY_KEYWORDS = re.compile(
     r'\b(?:def|class|return|if|elif|else|for|while|break|continue|pass|import|'
-    r'from|as|with|try|except|finally|raise|lambda|global|nonlocal|yield|assert|'
-    r'del|and|or|not|in|is|async|await)\b')
+    r'from|as|with|try|except|except\*|finally|raise|lambda|global|nonlocal|'
+    r'yield|assert|del|and|or|not|in|is|async|await|match|case|type)\b')
 PY_TYPES = re.compile(
-    r'\b(?:str|int|float|bool|list|dict|tuple|set|bytes|bytearray|complex|'
-    r'print|len|range|type|isinstance|sum|min|max|abs|all|any|zip|enumerate|'
-    r'map|filter|sorted|reversed|open|input|super|staticmethod|classmethod|'
-    r'property|object|Exception|self)\b')
+    r'\b(?:str|int|float|bool|bytes|bytearray|complex|list|dict|tuple|set|'
+    r'frozenset|range|object|type|Exception|BaseException|ValueError|TypeError|'
+    r'KeyError|IndexError|AttributeError|RuntimeError|StopIteration)\b')
 PY_CONST = re.compile(r'\b(?:None|True|False)\b')
 
 C_KEYWORDS = re.compile(
@@ -172,10 +173,16 @@ _RE_SQL_STR = re.compile(r"'[^']*'|\"[^\"]*\"")
 _RE_INT = re.compile(r'-?\b\d+\b')
 
 _RE_DECORATOR = re.compile(r'@[a-zA-Z_]\w*')
+# Python 函数定义名：def/async def 后的标识符
+_RE_PY_DEF = re.compile(r'(?i)\b(?:def|async\s+def)\s+([a-zA-Z_]\w*)\s*\(')
+# Python 函数调用：标识符紧接左括号（关键字/内置会在其后再覆盖优先级）
+_RE_PY_CALL = re.compile(r'(?<![\w.])[a-zA-Z_]\w*(?=\s*\()')
 _RE_PY_NUMBER = re.compile(r'-?\b\d[\d_]*(\.[\d_]+)?\b')
 _RE_JS_NUMBER = re.compile(r'-?\b\d[\d_]*(\.\d+)?\b')
 _RE_C_INT_FLOAT = re.compile(r'-?\b\d+(?:\.\d+)?\b')
 
+# Python 字符串前缀（r/b/u/f 及组合，如 rf / br / fr）
+_RE_PY_STR_PREFIX = re.compile(r'(?i)([rubf]{1,2})?(?<!\w)(?=\s*")')
 _RE_MD_HEADING = re.compile(r'^\s{0,3}#{1,6}\s?[^\n]*')
 _RE_MD_LINK = re.compile(r'\[[^\]]*\]\([^)]*\)')
 _RE_MD_BOLD = re.compile(r'\*\*[^*]+\*\*|__[^_]+__')
@@ -183,6 +190,49 @@ _RE_MD_ITALIC = re.compile(r'(?<![\*\w])\*[^*\n]+\*(?![\*\w])')
 _RE_MD_QUOTE = re.compile(r'^\s*>[^\n]*')
 _RE_MD_LIST = re.compile(r'^\s{0,3}([-+*]|\d+[.)])\s')
 
+
+
+# ---------------------------------------------------------------------------
+# Python 字符串/前缀匹配辅助
+# ---------------------------------------------------------------------------
+
+def _match_python_string_at(text, i, n):
+    """
+    在 text[i] 处匹配一个 Python 字符串（可带 r/b/u/f 前缀，可含三引号）。
+    返回 (start, end, delim, next_state) 或 None：
+      - delim: 定界符，如 "'''" 或 '"'；
+      - next_state: 若为未闭合三引号则返回 STATE_PY_TRIPLE，否则返回 None。
+    """
+    # 该位置前一个字符为标识符字符（字母/数字/下划线）时，多半是属性访问而非字符串开头。
+    # 但 r/b/u/f 前缀字母紧跟引号是合法的字符串开头（见下方前缀回退逻辑）。
+    # 定位真正的引号字符位置：i 处可能是引号，也可能是前缀字母（紧跟引号）
+    iq = i
+    if i < n and text[i] in ('"', "'"):
+        iq = i
+    elif i + 1 < n and text[i] in 'rRbBuUfF' and text[i + 1] in ('"', "'"):
+        iq = i + 1
+    else:
+        return None
+    q = text[iq]
+    triple = (iq + 3 <= n) and (text[iq:iq + 3] == q * 3)
+    delim = (q * 3) if triple else q
+    start = i
+    k = iq + (3 if triple else 1)
+    while k < n:
+        if text[k] == '\\':
+            k += 2
+            continue
+        if triple:
+            if text.startswith(delim, k):
+                return (start, k + 3, delim, None)
+            k += 1
+        else:
+            if text[k] == q:
+                return (start, k + 1, delim, None)
+            k += 1
+    if triple:
+        return (start, n, delim, STATE_PY_TRIPLE)
+    return (start, n, delim, None)
 
 
 class SyntaxHighlighter(QSyntaxHighlighter):
@@ -202,6 +252,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self.comment = _fmt(C_COMMENT, italic=True)
         self.string = _fmt(C_STRING)
         self.keyword = _fmt(C_KEYWORD, bold=True)
+        self.func = _fmt(C_FUNC)
         self.type = _fmt(C_TYPE, bold=True)
         self.number = _fmt(C_NUMBER)
         self.tag = _fmt(C_TAG, bold=True)
@@ -259,30 +310,17 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         if prev == STATE_STYLE:
             self._scan_continuation_container(ctx, 'style', STATE_STYLE)
             return
+        if prev == STATE_PY_TRIPLE:
+            self._scan_continuation_py_triple(ctx)
+            return
 
         # 普通行：从 0 开始扫描
         self._scan_normal(ctx)
 
     # ---- 跨块续态 ----
     def _scan_continuation_block_comment(self, ctx):
+        """C 家族多行注释续态（Python 三引号改用 STATE_PY_TRIPLE）。"""
         text = ctx.text
-        if self.file_format in ('python', 'py'):
-            # Python 三引号字符串/文档字符串
-            end = text.find("'''")
-            end2 = text.find('"""')
-            # 用第一个出现者
-            candidates = [e for e in (end, end2) if e >= 0]
-            if candidates:
-                c = min(candidates)
-                delim = "'''" if text.startswith("'''", c) else '"""'
-                _set(ctx, 0, c + 3, self.string)
-                ctx.i = c + 3
-                ctx.next_state = STATE_NORMAL
-                self._scan_normal(ctx)
-            else:
-                _set(ctx, 0, ctx.n, self.string)
-                ctx.next_state = STATE_BLOCK_COMMENT
-            return
         end = text.find('*/')
         if end >= 0:
             _set(ctx, 0, end + 2, self.comment)
@@ -292,6 +330,20 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         else:
             _set(ctx, 0, ctx.n, self.comment)
             ctx.next_state = STATE_BLOCK_COMMENT
+
+    def _scan_continuation_py_triple(self, ctx):
+        """Python 三引号字符串续态：找到同种定界符后恢复普通扫描。"""
+        text = ctx.text
+        delim = getattr(self, '_py_triple_delim', '"""')
+        end = text.find(delim)
+        if end >= 0:
+            _set(ctx, 0, end + 3, self.string)
+            ctx.i = end + 3
+            ctx.next_state = STATE_NORMAL
+            self._scan_normal(ctx)
+        else:
+            _set(ctx, 0, ctx.n, self.string)
+            ctx.next_state = STATE_PY_TRIPLE
 
     def _scan_continuation_fence(self, ctx):
         text = ctx.text
@@ -463,7 +515,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         fmt = self.file_format
         ch = text[i]
 
-        # 块注释
+        # C 家族块注释
         if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs') and text.startswith('/*', i):
             end = text.find('*/', i + 2)
             if end >= 0:
@@ -472,19 +524,26 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             _set(ctx, i, n, self.comment)
             ctx.next_state = STATE_BLOCK_COMMENT
             return n
-        # Python 三引号
-        if fmt in ('python', 'py') and (text.startswith("'''", i) or text.startswith('"""', i)):
-            delim = "'''" if text.startswith("'''", i) else '"""'
-            end = text.find(delim, i + 3)
-            if end >= 0:
-                _set(ctx, i, end + 3, self.string)
-                return end + 3
-            _set(ctx, i, n, self.string)
-            ctx.next_state = STATE_BLOCK_COMMENT
-            return n
 
-        # 字符串（双引号/单引号/反引号）
-        if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'python', 'py', 'javascript', 'js') and ch in ('"', "'"):
+        # ---- Python 专用 ----
+        if fmt in ('python', 'py'):
+            if ch == '#':
+                _set(ctx, i, n, self.comment)
+                return n
+            m = _match_python_string_at(text, i, n)
+            if m is not None:
+                s, e, delim, state = m
+                _set(ctx, s, e, self.string)
+                if state == STATE_PY_TRIPLE:
+                    # 记录定界符并进入跨行续态（本行余下内容全部视为字符串）
+                    self._py_triple_delim = delim
+                    ctx.next_state = STATE_PY_TRIPLE
+                    return n
+                return e
+            return 0
+
+        # 通用字符串（C 家族 / JS 双/单引号）
+        if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'javascript', 'js') and ch in ('"', "'"):
             e = i + 1
             while e < n:
                 if text[e] == '\\' and e + 1 < n:
@@ -499,12 +558,21 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             _set(ctx, i, n, self.string)
             ctx.i = n
             return n
+        # JS 模板字符串（反引号）
+        if fmt in ('javascript', 'js') and ch == '`':
+            end = text.find('`', i + 1)
+            if end >= 0:
+                _set(ctx, i, end + 1, self.string)
+                return end + 1
+            _set(ctx, i, n, self.string)
+            ctx.i = n
+            return n
 
-        # 单行注释
+        # 单行注释（C/JS）
         if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'javascript', 'js') and text.startswith('//', i):
             _set(ctx, i, n, self.comment)
             return n
-        if fmt in ('python', 'py', 'sh') and text[i] == '#':
+        if fmt == 'sh' and text[i] == '#':
             _set(ctx, i, n, self.comment)
             return n
         if fmt == 'sql' and text.startswith('--', i):
@@ -602,6 +670,8 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass(ctx, [PY_CONST], self.const)
             self._kw_pass(ctx, [_RE_DECORATOR], self.type)
             self._kw_pass(ctx, [_RE_PY_NUMBER], self.number)
+            # 函数：内置/调用与 def 定义 → 紫色
+            self._apply_python_functions(ctx)
         elif fmt in ('javascript', 'js'):
             self._kw_pass(ctx, [JS_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [JS_TYPES], self.type)
@@ -651,6 +721,28 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     def _kw_pass_abs(self, ctx, s, e, fmt):
         if all(ctx.fmt[k] is None for k in range(s, min(e, ctx.n))):
             _set(ctx, s, e, fmt)
+
+    def _apply_python_functions(self, ctx):
+        """给函数定义名与函数调用名着色为紫色（仅作用于未被注释/字符串占用的区间）。"""
+        text = ctx.text
+        n = ctx.n
+        # 1) 定义名：def/async def NAME(  → NAME 紫色
+        for m in _RE_PY_DEF.finditer(text):
+            s = m.start(1)
+            e = m.end(1)
+            if all(ctx.fmt[k] is None for k in range(s, e)):
+                _set(ctx, s, e, self.func)
+        # 2) 调用名：NAME(  → NAME 紫色（内置函数也归此；跳过 def 已着色的部分）
+        for m in _RE_PY_CALL.finditer(text):
+            s = m.start()
+            e = m.end()
+            # 若该名已是关键字、def 关键字或已被定义着色，则不动
+            if all(ctx.fmt[k] is None for k in range(s, e)):
+                # 排除控制流关键字与其后的调用式（如 if(/for(/while( 不是函数）
+                w = text[s:e]
+                if w in ('if', 'for', 'while', 'switch', 'catch', 'with', 'elif', 'return', 'not', 'and', 'or', 'del'):
+                    continue
+                _set(ctx, s, e, self.func)
 
     # ==================================================================
     # 兼容旧 API（增量高亮）

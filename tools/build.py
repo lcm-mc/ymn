@@ -24,6 +24,6 @@ o.system("pyinstaller -w --icon '..\\src\\favicon.ico' '..\\src\\main.py'")
 #复制依赖
 o.system("xcopy ..\\src\\lib_1 ..\\dist\\main\\_internal\\lib_1 /E /H /C /I")
 o.system("xcopy ..\\src\\lib_2 ..\\dist\\main\\_internal\\lib_2 /E /H /C /I")
-o.system("copy ..\\src\\favicon.ico ..\\ dist\\main\\favicon.ico")
+o.system("copy ..\\src\\favicon.ico ..\\dist\\main\\favicon.ico")
 o.system("xcopy ..\\src\\Lang ..\\dist\\main\\_internal\\Lang /E /H /C /I")
 o.system("copy ..\\src\\data ..\\dist\\main\\_internal\\data /E /H /C /I")

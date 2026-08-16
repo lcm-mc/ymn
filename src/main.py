@@ -41,8 +41,7 @@ from language_manager import init_language_manager
 # 帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):
     """
-    在后台线程运行 func，并在主线程调用 on_done(result) 或 on_error(exception)。
-    通过在主线程使用 QTimer.poll 检测线程结束来保证回调在主线程执行。
+    可读性？不存在的
     """
     result = {'res': None, 'err': None}
 
@@ -68,7 +67,7 @@ def run_in_background(func, on_done=None, on_error=None):
         else:
             if on_done:
                 try:
-                    on_done(result.get('res'))
+                    on_done(result.get('res'))              # 脑子靠耶
                 except Exception:
                     logging.exception("on_done 回调执行时发生异常")
 
@@ -85,7 +84,7 @@ class MainWindow(QMainWindow):
         self.file_to_open = file_to_open
         # 获取全局语言管理器
         self.lang_mgr = get_language_manager()
-        logging.info("正在初始化主窗口")
+        logging.info("正在初始化主窗口")            #侬个小风树噶子桑句四宁过话咯那阿姆宗撒来撇恩子徐头刮起噶宁。
         self.initUI()
         logging.info("主窗口初始化完成")
 

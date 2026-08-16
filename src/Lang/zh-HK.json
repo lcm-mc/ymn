@@ -9,7 +9,8 @@
         "preview": "預覽 (&V)",
         "system": "系統 (&S)",
         "theme": "主題 (&T)",
-        "plugin": "外掛程式 (&P)"
+        "plugin": "外掛程式 (&P)",
+        "language": "語言 (&L)"
     },
     "file_menu": {
         "new": "新增 (&N)",
@@ -25,7 +26,9 @@
         "cut": "剪下 (&T)",
         "copy": "複製 (&C)",
         "paste": "貼上 (&P)",
-        "select_all": "全選 (&A)"
+        "select_all": "全選 (&A)",
+        "find": "搵找 (&F)",
+        "replace": "取代 (&R)"
     },
     "find_menu": {
         "find": "搵找 (&F)",
@@ -41,7 +44,8 @@
     },
     "system_menu": {
         "register_assoc": "註冊檔案關聯 (&R)",
-        "unregister_assoc": "註銷檔案關聯 (&U)"
+        "unregister_assoc": "註銷檔案關聯 (&U)",
+        "clear_logs": "清理日誌 (&C)"
     },
     "theme_menu": {
         "default_theme": "預設主題",
@@ -63,7 +67,9 @@
         "copy": "複製",
         "paste": "貼上",
         "syntax_check": "語法檢查",
-        "preview": "預覽"
+        "preview": "預覽",
+        "find": "搵找",
+        "replace": "取代"
     },
     "status_bar": {
         "ready": "就緒",
@@ -73,7 +79,13 @@
         "saved": "已儲存：{path}",
         "syntax_check_pass": "語法檢查：通過",
         "syntax_check_warning": "語法檢查：有警告",
-        "syntax_check_error": "語法檢查：發現錯誤"
+        "syntax_check_error": "語法檢查：發現錯誤",
+        "syntax_ok": "語法檢查：通過",
+        "syntax_warning": "語法檢查：有警告",
+        "syntax_error": "語法檢查：發現錯誤",
+        "new": "新增檔案",
+        "searching": "搵緊...",
+        "replacing": "取代緊..."
     },
     "dialogs": {
         "open_file": "開啟檔案",
@@ -90,7 +102,16 @@
         "plugin_management": "外掛程式管理",
         "refresh": "重新整理",
         "delete": "刪除",
-        "select_plugin": "選擇要執行嘅外掛程式"
+        "select_plugin": "選擇要執行嘅外掛程式",
+        "select_font": "選擇字體",
+        "execute_plugin": "執行外掛程式",
+        "plugin_help_title": "外掛程式說明",
+        "match_case": "區分大小寫",
+        "select_plugin_to_run": "選擇要執行嘅外掛程式：",
+        "whole_word": "全詞匹配",
+        "regex": "正則表達式",
+        "select_plugin_first": "請先選擇要刪除嘅外掛程式",
+        "confirm_delete_plugin": "確定要刪除外掛程式 {plugin} 嗎？"
     },
     "messages": {
         "confirm_register_assoc": "確定要註冊檔案關聯嗎？呢個會使雲墨筆記成為支援檔案類型嘅預設開啟方式之一。\n\n支援嘅檔案類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
@@ -114,7 +135,51 @@
         "delete_plugin_failed": "刪除外掛程式失敗：{error}",
         "syntax_check_pass": "{format} 語法檢查通過！",
         "syntax_check_warnings": "{format} 語法檢查完成，發現一啲警告：",
-        "syntax_check_errors": "{format} 語法檢查發現問題："
+        "syntax_check_errors": "{format} 語法檢查發現問題：",
+        "confirm_clear_logs_title": "確認清理",
+        "confirm_clear_logs": "確定要清理所有日誌檔案嗎？\n清理之後，而家嘅日誌內容將無法恢復。",
+        "clear_logs_success": "日誌清理完成，共刪除 {count} 個檔案。",
+        "clear_logs_failed": "日誌清理失敗：{error}",
+        "clear_logs_none": "搵唔到日誌檔案，唔使清理。",
+        "success": "成功",
+        "failed": "失敗",
+        "info": "提示",
+        "warning": "警告",
+        "error": "錯誤",
+        "confirm": "確認",
+        "confirm_register_assoc_title": "確認註冊",
+        "confirm_unregister_assoc_title": "確認註銷",
+        "file_load_failed": "載入檔案失敗",
+        "file_save_failed": "儲存檔案失敗",
+        "file_not_exist": "檔案不存在：{path}",
+        "syntax_check": "語法檢查",
+        "syntax_check_passed": "語法檢查通過！",
+        "syntax_check_completed_warnings": "語法檢查完成，發現一啲警告：",
+        "syntax_check_found_issues": "語法檢查發現問題：",
+        "plugin_loaded_applied": "外掛程式 {plugin} 已載入並應用",
+        "plugin_loaded": "外掛程式 {plugin} 已載入到外掛程式目錄",
+        "no_plugins": "冇找到可用嘅外掛程式",
+        "plugin_exec_success_title": "外掛程式執行成功",
+        "plugin_exec_failed_title": "外掛程式執行失敗",
+        "plugin_exec_success_msg": "外掛程式 {plugin} 執行成功:\n{output}",
+        "plugin_exec_failed_msg": "外掛程式 {plugin} 執行失敗:\n{output}",
+        "document_modified_save": "文件已被修改，係咪要儲存？",
+        "empty_search": "請輸入要搵嘅內容",
+        "editor_missing": "編輯器唔可用",
+        "no_matches_found": "搵唔到匹配項",
+        "matches_found": "已搵到匹配項",
+        "replace_success": "已取代目前匹配項",
+        "replace_all_success": "已取代全部匹配項",
+        "file_open_failed": "無法開啟檔案：{error}",
+        "file_save_failed_detail": "無法儲存檔案：{error}",
+        "plugin_file_not_exist": "外掛程式檔案唔存在",
+        "plugin_copy_failed": "複製外掛程式失敗：{error}",
+        "plugin_loaded_recorded": "外掛程式載入並記錄成功",
+        "plugin_node_missing": "Node.js未安裝或唔可用",
+        "plugin_node_not_found": "搵唔到Node.js，請確保已安裝Node.js並加入PATH環境變數",
+        "plugin_js_timeout": "JavaScript外掛程式執行超時",
+        "plugin_cscript_not_found": "搵唔到cscript",
+        "plugin_unsupported_type": "唔支援嘅外掛程式類型：{ext}"
     },
     "file_filters": {
         "all_supported": "所有支援嘅格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
@@ -146,5 +211,54 @@
     "language_messages": {
         "language_changed_title": "語言切換",
         "language_changed_message": "語言已切換，需要重啟應用程式先可以完全生效。"
+    },
+    "app": {
+        "title": "雲墨筆記 - Yunmo Note",
+        "app_name": "雲墨筆記"
+    },
+    "titles": {
+        "new_file": "新增檔案"
+    },
+    "preview": {
+        "close": "關閉",
+        "disabled_title": "預覽（已停用）",
+        "disabled_message": "預覽功能已被停用以提高大型檔案編輯效能。\n如需預覽，請喺設定中重新啟用。",
+        "title": "{type} 預覽",
+        "split_title": "{type} 預覽 - 左右分屏（自動更新）",
+        "external_placeholder": "外部預覽視窗已喺獨立程序中打開（隔離嘅 WebEngine）",
+        "update": "更新預覽",
+        "auto_update_enabled": "🔄 自動更新已啟用 (300ms 延遲)",
+        "force_render": "強制渲染",
+        "auto_preview_disabled": "自動預覽已停用：檔案太大，請用「強制渲染」手動渲染。",
+        "subprocess_webengine_title": "外部預覽（WebEngine）",
+        "subprocess_textbrowser_title": "外部預覽（QTextBrowser）"
+    },
+    "formats": {
+        "text": "文字"
+    },
+    "syntax_messages": {
+        "json_parse_error": "JSON解析錯誤: 第{lineno}行，第{colno}列 - {msg}",
+        "yaml_parse_error": "YAML解析錯誤: {msg}",
+        "xml_parse_error": "XML解析錯誤: {msg}",
+        "html_unexpected_close": "HTML語法警告: 未預期嘅結束標籤 </{tag}> 行{lineno}, 列{col}",
+        "html_mismatch_close": "HTML語法錯誤: 結束標籤 </{tag}> 同最近未閉合標籤 <{last_tag}> 唔匹配 (行{lineno})，未閉合標籤: {unclosed}",
+        "html_unmatched_close": "HTML語法警告: 未匹配嘅結束標籤 </{tag}> 行{lineno}",
+        "html_parse_error": "HTML解析錯誤: {msg}",
+        "html_parse_exception": "HTML解析異常: {msg}",
+        "html_unclosed_tags": "HTML語法錯誤: 以下標籤未閉合: {unclosed}",
+        "css_invalid_rule": "CSS語法錯誤: 無效嘅規則 {rule}",
+        "css_parse_error": "CSS解析錯誤: {msg}",
+        "ini_parse_error": "INI語法錯誤: {msg}",
+        "md_heading_suggestion": "Markdown建議: 第{line}行標題格式應為 '# 標題' 或 '## 標題' 等",
+        "md_list_suggestion": "Markdown建議: 第{line}行列表項後應有內容",
+        "md_bracket_mismatch": "Markdown警告: 方括號數量唔匹配",
+        "md_parenthesis_mismatch": "Markdown警告: 圓括號數量唔匹配",
+        "md_backtick_mismatch": "Markdown警告: 反引號數量唔匹配（可能缺少結束反引號）",
+        "unsupported_format": "語法檢查: 唔支援嘅檔案格式 '{file_format}', 跳過語法檢查"
+    },
+    "system": {
+        "apple_events_desc": "雲墨筆記需要存取Apple Events以實現與其他應用程式嘅互動",
+        "calendar_desc": "雲墨筆記需要存取行事曆以實現提醒功能",
+        "photo_library_desc": "雲墨筆記需要存取相片圖庫以插入圖片"
     }
 }

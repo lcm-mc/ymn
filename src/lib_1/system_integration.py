@@ -21,6 +21,15 @@ import sys
 import os
 import platform
 from PyQt6.QtCore import QSettings
+from language_manager import get_language_manager
+
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
 
 
 class SystemIntegration:
@@ -135,9 +144,9 @@ class SystemIntegration:
                 'CFBundleShortVersionString': '1.0.0',
                 'CFBundleSignature': '????',
                 'CFBundleVersion': '1.0.0',
-                'NSAppleEventsUsageDescription': '云墨笔记需要访问Apple Events以实现与其他应用的交互',
-                'NSCalendarsUsageDescription': '云墨笔记需要访问日历以实现提醒功能',
-                'NSPhotoLibraryUsageDescription': '云墨笔记需要访问照片库以插入图片',
+                'NSAppleEventsUsageDescription': _ui_t('system', 'apple_events_desc', default='云墨笔记需要访问Apple Events以实现与其他应用的交互'),
+                'NSCalendarsUsageDescription': _ui_t('system', 'calendar_desc', default='云墨笔记需要访问日历以实现提醒功能'),
+                'NSPhotoLibraryUsageDescription': _ui_t('system', 'photo_library_desc', default='云墨笔记需要访问照片库以插入图片'),
                 'LSMinimumSystemVersion': '10.12.0',
                 'CFBundleDocumentTypes': [
                     {

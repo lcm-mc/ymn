@@ -34,6 +34,15 @@ import sys
 import importlib.util
 import re
 
+from language_manager import get_language_manager
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
+
 # 动态导入模块以解决导入问题
 def import_module_from_path(module_name, file_path):
     spec = importlib.util.spec_from_file_location(module_name, file_path)
@@ -251,10 +260,10 @@ class AdvancedTextEdit(QPlainTextEdit):
                         self._last_text_snapshot = content
                         return True
                     except Exception as e:
-                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                         return False
             except Exception as e:
-                QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                 return False
 
         # 小于 1MB 同步读取以避免异步调度问题
@@ -300,10 +309,10 @@ class AdvancedTextEdit(QPlainTextEdit):
                         self._last_text_snapshot = content
                         return True
                     except Exception as e:
-                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                         return False
             except Exception as e:
-                QMessageBox.critical(None, '错误', f'无法打开文件: {str(e)}')
+                QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
                 return False
 
         # 大文件处理：如果非常大则以流方式分块加载，避免在内存中一次性创建超大字符串
@@ -362,7 +371,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                     err = e
                 def finish_stream():
                     if err:
-                        QMessageBox.critical(None, '错误', f'无法打开文件: {str(err)}')
+                        QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(err), default=f'无法打开文件: {str(err)}'))
                         return
                     # 设置当前路径并根据大小决定高亮显示
                     self.current_file_path = file_path
@@ -399,7 +408,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             # 在主线程设置文本与高亮
             def finish():
                 if content is None:
-                    QMessageBox.critical(None, '错误', f'无法打开文件: {str(err)}')
+                    QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(err), default=f'无法打开文件: {str(err)}'))
                     return
                 self.setPlainText(content)
                 self.current_file_path = file_path
@@ -429,14 +438,18 @@ class AdvancedTextEdit(QPlainTextEdit):
         save_path = file_path or self.current_file_path
         
         if not save_path:
+            logging.warning("保存文件失败: 未指定保存路径")
             return False
-            
+
+        logging.info("开始保存文件: %s", save_path)
         try:
             with open(save_path, 'w', encoding='utf-8') as file:
                 file.write(self.toPlainText())
+            logging.info("文件保存完成: %s", save_path)
             return True
         except Exception as e:
-            QMessageBox.critical(None, '错误', f'无法保存文件: {str(e)}')   #捷克人我Chovy Mud IDE卖那么贵
+            logging.exception("保存文件失败: %s", save_path)
+            QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_save_failed_detail', error=str(e), default=f'无法保存文件: {str(e)}'))   #捷克人我Chovy Mud IDE卖那么贵
                                                                          #虽然确实很好用
             return False
     
@@ -457,6 +470,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         """
         直接根据文件格式设置语法高亮
         """
+        logging.debug("设置语法高亮格式: %s", file_format)
         # 如果已有高亮器，先断开连接
         if self.highlighter:
             self.highlighter = None
@@ -481,8 +495,10 @@ class AdvancedTextEdit(QPlainTextEdit):
         检查当前文档的语法（在主线程触发）
         """
         content = self.toPlainText()
+        logging.debug("语法检查开始: format=%s, length=%d", self.current_file_format, len(content))
         checker = SyntaxChecker()
         is_valid, messages = checker.check_syntax_by_format(self.current_file_format, content)
+        logging.debug("语法检查完成: is_valid=%s, messages_count=%d", is_valid, len(messages) if messages else 0)
         
         # 发射信号通知检查结果
         self.syntax_check_result.emit(is_valid, messages)

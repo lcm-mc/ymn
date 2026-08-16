@@ -23,9 +23,18 @@ from xml.dom import minidom
 import re
 import cssutils
 import logging
+from language_manager import get_language_manager
 
 # 禁用cssutils的日志输出
 cssutils.log.setLevel(logging.CRITICAL)
+
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的检查提示文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
 
 
 class SyntaxChecker:
@@ -44,7 +53,8 @@ class SyntaxChecker:
             json.loads(content)
             return True, []
         except json.JSONDecodeError as e:
-            error_msg = f"JSON解析错误: 第{e.lineno}行，第{e.colno}列 - {e.msg}"
+            error_msg = _ui_t('syntax_messages', 'json_parse_error', lineno=e.lineno, colno=e.colno, msg=e.msg,
+                              default=f"JSON解析错误: 第{e.lineno}行，第{e.colno}列 - {e.msg}")
             return False, [error_msg]
     
     @staticmethod
@@ -58,7 +68,7 @@ class SyntaxChecker:
             yaml.safe_load(content)
             return True, []
         except yaml.YAMLError as e:
-            error_msg = f"YAML解析错误: {str(e)}"
+            error_msg = _ui_t('syntax_messages', 'yaml_parse_error', msg=str(e), default=f"YAML解析错误: {str(e)}")
             return False, [error_msg]
     
     @staticmethod
@@ -72,7 +82,7 @@ class SyntaxChecker:
             ET.fromstring(content)
             return True, []
         except ET.ParseError as e:
-            error_msg = f"XML解析错误: {str(e)}"
+            error_msg = _ui_t('syntax_messages', 'xml_parse_error', msg=str(e), default=f"XML解析错误: {str(e)}")
             return False, [error_msg]
     
     @staticmethod
@@ -123,7 +133,8 @@ class SyntaxChecker:
                 # 处理结束标签：应与栈顶匹配，否则报告问题
                 if not self.stack:
                     lineno, col = self.getpos()
-                    self.errors.append(f"HTML语法警告: 未预期的结束标签 </{tag}> 行{lineno}, 列{col}")
+                    self.errors.append(_ui_t('syntax_messages', 'html_unexpected_close', tag=tag, lineno=lineno, col=col,
+                                             default=f"HTML语法警告: 未预期的结束标签 </{tag}> 行{lineno}, 列{col}"))
                     return
 
                 last_tag, (last_line, last_col) = self.stack[-1]
@@ -142,17 +153,21 @@ class SyntaxChecker:
                         # 在栈中找到了匹配的开始标签，但中间有未闭合标签
                         unclosed = [t for t, _ in self.stack[found_index + 1:]]
                         self.errors.append(
-                            f"HTML语法错误: 结束标签 </{tag}> 与最近未闭合标签 <{last_tag}> 不匹配 (行{lineno})，未闭合标签: {', '.join(unclosed)}"
+                            _ui_t('syntax_messages', 'html_mismatch_close', tag=tag, last_tag=last_tag, lineno=lineno,
+                                  unclosed=', '.join(unclosed),
+                                  default=f"HTML语法错误: 结束标签 </{tag}> 与最近未闭合标签 <{last_tag}> 不匹配 (行{lineno})，未闭合标签: {', '.join(unclosed)}")
                         )
                         # 弹出直到匹配的开始标签（视为自动补闭），保守处理以继续后续检查
                         self.stack = self.stack[:found_index]
                     else:
                         # 完全没有找到对应的开始标签
-                        self.errors.append(f"HTML语法警告: 未匹配的结束标签 </{tag}> 行{lineno}")
+                        self.errors.append(_ui_t('syntax_messages', 'html_unmatched_close', tag=tag, lineno=lineno,
+                                                 default=f"HTML语法警告: 未匹配的结束标签 </{tag}> 行{lineno}"))
 
             def error(self, message):
                 # html.parser 要求实现此方法；记录解析器错误
-                self.errors.append(f"HTML解析错误: {message}")
+                self.errors.append(_ui_t('syntax_messages', 'html_parse_error', msg=message,
+                                         default=f"HTML解析错误: {message}"))
 
         parser = HTMLValidator()
         try:
@@ -160,12 +175,14 @@ class SyntaxChecker:
             parser.close()
         except Exception as e:
             # 如果解析过程中抛出异常，也记录为错误
-            return False, [f"HTML解析异常: {str(e)}"]
+            return False, [_ui_t('syntax_messages', 'html_parse_exception', msg=str(e),
+                                 default=f"HTML解析异常: {str(e)}")]
 
         # 文档结束后仍有未闭合的标签
         if parser.stack:
             unclosed = [t for t, _ in parser.stack]
-            parser.errors.append(f"HTML语法错误: 以下标签未闭合: {', '.join(unclosed)}")
+            parser.errors.append(_ui_t('syntax_messages', 'html_unclosed_tags', unclosed=', '.join(unclosed),
+                                       default=f"HTML语法错误: 以下标签未闭合: {', '.join(unclosed)}"))
 
         return len(parser.errors) == 0, parser.errors
     
@@ -185,11 +202,13 @@ class SyntaxChecker:
             errors = []
             for rule in sheet:
                 if hasattr(rule, 'valid') and not rule.valid:
-                    errors.append(f"CSS语法错误: 无效的规则 {rule}")
+                    errors.append(_ui_t('syntax_messages', 'css_invalid_rule', rule=rule,
+                                        default=f"CSS语法错误: 无效的规则 {rule}"))
             
             return len(errors) == 0, errors
         except Exception as e:
-            return False, [f"CSS解析错误: {str(e)}"]
+            return False, [_ui_t('syntax_messages', 'css_parse_error', msg=str(e),
+                                 default=f"CSS解析错误: {str(e)}")]
     
     @staticmethod
     def check_ini_syntax(content):
@@ -206,7 +225,7 @@ class SyntaxChecker:
             config.read_string(content)
             return True, []
         except configparser.Error as e:
-            error_msg = f"INI语法错误: {str(e)}"
+            error_msg = _ui_t('syntax_messages', 'ini_parse_error', msg=str(e), default=f"INI语法错误: {str(e)}")
             return False, [error_msg]
     
     @staticmethod
@@ -224,22 +243,24 @@ class SyntaxChecker:
             # 检查标题是否有空格
             if line.startswith('#'):
                 if not re.match(r'^#+ .+', line):
-                    warnings.append(f"Markdown建议: 第{i}行标题格式应为 '# 标题' 或 '## 标题' 等")
+                    warnings.append(_ui_t('syntax_messages', 'md_heading_suggestion', line=i,
+                                          default=f"Markdown建议: 第{i}行标题格式应为 '# 标题' 或 '## 标题' 等"))
         
         # 检查列表格式
         for i, line in enumerate(lines, 1):
             if re.match(r'^\s*[*+-]\s*$', line) or re.match(r'^\d+\.\s*$', line):
-                warnings.append(f"Markdown建议: 第{i}行列表项后应有内容")
+                warnings.append(_ui_t('syntax_messages', 'md_list_suggestion', line=i,
+                                      default=f"Markdown建议: 第{i}行列表项后应有内容"))
         
         # 检查链接和图片格式
         # 检查不匹配的标记
         if content.count('[') != content.count(']'):
-            warnings.append("Markdown警告: 方括号数量不匹配")
+            warnings.append(_ui_t('syntax_messages', 'md_bracket_mismatch', default="Markdown警告: 方括号数量不匹配"))
         if content.count('(') != content.count(')'):
-            warnings.append("Markdown警告: 圆括号数量不匹配")
+            warnings.append(_ui_t('syntax_messages', 'md_parenthesis_mismatch', default="Markdown警告: 圆括号数量不匹配"))
         if content.count('`') % 2 != 0:
             #Gay
-            warnings.append("Markdown警告: 反引号数量不匹配（可能缺少结束反引号）")
+            warnings.append(_ui_t('syntax_messages', 'md_backtick_mismatch', default="Markdown警告: 反引号数量不匹配（可能缺少结束反引号）"))
         
         return True, warnings  # Markdown语法检查通常是警告而非错误
     
@@ -269,4 +290,5 @@ class SyntaxChecker:
             return checker.check_markdown_syntax(content)
         else:
             # 对于不支持的格式，返回成功（无语法检查）
-            return True, [f"语法检查: 未支持的文件格式 '{file_format}', 跳过语法检查"]
+            return True, [_ui_t('syntax_messages', 'unsupported_format', file_format=file_format,
+                                default=f"语法检查: 未支持的文件格式 '{file_format}', 跳过语法检查")]

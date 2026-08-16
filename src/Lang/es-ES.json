@@ -9,7 +9,8 @@
         "preview": "Vista previa (&V)",
         "system": "Sistema (&S)",
         "theme": "Tema (&T)",
-        "plugin": "Complemento (&P)"
+        "plugin": "Complemento (&P)",
+        "language": "Idioma (&L)"
     },
     "file_menu": {
         "new": "Nuevo (&N)",
@@ -25,7 +26,9 @@
         "cut": "Cortar (&T)",
         "copy": "Copiar (&C)",
         "paste": "Pegar (&P)",
-        "select_all": "Seleccionar todo (&A)"
+        "select_all": "Seleccionar todo (&A)",
+        "find": "Buscar (&F)",
+        "replace": "Reemplazar (&R)"
     },
     "find_menu": {
         "find": "Buscar (&F)",
@@ -41,7 +44,8 @@
     },
     "system_menu": {
         "register_assoc": "Registrar asociaciones de archivos (&R)",
-        "unregister_assoc": "Eliminar asociaciones de archivos (&U)"
+        "unregister_assoc": "Eliminar asociaciones de archivos (&U)",
+        "clear_logs": "Limpiar registros (&C)"
     },
     "theme_menu": {
         "default_theme": "Tema predeterminado",
@@ -63,7 +67,9 @@
         "copy": "Copiar",
         "paste": "Pegar",
         "syntax_check": "Comprobación sintaxis",
-        "preview": "Vista previa"
+        "preview": "Vista previa",
+        "find": "Buscar",
+        "replace": "Reemplazar"
     },
     "status_bar": {
         "ready": "Listo",
@@ -73,7 +79,13 @@
         "saved": "Guardado: {path}",
         "syntax_check_pass": "Comprobación sintaxis: Aprobado",
         "syntax_check_warning": "Comprobación sintaxis: Advertencias",
-        "syntax_check_error": "Comprobación sintaxis: Errores"
+        "syntax_check_error": "Comprobación sintaxis: Errores",
+        "syntax_ok": "Comprobación sintaxis: Aprobado",
+        "syntax_warning": "Comprobación sintaxis: Advertencias",
+        "syntax_error": "Comprobación sintaxis: Errores",
+        "new": "Nuevo archivo",
+        "searching": "Buscando...",
+        "replacing": "Reemplazando..."
     },
     "dialogs": {
         "open_file": "Abrir archivo",
@@ -90,7 +102,16 @@
         "plugin_management": "Gestión de complementos",
         "refresh": "Actualizar",
         "delete": "Eliminar",
-        "select_plugin": "Seleccionar complemento a ejecutar"
+        "select_plugin": "Seleccionar complemento a ejecutar",
+        "select_font": "Elegir fuente",
+        "execute_plugin": "Ejecutar complemento",
+        "plugin_help_title": "Ayuda de complementos",
+        "match_case": "Coincidir mayúsculas/minúsculas",
+        "select_plugin_to_run": "Seleccionar el complemento a ejecutar:",
+        "whole_word": "Palabra completa",
+        "regex": "Expresión regular",
+        "select_plugin_first": "Seleccione primero un complemento para eliminar",
+        "confirm_delete_plugin": "¿Está seguro de que desea eliminar el complemento {plugin}?"
     },
     "messages": {
         "confirm_register_assoc": "¿Está seguro de que desea registrar las asociaciones de archivos? Esto hará que Cloud Ink Notes sea una de las aplicaciones predeterminadas para los tipos de archivos admitidos.\n\nTipos de archivos admitidos: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
@@ -114,7 +135,51 @@
         "delete_plugin_failed": "Error al eliminar el complemento: {error}",
         "syntax_check_pass": "¡Comprobación de sintaxis {format} aprobada!",
         "syntax_check_warnings": "Comprobación de sintaxis {format} completada con advertencias:",
-        "syntax_check_errors": "La comprobación de sintaxis {format} encontró errores:"
+        "syntax_check_errors": "La comprobación de sintaxis {format} encontró errores:",
+        "confirm_clear_logs_title": "Confirmar limpieza",
+        "confirm_clear_logs": "¿Seguro que desea limpiar todos los archivos de registro?\nDespués de limpiarlos, el contenido actual de los registros no se podrá recuperar.",
+        "clear_logs_success": "Limpieza de registros completada. {count} archivo(s) eliminado(s).",
+        "clear_logs_failed": "Error al limpiar los registros: {error}",
+        "clear_logs_none": "No se encontraron archivos de registro. Nada que limpiar.",
+        "success": "Éxito",
+        "failed": "Fallo",
+        "info": "Información",
+        "warning": "Advertencia",
+        "error": "Error",
+        "confirm": "Confirmar",
+        "confirm_register_assoc_title": "Confirmar registro",
+        "confirm_unregister_assoc_title": "Confirmar cancelación",
+        "file_load_failed": "Error al cargar el archivo",
+        "file_save_failed": "Error al guardar el archivo",
+        "file_not_exist": "El archivo no existe: {path}",
+        "syntax_check": "Comprobación de sintaxis",
+        "syntax_check_passed": "¡Comprobación de sintaxis aprobada!",
+        "syntax_check_completed_warnings": "Comprobación de sintaxis completada con advertencias:",
+        "syntax_check_found_issues": "La comprobación de sintaxis encontró problemas:",
+        "plugin_loaded_applied": "El complemento {plugin} se ha cargado y aplicado",
+        "plugin_loaded": "El complemento {plugin} se ha cargado en el directorio de complementos",
+        "no_plugins": "No se encontraron complementos disponibles",
+        "plugin_exec_success_title": "Complemento ejecutado con éxito",
+        "plugin_exec_failed_title": "Error al ejecutar el complemento",
+        "plugin_exec_success_msg": "Complemento {plugin} ejecutado con éxito:\n{output}",
+        "plugin_exec_failed_msg": "Error al ejecutar el complemento {plugin}:\n{output}",
+        "document_modified_save": "El documento ha sido modificado. ¿Desea guardarlo?",
+        "empty_search": "Por favor, introduzca el texto a buscar",
+        "editor_missing": "El editor no está disponible",
+        "no_matches_found": "No se encontraron coincidencias",
+        "matches_found": "Coincidencias encontradas",
+        "replace_success": "Se ha reemplazado la coincidencia actual",
+        "replace_all_success": "Se han reemplazado todas las coincidencias",
+        "file_open_failed": "No se puede abrir el archivo: {error}",
+        "file_save_failed_detail": "No se puede guardar el archivo: {error}",
+        "plugin_file_not_exist": "El archivo del complemento no existe",
+        "plugin_copy_failed": "Error al copiar el complemento: {error}",
+        "plugin_loaded_recorded": "Complemento cargado y registrado con éxito",
+        "plugin_node_missing": "Node.js no está instalado o no está disponible",
+        "plugin_node_not_found": "No se encontró Node.js. Asegúrese de que Node.js esté instalado y añadido a la variable de entorno PATH",
+        "plugin_js_timeout": "Tiempo de espera agotado al ejecutar el complemento JavaScript",
+        "plugin_cscript_not_found": "No se encontró cscript",
+        "plugin_unsupported_type": "Tipo de complemento no compatible: {ext}"
     },
     "file_filters": {
         "all_supported": "Todos los formatos admitidos (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
@@ -146,5 +211,54 @@
     "language_messages": {
         "language_changed_title": "Cambio de idioma",
         "language_changed_message": "El idioma ha sido cambiado. Debe reiniciar la aplicación para que el cambio surta efecto completamente."
+    },
+    "app": {
+        "title": "Yunmo Note",
+        "app_name": "Yunmo Note"
+    },
+    "titles": {
+        "new_file": "Nuevo archivo"
+    },
+    "preview": {
+        "close": "Cerrar",
+        "disabled_title": "Vista previa (deshabilitada)",
+        "disabled_message": "La vista previa se ha deshabilitado para mejorar el rendimiento al editar archivos grandes.\nPara habilitar la vista previa, vuelva a activarla en la configuración.",
+        "title": "Vista previa de {type}",
+        "split_title": "Vista previa de {type} - Vista dividida (actualización automática)",
+        "external_placeholder": "La ventana de vista previa externa se ha abierto en un proceso independiente (WebEngine aislado)",
+        "update": "Actualizar vista previa",
+        "auto_update_enabled": "🔄 Actualización automática habilitada (retraso de 300ms)",
+        "force_render": "Renderizado forzado",
+        "auto_preview_disabled": "Vista previa automática deshabilitada: archivo demasiado grande, use \"Renderizado forzado\" para renderizar manualmente.",
+        "subprocess_webengine_title": "Vista previa externa (WebEngine)",
+        "subprocess_textbrowser_title": "Vista previa externa (QTextBrowser)"
+    },
+    "formats": {
+        "text": "Texto"
+    },
+    "syntax_messages": {
+        "json_parse_error": "Error de análisis JSON: línea {lineno}, columna {colno} - {msg}",
+        "yaml_parse_error": "Error de análisis YAML: {msg}",
+        "xml_parse_error": "Error de análisis XML: {msg}",
+        "html_unexpected_close": "Advertencia de sintaxis HTML: etiqueta de cierre inesperada </{tag}> en la línea {lineno}, columna {col}",
+        "html_mismatch_close": "Error de sintaxis HTML: la etiqueta de cierre </{tag}> no coincide con la etiqueta no cerrada más cercana <{last_tag}> (línea {lineno}), etiquetas no cerradas: {unclosed}",
+        "html_unmatched_close": "Advertencia de sintaxis HTML: etiqueta de cierre sin coincidencia </{tag}> en la línea {lineno}",
+        "html_parse_error": "Error de análisis HTML: {msg}",
+        "html_parse_exception": "Excepción de análisis HTML: {msg}",
+        "html_unclosed_tags": "Error de sintaxis HTML: las siguientes etiquetas no están cerradas: {unclosed}",
+        "css_invalid_rule": "Error de sintaxis CSS: regla no válida {rule}",
+        "css_parse_error": "Error de análisis CSS: {msg}",
+        "ini_parse_error": "Error de sintaxis INI: {msg}",
+        "md_heading_suggestion": "Sugerencia de Markdown: el título de la línea {line} debe tener el formato '# Título' o '## Título', etc.",
+        "md_list_suggestion": "Sugerencia de Markdown: el elemento de lista de la línea {line} debe tener contenido después",
+        "md_bracket_mismatch": "Advertencia de Markdown: número de corchetes no coincide",
+        "md_parenthesis_mismatch": "Advertencia de Markdown: número de paréntesis no coincide",
+        "md_backtick_mismatch": "Advertencia de Markdown: número de comillas invertidas no coincide (posiblemente falta una comilla de cierre)",
+        "unsupported_format": "Comprobación de sintaxis: formato de archivo no compatible '{file_format}', se omite la comprobación"
+    },
+    "system": {
+        "apple_events_desc": "Yunmo Note necesita acceso a los eventos de Apple para interactuar con otras aplicaciones",
+        "calendar_desc": "Yunmo Note necesita acceso al calendario para proporcionar funciones de recordatorio",
+        "photo_library_desc": "Yunmo Note necesita acceso a la fototeca para insertar imágenes"
     }
 }

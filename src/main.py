@@ -88,25 +88,31 @@ class MainWindow(QMainWindow):
         self.file_to_open = file_to_open
         # 获取全局语言管理器
         self.lang_mgr = get_language_manager()
+        logging.info("正在初始化主窗口")
         self.initUI()
+        logging.info("主窗口初始化完成")
 
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记 - Yunmo Note'))
+        logging.debug("设置窗口标题: %s", self.windowTitle())
 
         # 从配置中恢复窗口大小
         width = config_manager.get("window_width", 800)
         height = config_manager.get("window_height", 600)
         self.resize(width, height)
+        logging.debug("窗口大小设置为: %dx%d", width, height)
 
         # 创建中央高级文本编辑区域
         self.text_edit = AdvancedTextEdit()
         self.setCentralWidget(self.text_edit)
+        logging.debug("已创建中央文本编辑区域")
 
         # 从配置中恢复字体设置
         font_family = config_manager.get("font_family", "Microsoft YaHei")
         font_size = config_manager.get("font_size", 10)
         font = QFont(font_family, font_size)
         self.text_edit.setFont(font)
+        logging.debug("字体设置: %s %dpt", font.family(), font.pointSize())
 
         # 连接语法检查结果信号
         self.text_edit.syntax_check_result.connect(self.on_syntax_check_result)
@@ -122,6 +128,7 @@ class MainWindow(QMainWindow):
 
         # 设置窗口图标
         self.setWindowIcon(QIcon('favicon.ico'))
+        logging.debug("窗口图标已设置")
 
         # 当前打开的文件路径
         self.current_file_path = ''
@@ -135,14 +142,17 @@ class MainWindow(QMainWindow):
                 app = QApplication.instance()
                 if app:
                     app.setStyleSheet(qss)
+                    logging.debug("已应用全局 QSS 样式: %s", style_path)
                 else:
                     self.setStyleSheet(qss)  #捷克人我*你M
+                    logging.debug("已应用窗口 QSS 样式: %s", style_path)
             else:
                 app = QApplication.instance()
                 if app:
                     app.setStyleSheet("")
                 else:
                     self.setStyleSheet("")
+                logging.debug("未找到 QSS 样式文件，使用默认样式: %s", style_path)
         except Exception:
             # 任何异常时确保不抛出，保持默认样式
             try:
@@ -159,6 +169,7 @@ class MainWindow(QMainWindow):
             self.openSpecificFile(self.file_to_open)
 
     def createMenus(self):
+        logging.debug("开始创建菜单栏")
         menubar = self.menuBar()
 
         # 文件菜单
@@ -288,6 +299,14 @@ class MainWindow(QMainWindow):
         unregister_assoc_action.triggered.connect(self.unregisterFileAssociations)
         system_integration_menu.addAction(unregister_assoc_action)
 
+        # 分割线
+        system_integration_menu.addSeparator()
+
+        # 清理日志
+        clear_logs_action = QAction(self.lang_mgr.t('system_menu', 'clear_logs'), self)
+        clear_logs_action.triggered.connect(self.clearLogs)
+        system_integration_menu.addAction(clear_logs_action)
+
 
         # 插件菜单
         plugin_menu = menubar.addMenu(self.lang_mgr.t('menus', 'plugin'))
@@ -318,6 +337,7 @@ class MainWindow(QMainWindow):
         # 语言菜单
         language_menu = menubar.addMenu(self.lang_mgr.t('language_menu', 'language'))
         self._createLanguageMenu(language_menu)
+        logging.debug("菜单栏创建完成")
 
     def _createLanguageMenu(self, menu):
         """创建语言选择菜单"""
@@ -365,6 +385,7 @@ class MainWindow(QMainWindow):
     
     def changeLanguage(self, language_code):
         """切换语言"""
+        logging.info("用户切换语言: %s", language_code)
         if self.lang_mgr.change_language(language_code):
             # 保存语言设置
             config_manager.set("language", language_code)
@@ -381,6 +402,7 @@ class MainWindow(QMainWindow):
         self._createLanguageMenu(language_menu)
 
     def createToolBars(self):
+        logging.debug("开始创建工具栏")
         # 主工具栏
         toolbar = self.addToolBar('Main')
 
@@ -444,8 +466,10 @@ class MainWindow(QMainWindow):
         syntax_check_btn = QAction(self.lang_mgr.t('toolbar', 'syntax_check'), self)
         syntax_check_btn.triggered.connect(self.performSyntaxCheck)
         toolbar.addAction(syntax_check_btn)
+        logging.debug("工具栏创建完成")
 
     def createStatusBar(self):
+        logging.debug("开始创建状态栏")
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
 
@@ -476,6 +500,7 @@ class MainWindow(QMainWindow):
 
         # 启动系统监控定时器
         self.start_system_monitoring()
+        logging.debug("状态栏创建完成")
 
     def update_version_info(self):
         """更新版本信息"""
@@ -492,6 +517,7 @@ class MainWindow(QMainWindow):
             except Exception:
                 version = "ERROR"
 
+        logging.debug("版本信息: %s", version)
         self.version_label.setText(f"VERSION {version}")
 
     def update_system_resources(self):
@@ -569,6 +595,51 @@ class MainWindow(QMainWindow):
             else:
                 QMessageBox.critical(self, self.lang_mgr.t('messages', 'failed', default='失败'), self.lang_mgr.t('messages', 'unregister_assoc_failed'))
                 logging.error(f"错误:{self.lang_mgr.t('messages', 'unregister_assoc_failed')}")
+
+
+
+    def clearLogs(self):
+        """清理日志文件（关闭日志处理器 → 删除日志文件 → 重建处理器）"""
+        log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'log')
+        logging.info("用户触发日志清理，日志目录: %s", log_dir)
+
+        if not os.path.isdir(log_dir):
+            QMessageBox.information(
+                self,
+                self.lang_mgr.t('messages', 'info', default='提示'),
+                self.lang_mgr.t('messages', 'clear_logs_none', default='没有找到日志文件，无需清理。')
+            )
+            logging.info("未找到日志目录，跳过日志清理")
+            return
+
+        reply = QMessageBox.question(
+            self,
+            self.lang_mgr.t('messages', 'confirm_clear_logs_title', default='确认清理'),
+            self.lang_mgr.t('messages', 'confirm_clear_logs', default='确定要清理所有日志文件吗？\n清理后，当前日志内容将无法恢复。'),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            logging.info("用户取消日志清理")
+            return
+
+        removed, errors = clear_log_files(log_dir)
+        logging.info("日志清理完成，删除 %d 个文件: %s", len(removed), removed)
+        for err in errors:
+            logging.error("日志清理错误: %s", err)
+
+        if errors:
+            err_text = '; '.join(errors)
+            QMessageBox.warning(
+                self,
+                self.lang_mgr.t('messages', 'warning', default='警告'),
+                self.lang_mgr.t('messages', 'clear_logs_failed', error=err_text, default=f'部分日志文件清理失败：{err_text}')
+            )
+        else:
+            QMessageBox.information(
+                self,
+                self.lang_mgr.t('messages', 'success', default='成功'),
+                self.lang_mgr.t('messages', 'clear_logs_success', count=len(removed), default=f'日志清理完成，共删除 {len(removed)} 个文件。')
+            )
 
 
 
@@ -667,6 +738,7 @@ class MainWindow(QMainWindow):
     def saveFile(self):
         """保存文件（后台保存以避免阻塞）。"""
         if not self.current_file_path:
+            logging.debug("当前无文件路径，转入另存为")
             self.saveAsFile()
             return
 
@@ -748,12 +820,14 @@ class MainWindow(QMainWindow):
 
     def findText(self):
         """查找文本"""
+        logging.debug("打开查找对话框")
         # 这里可以实现查找对话框
         find_dialog = FindReplaceDialog(self, self.text_edit)
         find_dialog.exec()
 
     def replaceText(self):
         """替换文本"""
+        logging.debug("打开替换对话框")
         # 这里可以实现替换对话框
         find_dialog = FindReplaceDialog(self, self.text_edit, replace_mode=True)
         find_dialog.exec()
@@ -813,6 +887,7 @@ class MainWindow(QMainWindow):
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
         # 可以在这里处理语法检查结果，比如在状态栏显示提示
+        logging.debug("语法检查结果回调: is_valid=%s, messages_count=%d", is_valid, len(messages) if messages else 0)
         if is_valid and not messages:
             self.status_label.setText(self.lang_mgr.t('status_bar','syntax_ok', default='语法检查: 通过'))
         elif is_valid and messages:
@@ -895,14 +970,14 @@ class MainWindow(QMainWindow):
             try:
                 success, output = res
             except Exception as e:
-                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed', default='插件执行失败'), str(res))
+                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed_title', default='插件执行失败'), str(res))
                 logging.exception("插件执行异常")
                 return
 
             if success:
-                QMessageBox.information(self, self.lang_mgr.t('messages','plugin_exec_success', default='插件执行成功'), self.lang_mgr.t('messages','plugin_exec_success_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行成功:\n{output}'))
+                QMessageBox.information(self, self.lang_mgr.t('messages','plugin_exec_success_title', default='插件执行成功'), self.lang_mgr.t('messages','plugin_exec_success_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行成功:\n{output}'))
             else:
-                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed', default='插件执行失败'), self.lang_mgr.t('messages','plugin_exec_failed_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行失败:\n{output}'))
+                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed_title', default='插件执行失败'), self.lang_mgr.t('messages','plugin_exec_failed_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行失败:\n{output}'))
 
         run_in_background(_exec, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
@@ -1357,6 +1432,70 @@ class PluginManagementDialog(QDialog):
                     logging.error(f"删除插件 {plugin_name} 失败: {str(e)}")
 
 
+def clear_log_files(log_dir):
+    """
+    清理日志目录中的日志文件：
+    1. 关闭并移除指向该目录的日志文件处理器；
+    2. 删除目录中的日志文件（若文件被占用无法删除，则回退为清空内容）；
+    3. 重建被关闭的文件处理器，确保后续日志继续写入。
+
+    返回 (removed_files, errors)：
+        removed_files: 已删除（或清空）的文件名列表
+        errors: 清理过程中产生的错误信息列表
+    """
+    abs_log_dir = os.path.abspath(log_dir)
+    targets = []      # (logger, baseFilename, is_rotating, formatter)
+    errors = []
+    removed_files = []
+
+    # 1. 关闭并移除指向日志目录的文件处理器
+    for logger in (logging.getLogger(), logging.getLogger('yunmo')):
+        for handler in list(logger.handlers):
+            if isinstance(handler, logging.FileHandler):
+                try:
+                    if os.path.abspath(handler.baseFilename).startswith(abs_log_dir + os.sep):
+                        targets.append((logger, handler.baseFilename, isinstance(handler, RotatingFileHandler), handler.formatter))
+                        handler.close()
+                        logger.removeHandler(handler)
+                        logging.debug("已关闭日志处理器: %s", handler.baseFilename)
+                except Exception as e:
+                    errors.append(f"关闭日志处理器失败: {e}")
+
+    # 2. 删除日志文件（失败时回退为截断清空）
+    if os.path.isdir(log_dir):
+        for name in sorted(os.listdir(log_dir)):
+            file_path = os.path.join(log_dir, name)
+            if not os.path.isfile(file_path):
+                continue
+            try:
+                os.remove(file_path)
+                removed_files.append(name)
+            except Exception as e:
+                errors.append(f"删除 {name} 失败: {e}")
+                try:
+                    with open(file_path, 'w', encoding='utf-8'):
+                        pass
+                    removed_files.append(f"{name} (已清空内容)")
+                except Exception as e2:
+                    errors.append(f"清空 {name} 失败: {e2}")
+
+    # 3. 重建被关闭的文件处理器，保证后续日志仍然写入
+    for logger, base_filename, rotating, formatter in targets:
+        try:
+            if rotating:
+                handler = RotatingFileHandler(base_filename, maxBytes=5 * 1024 * 1024, backupCount=3, encoding='utf-8')
+            else:
+                handler = logging.FileHandler(base_filename, encoding='utf-8')
+            if formatter is not None:
+                handler.setFormatter(formatter)
+            logger.addHandler(handler)
+            logging.debug("已重建日志处理器: %s", base_filename)
+        except Exception as e:
+            errors.append(f"重建日志处理器 {base_filename} 失败: {e}")
+
+    return removed_files, errors
+
+
 def main():
     # Initialize logging early so subsequent modules get logs.
     log_dir = os.path.join(os.path.dirname(__file__), 'log')
@@ -1380,6 +1519,7 @@ def main():
     root_logger.setLevel(logging.DEBUG)
     logging.info("日志已初始化: %s", log_file)
     logging.debug("日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）")
+    logging.info("运行环境: Python %s, %s %s (%s)", platform.python_version(), platform.system(), platform.release(), platform.machine())
 
     # 启用 faulthandler，以便在出现 C 层面的访问冲突/段错误时将堆栈信息写入日志文件
     try:
@@ -1445,7 +1585,9 @@ def main():
     window.show()
     logging.info("主窗口显示")
 
-    sys.exit(app.exec())
+    exit_code = app.exec()
+    logging.info("应用程序退出，退出码: %d", exit_code)
+    sys.exit(exit_code)
 
 
 if __name__ == '__main__':

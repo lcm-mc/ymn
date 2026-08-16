@@ -22,19 +22,28 @@ from PyQt6.QtCore import QTimer
 
 # 你猜为啥这文件用PyCharm打开全是报错但是真用的时候没事？
 # 英文Pycharm眼瞎
+from language_manager import get_language_manager
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
+
 def main(html_path):
     app = QApplication(sys.argv)
 
     if use_webengine:
         try:
             view = QWebEngineView()
-            view.setWindowTitle('外部预览（WebEngine）')
+            view.setWindowTitle(_ui_t('preview', 'subprocess_webengine_title', default='外部预览（WebEngine）'))
             view.resize(900, 700)
         except Exception:
             use_webengine_local = False
     else:
         view = QTextBrowser()
-        view.setWindowTitle('外部预览（QTextBrowser）')
+        view.setWindowTitle(_ui_t('preview', 'subprocess_textbrowser_title', default='外部预览（QTextBrowser）'))
         view.resize(900, 700)
 
     # 定期读取文件并渲染（简单而可靠）

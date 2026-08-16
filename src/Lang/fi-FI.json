@@ -9,7 +9,8 @@
         "preview": "Esikatsele (&V)",
         "system": "Järjestelmä (&S)",
         "theme": "Teema (&T)",
-        "plugin": "Liitännäinen (&P)"
+        "plugin": "Liitännäinen (&P)",
+        "language": "Kieli (&L)"
     },
     "file_menu": {
         "new": "Uusi (&N)",
@@ -25,7 +26,9 @@
         "cut": "Leikkaa (&T)",
         "copy": "Kopioi (&C)",
         "paste": "Liitä (&P)",
-        "select_all": "Valitse kaikki (&A)"
+        "select_all": "Valitse kaikki (&A)",
+        "find": "Etsi (&F)",
+        "replace": "Korvaa (&R)"
     },
     "find_menu": {
         "find": "Etsi (&F)",
@@ -41,7 +44,8 @@
     },
     "system_menu": {
         "register_assoc": "Rekisteröi tiedostoyhdistykset (&R)",
-        "unregister_assoc": "Poista tiedostoyhdistykset (&U)"
+        "unregister_assoc": "Poista tiedostoyhdistykset (&U)",
+        "clear_logs": "Tyhjennä lokit (&C)"
     },
     "theme_menu": {
         "default_theme": "Oletusteema",
@@ -63,7 +67,9 @@
         "copy": "Kopioi",
         "paste": "Liitä",
         "syntax_check": "Syntaksintarkistus",
-        "preview": "Esikatsele"
+        "preview": "Esikatsele",
+        "find": "Etsi",
+        "replace": "Korvaa"
     },
     "status_bar": {
         "ready": "Valmis",
@@ -73,7 +79,13 @@
         "saved": "Tallennettu: {path}",
         "syntax_check_pass": "Syntaksintarkistus: Hyväksytty",
         "syntax_check_warning": "Syntaksintarkistus: Varoituksia",
-        "syntax_check_error": "Syntaksintarkistus: Virheitä"
+        "syntax_check_error": "Syntaksintarkistus: Virheitä",
+        "syntax_ok": "Syntaksintarkistus: Hyväksytty",
+        "syntax_warning": "Syntaksintarkistus: Varoituksia",
+        "syntax_error": "Syntaksintarkistus: Virheitä",
+        "new": "Uusi tiedosto",
+        "searching": "Haetaan...",
+        "replacing": "Korvataan..."
     },
     "dialogs": {
         "open_file": "Avaa tiedosto",
@@ -90,7 +102,16 @@
         "plugin_management": "Liitännäisten hallinta",
         "refresh": "Päivitä",
         "delete": "Poista",
-        "select_plugin": "Valitse suoritettava liitännäinen"
+        "select_plugin": "Valitse suoritettava liitännäinen",
+        "select_font": "Valitse fontti",
+        "execute_plugin": "Suorita liitännäinen",
+        "plugin_help_title": "Liitännäisten ohje",
+        "match_case": "Huomioi kirjainkoko",
+        "select_plugin_to_run": "Valitse suoritettava liitännäinen:",
+        "whole_word": "Koko sana",
+        "regex": "Säännöllinen lauseke",
+        "select_plugin_first": "Valitse ensin poistettava liitännäinen",
+        "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {plugin}?"
     },
     "messages": {
         "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
@@ -114,7 +135,51 @@
         "delete_plugin_failed": "Liitännäisen poistaminen epäonnistui: {error}",
         "syntax_check_pass": "{format}-syntaksintarkistus hyväksytty!",
         "syntax_check_warnings": "{format}-syntaksintarkistus valmistui varoituksilla:",
-        "syntax_check_errors": "{format}-syntaksintarkistus löysi virheitä:"
+        "syntax_check_errors": "{format}-syntaksintarkistus löysi virheitä:",
+        "confirm_clear_logs_title": "Vahvista tyhjennys",
+        "confirm_clear_logs": "Haluatko varmasti tyhjentää kaikki lokitiedostot?\nTyhjentämisen jälkeen nykyistä lokisisältöä ei voi palauttaa.",
+        "clear_logs_success": "Lokien tyhjennys valmis. {count} tiedostoa poistettu.",
+        "clear_logs_failed": "Lokien tyhjentäminen epäonnistui: {error}",
+        "clear_logs_none": "Lokitiedostoja ei löytynyt. Ei tyhjennettävää.",
+        "success": "Onnistui",
+        "failed": "Epäonnistui",
+        "info": "Tieto",
+        "warning": "Varoitus",
+        "error": "Virhe",
+        "confirm": "Vahvista",
+        "confirm_register_assoc_title": "Vahvista rekisteröinti",
+        "confirm_unregister_assoc_title": "Vahvista poisto",
+        "file_load_failed": "Tiedoston lataus epäonnistui",
+        "file_save_failed": "Tiedoston tallennus epäonnistui",
+        "file_not_exist": "Tiedostoa ei ole olemassa: {path}",
+        "syntax_check": "Syntaksintarkistus",
+        "syntax_check_passed": "Syntaksintarkistus hyväksytty!",
+        "syntax_check_completed_warnings": "Syntaksintarkistus valmistui varoituksilla:",
+        "syntax_check_found_issues": "Syntaksintarkistus löysi ongelmia:",
+        "plugin_loaded_applied": "Liitännäinen {plugin} ladattu ja käytetty",
+        "plugin_loaded": "Liitännäinen {plugin} ladattu liitännäisten hakemistoon",
+        "no_plugins": "Ei löytynyt käytettävissä olevia liitännäisiä",
+        "plugin_exec_success_title": "Liitännäisen suoritus onnistui",
+        "plugin_exec_failed_title": "Liitännäisen suoritus epäonnistui",
+        "plugin_exec_success_msg": "Liitännäinen {plugin} suoritettu onnistuneesti:\n{output}",
+        "plugin_exec_failed_msg": "Liitännäisen {plugin} suoritus epäonnistui:\n{output}",
+        "document_modified_save": "Asiakirjaa on muutettu. Haluatko tallentaa sen?",
+        "empty_search": "Anna haettava teksti",
+        "editor_missing": "Editori ei ole käytettävissä",
+        "no_matches_found": "Vastaavuuksia ei löytynyt",
+        "matches_found": "Vastaavuuksia löytyi",
+        "replace_success": "Nykyinen vastaavuus korvattu",
+        "replace_all_success": "Kaikki vastaavuudet korvattu",
+        "file_open_failed": "Tiedostoa ei voi avata: {error}",
+        "file_save_failed_detail": "Tiedostoa ei voi tallentaa: {error}",
+        "plugin_file_not_exist": "Liitännäistiedostoa ei ole olemassa",
+        "plugin_copy_failed": "Liitännäisen kopiointi epäonnistui: {error}",
+        "plugin_loaded_recorded": "Liitännäinen ladattu ja tallennettu onnistuneesti",
+        "plugin_node_missing": "Node.js ei ole asennettu tai se ei ole käytettävissä",
+        "plugin_node_not_found": "Node.js:ää ei löytynyt. Varmista, että Node.js on asennettu ja lisätty PATH-ympäristömuuttujaan",
+        "plugin_js_timeout": "JavaScript-liitännäisen suoritus aikakatkaistiin",
+        "plugin_cscript_not_found": "cscriptiä ei löytynyt",
+        "plugin_unsupported_type": "Tukematon liitännäistyyppi: {ext}"
     },
     "file_filters": {
         "all_supported": "Kaikki tuetut muodot (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
@@ -146,5 +211,54 @@
     "language_messages": {
         "language_changed_title": "Kielen vaihto",
         "language_changed_message": "Kieli on vaihdettu. Sinun on käynnistettävä sovellus uudelleen, jotta muutos tulee täysin voimaan."
+    },
+    "app": {
+        "title": "Yunmo Note",
+        "app_name": "Yunmo Note"
+    },
+    "titles": {
+        "new_file": "Uusi tiedosto"
+    },
+    "preview": {
+        "close": "Sulje",
+        "disabled_title": "Esikatselu (poistettu käytöstä)",
+        "disabled_message": "Esikatselu on poistettu käytöstä suurten tiedostojen muokkauksen suorituskyvyn parantamiseksi.\nOta esikatselu käyttöön uudelleen asetuksista.",
+        "title": "{type}-esikatselu",
+        "split_title": "{type}-esikatselu - jaettu näkymä (automaattinen päivitys)",
+        "external_placeholder": "Ulkoinen esikatseluikkuna on avattu erillisessä prosessissa (eristetty WebEngine)",
+        "update": "Päivitä esikatselu",
+        "auto_update_enabled": "🔄 Automaattinen päivitys käytössä (300ms viive)",
+        "force_render": "Pakota renderöinti",
+        "auto_preview_disabled": "Automaattinen esikatselu poistettu käytöstä: tiedosto liian suuri, käytä \"Pakota renderöinti\" -toimintoa manuaaliseen renderöintiin.",
+        "subprocess_webengine_title": "Ulkoinen esikatselu (WebEngine)",
+        "subprocess_textbrowser_title": "Ulkoinen esikatselu (QTextBrowser)"
+    },
+    "formats": {
+        "text": "Teksti"
+    },
+    "syntax_messages": {
+        "json_parse_error": "JSON-jäsennysvirhe: rivi {lineno}, sarake {colno} - {msg}",
+        "yaml_parse_error": "YAML-jäsennysvirhe: {msg}",
+        "xml_parse_error": "XML-jäsennysvirhe: {msg}",
+        "html_unexpected_close": "HTML-syntaksivaroitus: odottamaton lopetustagi </{tag}> rivillä {lineno}, sarake {col}",
+        "html_mismatch_close": "HTML-syntaksivirhe: lopetustagi </{tag}> ei vastaa lähintä sulkematorna tagia <{last_tag}> (rivi {lineno}), sulkemattomat tagit: {unclosed}",
+        "html_unmatched_close": "HTML-syntaksivaroitus: vastaamaton lopetustagi </{tag}> rivillä {lineno}",
+        "html_parse_error": "HTML-jäsennysvirhe: {msg}",
+        "html_parse_exception": "HTML-jäsennyspoikkeus: {msg}",
+        "html_unclosed_tags": "HTML-syntaksivirhe: seuraavat tagit eivät ole suljettuja: {unclosed}",
+        "css_invalid_rule": "CSS-syntaksivirhe: virheellinen sääntö {rule}",
+        "css_parse_error": "CSS-jäsennysvirhe: {msg}",
+        "ini_parse_error": "INI-syntaksivirhe: {msg}",
+        "md_heading_suggestion": "Markdown-ehdotus: rivin {line} otsikon muodon tulisi olla '# Otsikko' tai '## Otsikko' jne.",
+        "md_list_suggestion": "Markdown-ehdotus: rivin {line} luettelokohteen jälkeen tulisi olla sisältöä",
+        "md_bracket_mismatch": "Markdown-varoitus: hakasulkeiden määrä ei täsmää",
+        "md_parenthesis_mismatch": "Markdown-varoitus: sulkeiden määrä ei täsmää",
+        "md_backtick_mismatch": "Markdown-varoitus: takakenomerkkien määrä ei täsmää (lopettava takakenomerkki saattaa puuttua)",
+        "unsupported_format": "Syntaksintarkistus: tuettu tiedostomuoto '{file_format}', syntaksintarkistus ohitetaan"
+    },
+    "system": {
+        "apple_events_desc": "Yunmo Note tarvitsee pääsyn Apple Events -tapahtumiin ollakseen vuorovaikutuksessa muiden sovellusten kanssa",
+        "calendar_desc": "Yunmo Note tarvitsee pääsyn kalenteriin tarjotakseen muistutustoimintoja",
+        "photo_library_desc": "Yunmo Note tarvitsee pääsyn valokuvakirjastoon lisätäkseen kuvia"
     }
 }

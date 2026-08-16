@@ -21,8 +21,16 @@ import os
 from typing import List
 from .config_manager import config_manager
 from .logger import get_logger
+from language_manager import get_language_manager
 
 logger = get_logger()
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
 
 PLUGINS_DIR = os.path.join(os.path.dirname(__file__), '..', 'plugins')
 if not os.path.exists(PLUGINS_DIR):
@@ -35,7 +43,9 @@ if not os.path.exists(PLUGINS_DIR):
 def get_available_plugins() -> List[str]:
     """返回 plugins/ 目录下的插件文件名列表"""
     try:
-        return [f for f in os.listdir(PLUGINS_DIR) if os.path.isfile(os.path.join(PLUGINS_DIR, f))]
+        plugins = [f for f in os.listdir(PLUGINS_DIR) if os.path.isfile(os.path.join(PLUGINS_DIR, f))]
+        logger.debug('可用插件数量: %d', len(plugins))
+        return plugins
     except Exception as e:
         logger.error('读取插件目录失败: %s', e)
         return []
@@ -96,7 +106,7 @@ def execute_plugin(plugin_path: str) -> (bool, str):
     """
     try:
         if not os.path.exists(plugin_path):
-            return False, '插件文件不存在'
+            return False, _ui_t('messages', 'plugin_file_not_exist', default='插件文件不存在')
         name = os.path.basename(plugin_path)
         # If qss, ensure it's in plugins dir
         dest = os.path.join(PLUGINS_DIR, name)
@@ -107,14 +117,14 @@ def execute_plugin(plugin_path: str) -> (bool, str):
                 logger.info('已将插件复制到插件目录: %s', dest)
             except Exception as e:
                 logger.error('复制插件失败: %s', e)
-                return False, f'复制插件失败: {e}'
+                return False, _ui_t('messages', 'plugin_copy_failed', error=str(e), default=f'复制插件失败: {e}')
         add_loaded_plugin(name)
         from PyQt6.QtWidgets import QApplication
         app = QApplication.instance()
         if app:
             load_plugins(app)           #看到这行的人，救我!我不要开学！
                                         #I DON'T WANT TO GO BACK TO SCHOOL!!!
-        return True, '插件加载并记录成功'
+        return True, _ui_t('messages', 'plugin_loaded_recorded', default='插件加载并记录成功')
     except Exception as e:
         logger.error('执行插件失败: %s', e)
         return False, str(e)

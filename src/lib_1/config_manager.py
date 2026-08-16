@@ -18,6 +18,7 @@ SOFTWARE.
 
 import json
 import os
+import logging
 from typing import Dict, Any
 
 
@@ -59,13 +60,16 @@ class ConfigManager:
                     for key, value in self.default_config.items():
                         if key not in loaded_config:
                             loaded_config[key] = value
+                    logging.debug("配置文件已加载: %s (%d 项)", self.config_file_path, len(loaded_config))
                     return loaded_config
-            except (json.JSONDecodeError, IOError):
+            except (json.JSONDecodeError, IOError) as e:
                 # 如果配置文件损坏，返回默认配置
+                logging.warning("配置文件损坏，使用默认配置: %s", e)
                 return self.default_config.copy()
         else:
             # 创建默认配置文件
             self.save_config(self.default_config)
+            logging.debug("配置文件不存在，已创建默认配置: %s", self.config_file_path)
             return self.default_config.copy()
     
     def save_config(self, config: Dict[str, Any] = None) -> bool:
@@ -76,9 +80,11 @@ class ConfigManager:
         try:
             with open(self.config_file_path, 'w', encoding='utf-8') as f:
                 json.dump(config_to_save, f, indent=4, ensure_ascii=False)
+            logging.debug("配置已保存: %s", self.config_file_path)
             return True
         except IOError as e:
             print(f"无法保存配置文件: {e}")
+            logging.error("保存配置失败: %s", e)
             return False
     
     def get(self, key: str, default=None):
@@ -92,6 +98,7 @@ class ConfigManager:
         设置配置值
         """
         self.config[key] = value
+        logging.debug("配置更新: %s = %r", key, value)
         return self.save_config()
     
     def update_recent_files(self, file_path: str):
@@ -110,6 +117,7 @@ class ConfigManager:
         recent_files = recent_files[:10]
         self.config["recent_files"] = recent_files
         self.save_config()
+        logging.debug("最近打开的文件列表已更新（共 %d 项）", len(recent_files))
     
     def get_recent_files(self):
         """

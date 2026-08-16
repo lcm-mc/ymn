@@ -9,7 +9,8 @@
         "preview": "預覽 (&V)",
         "system": "系統 (&S)",
         "theme": "主題 (&T)",
-        "plugin": "插件 (&P)"
+        "plugin": "插件 (&P)",
+        "language": "語言 (&L)"
     },
     "file_menu": {
         "new": "新建 (&N)",
@@ -25,7 +26,9 @@
         "cut": "剪下 (&T)",
         "copy": "複製 (&C)",
         "paste": "貼上 (&P)",
-        "select_all": "全選 (&A)"
+        "select_all": "全選 (&A)",
+        "find": "尋覓 (&F)",
+        "replace": "取代 (&R)"
     },
     "find_menu": {
         "find": "尋覓 (&F)",
@@ -41,7 +44,8 @@
     },
     "system_menu": {
         "register_assoc": "註冊卷帙關聯 (&R)",
-        "unregister_assoc": "註銷卷帙關聯 (&U)"
+        "unregister_assoc": "註銷卷帙關聯 (&U)",
+        "clear_logs": "清滌日誌 (&C)"
     },
     "theme_menu": {
         "default_theme": "默認主題",
@@ -63,7 +67,9 @@
         "copy": "複製",
         "paste": "貼上",
         "syntax_check": "文法檢查",
-        "preview": "預覽"
+        "preview": "預覽",
+        "find": "尋覓",
+        "replace": "取代"
     },
     "status_bar": {
         "ready": "就緒",
@@ -73,7 +79,13 @@
         "saved": "已儲：{path}",
         "syntax_check_pass": "文法檢查：通過",
         "syntax_check_warning": "文法檢查：有警",
-        "syntax_check_error": "文法檢查：有誤"
+        "syntax_check_error": "文法檢查：有誤",
+        "syntax_ok": "文法檢查：通過",
+        "syntax_warning": "文法檢查：有警",
+        "syntax_error": "文法檢查：有誤",
+        "new": "新建卷帙",
+        "searching": "方覓...",
+        "replacing": "方代..."
     },
     "dialogs": {
         "open_file": "開啟卷帙",
@@ -90,7 +102,16 @@
         "plugin_management": "插件管理",
         "refresh": "重新整理",
         "delete": "刪除",
-        "select_plugin": "選擇欲執行之插件"
+        "select_plugin": "選擇欲執行之插件",
+        "select_font": "選擇字體",
+        "execute_plugin": "執行插件",
+        "plugin_help_title": "插件說明",
+        "match_case": "區分大小寫",
+        "select_plugin_to_run": "選擇欲執行之插件：",
+        "whole_word": "全詞匹配",
+        "regex": "正則表達式",
+        "select_plugin_first": "請先選擇欲刪除之插件",
+        "confirm_delete_plugin": "汝確定欲刪除插件 {plugin} 乎？"
     },
     "messages": {
         "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
@@ -114,7 +135,51 @@
         "delete_plugin_failed": "刪除插件失敗：{error}",
         "syntax_check_pass": "{format} 文法檢查通過！",
         "syntax_check_warnings": "{format} 文法檢查完成，發現一些警告：",
-        "syntax_check_errors": "{format} 文法檢查發現問題："
+        "syntax_check_errors": "{format} 文法檢查發現問題：",
+        "confirm_clear_logs_title": "確認清滌",
+        "confirm_clear_logs": "君欲盡滌諸日誌邪？滌後其文不可復得。",
+        "clear_logs_success": "日誌已清，凡去 {count} 卷。",
+        "clear_logs_failed": "清滌日誌未成：{error}",
+        "clear_logs_none": "未見日誌，無須清滌。",
+        "success": "成矣",
+        "failed": "敗矣",
+        "info": "告",
+        "warning": "警",
+        "error": "誤",
+        "confirm": "確認",
+        "confirm_register_assoc_title": "確認註冊",
+        "confirm_unregister_assoc_title": "確認註銷",
+        "file_load_failed": "載入卷帙未成",
+        "file_save_failed": "儲存卷帙未成",
+        "file_not_exist": "卷帙不存在：{path}",
+        "syntax_check": "文法檢查",
+        "syntax_check_passed": "文法檢查通過！",
+        "syntax_check_completed_warnings": "文法檢查既成，有警若干：",
+        "syntax_check_found_issues": "文法檢查發現問題：",
+        "plugin_loaded_applied": "插件 {plugin} 已載入並施用",
+        "plugin_loaded": "插件 {plugin} 已載入至插件目錄",
+        "no_plugins": "未覓得可用之插件",
+        "plugin_exec_success_title": "插件執行成功",
+        "plugin_exec_failed_title": "插件執行失敗",
+        "plugin_exec_success_msg": "插件 {plugin} 執行成功:\n{output}",
+        "plugin_exec_failed_msg": "插件 {plugin} 執行失敗:\n{output}",
+        "document_modified_save": "文檔已被修改，是否儲存？",
+        "empty_search": "請輸入欲覓之內容",
+        "editor_missing": "編輯器不可用",
+        "no_matches_found": "未覓得匹配之項",
+        "matches_found": "已覓得匹配之項",
+        "replace_success": "已取代當下匹配之項",
+        "replace_all_success": "已盡取代匹配之項",
+        "file_open_failed": "無法開啟卷帙：{error}",
+        "file_save_failed_detail": "無法儲存卷帙：{error}",
+        "plugin_file_not_exist": "插件卷帙不存在",
+        "plugin_copy_failed": "複製插件未成：{error}",
+        "plugin_loaded_recorded": "插件載入並錄之，成矣",
+        "plugin_node_missing": "Node.js未裝或不可用",
+        "plugin_node_not_found": "未覓Node.js，請確已安裝且置於PATH",
+        "plugin_js_timeout": "JavaScript插件執行逾時",
+        "plugin_cscript_not_found": "未覓cscript",
+        "plugin_unsupported_type": "不支持的插件類型：{ext}"
     },
     "file_filters": {
         "all_supported": "所有支援之格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
@@ -146,5 +211,54 @@
     "language_messages": {
         "language_changed_title": "語言切換",
         "language_changed_message": "語言已切換，需重啟應用程式方能完全生效。"
+    },
+    "app": {
+        "title": "雲墨劄記 - Yunmo Note",
+        "app_name": "雲墨劄記"
+    },
+    "titles": {
+        "new_file": "新建卷帙"
+    },
+    "preview": {
+        "close": "關閉",
+        "disabled_title": "預覽（已廢）",
+        "disabled_message": "預覽之能已廢，以利巨帙之修纂。\n若欲預覽，可於設定中復之。",
+        "title": "{type} 預覽",
+        "split_title": "{type} 預覽 - 左右分屏（自動更新）",
+        "external_placeholder": "外部預覽之窗已啟於別緒（隔離之 WebEngine）",
+        "update": "更新預覽",
+        "auto_update_enabled": "🔄 自動更新已啟 (300ms 延遲)",
+        "force_render": "強制渲染",
+        "auto_preview_disabled": "自動預覽已廢：卷帙過巨，請用「強制渲染」以手動為之。",
+        "subprocess_webengine_title": "外部預覽（WebEngine）",
+        "subprocess_textbrowser_title": "外部預覽（QTextBrowser）"
+    },
+    "formats": {
+        "text": "文字"
+    },
+    "syntax_messages": {
+        "json_parse_error": "JSON解析之誤: 第{lineno}行，第{colno}列 - {msg}",
+        "yaml_parse_error": "YAML解析之誤: {msg}",
+        "xml_parse_error": "XML解析之誤: {msg}",
+        "html_unexpected_close": "HTML文法之警: 意外之結束標籤 </{tag}> 行{lineno}, 列{col}",
+        "html_mismatch_close": "HTML文法之誤: 結束標籤 </{tag}> 與最近未閉之 <{last_tag}> 不匹 (行{lineno})，未閉標籤: {unclosed}",
+        "html_unmatched_close": "HTML文法之警: 無匹之結束標籤 </{tag}> 行{lineno}",
+        "html_parse_error": "HTML解析之誤: {msg}",
+        "html_parse_exception": "HTML解析之異: {msg}",
+        "html_unclosed_tags": "HTML文法之誤: 下列標籤未閉: {unclosed}",
+        "css_invalid_rule": "CSS文法之誤: 無效之規則 {rule}",
+        "css_parse_error": "CSS解析之誤: {msg}",
+        "ini_parse_error": "INI文法之誤: {msg}",
+        "md_heading_suggestion": "Markdown之諫: 第{line}行標題格式應為 '# 標題' 或 '## 標題' 等",
+        "md_list_suggestion": "Markdown之諫: 第{line}行列項後應有內容",
+        "md_bracket_mismatch": "Markdown之警: 方括號數量不匹",
+        "md_parenthesis_mismatch": "Markdown之警: 圓括號數量不匹",
+        "md_backtick_mismatch": "Markdown之警: 反引號數量不匹（或闕結束反引號）",
+        "unsupported_format": "文法檢查: 未支持之格式 '{file_format}', 略過文法檢查"
+    },
+    "system": {
+        "apple_events_desc": "雲墨劄記需存取Apple Events以與他應用互動",
+        "calendar_desc": "雲墨劄記需存取日曆以行提醒之能",
+        "photo_library_desc": "雲墨劄記需存取相庫以插入圖像"
     }
 }

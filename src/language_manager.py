@@ -18,6 +18,7 @@ SOFTWARE.
 
 import json
 import os
+import logging
 from typing import Dict, Any
 
 
@@ -76,18 +77,22 @@ class LanguageManager:
         
         if not os.path.exists(lang_file):
             print(f"警告：语言文件不存在 - {lang_file}")
+            logging.warning("语言文件不存在: %s", lang_file)
             return False
         
         try:
             with open(lang_file, 'r', encoding='utf-8') as f:
                 self.translations = json.load(f)
             self.current_language = language_code
+            logging.info("已加载语言: %s", language_code)
             return True
         except json.JSONDecodeError as e:
             print(f"错误：解析语言文件失败 - {e}")
+            logging.error("解析语言文件失败 %s: %s", lang_file, e)
             return False
         except Exception as e:
             print(f"错误：加载语言文件失败 - {e}")
+            logging.error("加载语言文件失败 %s: %s", lang_file, e)
             return False
     
     def get_text(self, *keys, default=None) -> str:
@@ -155,9 +160,11 @@ class LanguageManager:
         """
         if language_code not in self.SUPPORTED_LANGUAGES:
             print(f"错误：不支持的语言 - {language_code}")
+            logging.warning("不支持的语言: %s", language_code)
             return False
         #你知道吗。乱提交Issues的是Gay
         
+        logging.debug("语言切换: %s", language_code)
         return self.load_language(language_code)
 
 
@@ -177,6 +184,7 @@ def init_language_manager(default_language='zh-CN') -> LanguageManager:
     """初始化全局语言管理器"""
     global _language_manager
     _language_manager = LanguageManager(default_language)
+    logging.debug("初始化语言管理器: %s", default_language)
     #娘希匹
     return _language_manager
 

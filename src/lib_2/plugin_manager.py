@@ -22,6 +22,7 @@ import sys
 from typing import Dict, Any, Callable
 from PyQt6.QtWidgets import QMessageBox
 import importlib.util
+from language_manager import get_language_manager
 # 听说女装写代码Bug少，是真的吗
 # 动态导入模块以解决导入问题
 def import_module_from_path(module_name, file_path):
@@ -29,6 +30,13 @@ def import_module_from_path(module_name, file_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+def _ui_t(*keys, default=None, **kwargs):
+    """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
+    try:
+        return get_language_manager().t(*keys, default=default, **kwargs)
+    except Exception:
+        return default or '.'.join(keys)
 
 class PluginManager:
     """
@@ -60,8 +68,8 @@ class PluginManager:
             result = subprocess.run(['node', '--version'], 
                                   capture_output=True, text=True, timeout=5)
             if result.returncode != 0:
-                raise Exception("Node.js未安装或不可用")
-                
+                raise Exception(_ui_t('messages', 'plugin_node_missing', default='Node.js未安装或不可用'))
+            
             # 执行JavaScript脚本
             result = subprocess.run(['node', js_script_path], 
                                   capture_output=True, text=True, timeout=30)
@@ -71,9 +79,9 @@ class PluginManager:
             else:
                 return False, result.stderr
         except FileNotFoundError:
-            return False, "Node.js未找到，请确保已安装Node.js并添加到PATH环境变量"
+            return False, _ui_t('messages', 'plugin_node_not_found', default='Node.js未找到，请确保已安装Node.js并添加到PATH环境变量')
         except subprocess.TimeoutExpired:
-            return False, "JavaScript插件执行超时"
+            return False, _ui_t('messages', 'plugin_js_timeout', default='JavaScript插件执行超时')
         except Exception as e:
             return False, str(e)
     
@@ -106,7 +114,7 @@ class PluginManager:
             else:
                 return False, result.stderr
         except FileNotFoundError:
-            return False, "cscript未找到"
+            return False, _ui_t('messages', 'plugin_cscript_not_found', default='cscript未找到')
         except Exception as e:
             return False, str(e)
     
@@ -124,7 +132,7 @@ class PluginManager:
         elif ext == '.vbs':
             return self.execute_vbs_plugin(plugin_path)
         else:
-            return False, f"不支持的插件类型: {ext}"
+            return False, _ui_t('messages', 'plugin_unsupported_type', ext=ext, default=f"不支持的插件类型: {ext}")
     
     def get_available_plugins(self):
         """

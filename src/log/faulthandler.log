@@ -1,0 +1,24 @@
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x00004efc (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1588 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1594 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x00003ddc (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1588 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1594 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x0000376c (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1588 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 1594 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>

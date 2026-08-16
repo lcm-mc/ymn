@@ -9,7 +9,8 @@
         "preview": "Preview (&V)",
         "system": "System (&S)",
         "theme": "Theme (&T)",
-        "plugin": "Plugin (&P)"
+        "plugin": "Plugin (&P)",
+        "language": "Language (&L)"
     },
     "file_menu": {
         "new": "New (&N)",
@@ -25,7 +26,9 @@
         "cut": "Cut (&T)",
         "copy": "Copy (&C)",
         "paste": "Paste (&P)",
-        "select_all": "Select All (&A)"
+        "select_all": "Select All (&A)",
+        "find": "Find (&F)",
+        "replace": "Replace (&R)"
     },
     "find_menu": {
         "find": "Find (&F)",
@@ -41,7 +44,8 @@
     },
     "system_menu": {
         "register_assoc": "Register File Associations (&R)",
-        "unregister_assoc": "Unregister File Associations (&U)"
+        "unregister_assoc": "Unregister File Associations (&U)",
+        "clear_logs": "Clear Logs (&C)"
     },
     "theme_menu": {
         "default_theme": "Default Theme",
@@ -63,7 +67,9 @@
         "copy": "Copy",
         "paste": "Paste",
         "syntax_check": "Syntax Check",
-        "preview": "Preview"
+        "preview": "Preview",
+        "find": "Find",
+        "replace": "Replace"
     },
     "status_bar": {
         "ready": "Ready",
@@ -73,7 +79,13 @@
         "saved": "Saved: {path}",
         "syntax_check_pass": "Syntax Check: Passed",
         "syntax_check_warning": "Syntax Check: Warnings",
-        "syntax_check_error": "Syntax Check: Errors"
+        "syntax_check_error": "Syntax Check: Errors",
+        "syntax_ok": "Syntax Check: Passed",
+        "syntax_warning": "Syntax Check: Warnings",
+        "syntax_error": "Syntax Check: Errors",
+        "new": "New File",
+        "searching": "Searching...",
+        "replacing": "Replacing..."
     },
     "dialogs": {
         "open_file": "Open File",
@@ -90,7 +102,16 @@
         "plugin_management": "Plugin Management",
         "refresh": "Refresh",
         "delete": "Delete",
-        "select_plugin": "Select Plugin to Execute"
+        "select_plugin": "Select Plugin to Execute",
+        "select_font": "Choose Font",
+        "execute_plugin": "Execute Plugin",
+        "plugin_help_title": "Plugin Help",
+        "match_case": "Case Sensitive",
+        "select_plugin_to_run": "Select the plugin to execute:",
+        "whole_word": "Whole word",
+        "regex": "Regular expression",
+        "select_plugin_first": "Pray select a plugin to delete first",
+        "confirm_delete_plugin": "Art thou certain thou wishest to delete plugin {plugin}?"
     },
     "messages": {
         "confirm_register_assoc": "Are you certain you wish to register file associations? This shall configure Cloud Ink Notes as one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
@@ -114,7 +135,51 @@
         "delete_plugin_failed": "Failed to delete plugin: {error}",
         "syntax_check_pass": "{format} syntax check hath passed!",
         "syntax_check_warnings": "{format} syntax check completed with warnings:",
-        "syntax_check_errors": "{format} syntax check hath found errors:"
+        "syntax_check_errors": "{format} syntax check hath found errors:",
+        "confirm_clear_logs_title": "Confirm Clear",
+        "confirm_clear_logs": "Art thou certain thou wishest to clear all log files?\nAfter clearing, the current log contents cannot be recovered.",
+        "clear_logs_success": "Log cleanup complete. {count} file(s) deleted.",
+        "clear_logs_failed": "Failed to clear logs: {error}",
+        "clear_logs_none": "No log files found. Nothing to clear.",
+        "success": "Success",
+        "failed": "Failed",
+        "info": "Info",
+        "warning": "Warning",
+        "error": "Error",
+        "confirm": "Confirm",
+        "confirm_register_assoc_title": "Confirm Registration",
+        "confirm_unregister_assoc_title": "Confirm Unregistration",
+        "file_load_failed": "Failed to load the file",
+        "file_save_failed": "Failed to save the file",
+        "file_not_exist": "The file doth not exist: {path}",
+        "syntax_check": "Syntax Check",
+        "syntax_check_passed": "Syntax check hath passed!",
+        "syntax_check_completed_warnings": "Syntax check completed with warnings:",
+        "syntax_check_found_issues": "Syntax check hath found issues:",
+        "plugin_loaded_applied": "The plugin {plugin} hath been loaded and applied",
+        "plugin_loaded": "The plugin {plugin} hath been loaded to the plugins directory",
+        "no_plugins": "No available plugins were found",
+        "plugin_exec_success_title": "Plugin Executed Successfully",
+        "plugin_exec_failed_title": "Plugin Execution Failed",
+        "plugin_exec_success_msg": "The plugin {plugin} hath been executed successfully:\n{output}",
+        "plugin_exec_failed_msg": "Execution of plugin {plugin} hath failed:\n{output}",
+        "document_modified_save": "The document hath been modified. Wilt thou save it?",
+        "empty_search": "Pray enter the text to search",
+        "editor_missing": "The editor is not available",
+        "no_matches_found": "No matches were found",
+        "matches_found": "Matches were found",
+        "replace_success": "The current match hath been replaced",
+        "replace_all_success": "All matches have been replaced",
+        "file_open_failed": "Unable to open the file: {error}",
+        "file_save_failed_detail": "Unable to save the file: {error}",
+        "plugin_file_not_exist": "The plugin file doth not exist",
+        "plugin_copy_failed": "Failed to copy the plugin: {error}",
+        "plugin_loaded_recorded": "The plugin hath been loaded and recorded successfully",
+        "plugin_node_missing": "Node.js is not installed or unavailable",
+        "plugin_node_not_found": "Node.js was not found. Pray ensure Node.js is installed and added to the PATH environment variable",
+        "plugin_js_timeout": "JavaScript plugin execution timed out",
+        "plugin_cscript_not_found": "cscript was not found",
+        "plugin_unsupported_type": "Unsupported plugin type: {ext}"
     },
     "file_filters": {
         "all_supported": "All Supported Formats (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
@@ -146,5 +211,54 @@
     "language_messages": {
         "language_changed_title": "Language Switch",
         "language_changed_message": "Language hath been switched. Thou must restart the application for it to take full effect."
+    },
+    "app": {
+        "title": "Yunmo Note",
+        "app_name": "Yunmo Note"
+    },
+    "titles": {
+        "new_file": "New File"
+    },
+    "preview": {
+        "close": "Close",
+        "disabled_title": "Preview (Disabled)",
+        "disabled_message": "Preview hath been disabled to improve performance when editing large files.\nTo enable preview, pray re-enable it in the settings.",
+        "title": "{type} Preview",
+        "split_title": "{type} Preview - Split View (Auto Update)",
+        "external_placeholder": "The external preview window hath been opened in a separate process (isolated WebEngine)",
+        "update": "Update Preview",
+        "auto_update_enabled": "🔄 Auto update enabled (300ms delay)",
+        "force_render": "Force Render",
+        "auto_preview_disabled": "Auto preview disabled: file too large, use \"Force Render\" to render manually.",
+        "subprocess_webengine_title": "External Preview (WebEngine)",
+        "subprocess_textbrowser_title": "External Preview (QTextBrowser)"
+    },
+    "formats": {
+        "text": "Text"
+    },
+    "syntax_messages": {
+        "json_parse_error": "JSON parse error: line {lineno}, column {colno} - {msg}",
+        "yaml_parse_error": "YAML parse error: {msg}",
+        "xml_parse_error": "XML parse error: {msg}",
+        "html_unexpected_close": "HTML syntax warning: unexpected closing tag </{tag}> at line {lineno}, column {col}",
+        "html_mismatch_close": "HTML syntax error: closing tag </{tag}> doth not match the nearest unclosed tag <{last_tag}> (line {lineno}), unclosed tags: {unclosed}",
+        "html_unmatched_close": "HTML syntax warning: unmatched closing tag </{tag}> at line {lineno}",
+        "html_parse_error": "HTML parse error: {msg}",
+        "html_parse_exception": "HTML parse exception: {msg}",
+        "html_unclosed_tags": "HTML syntax error: the following tags are not closed: {unclosed}",
+        "css_invalid_rule": "CSS syntax error: invalid rule {rule}",
+        "css_parse_error": "CSS parse error: {msg}",
+        "ini_parse_error": "INI syntax error: {msg}",
+        "md_heading_suggestion": "Markdown suggestion: line {line} heading format should be '# Heading' or '## Heading' etc.",
+        "md_list_suggestion": "Markdown suggestion: list item on line {line} should have content after it",
+        "md_bracket_mismatch": "Markdown warning: mismatched number of square brackets",
+        "md_parenthesis_mismatch": "Markdown warning: mismatched number of parentheses",
+        "md_backtick_mismatch": "Markdown warning: mismatched number of backticks (possibly missing a closing backtick)",
+        "unsupported_format": "Syntax check: unsupported file format '{file_format}', skipping syntax check"
+    },
+    "system": {
+        "apple_events_desc": "Yunmo Note needeth access to Apple Events to interact with other applications",
+        "calendar_desc": "Yunmo Note needeth access to the calendar to provide reminder features",
+        "photo_library_desc": "Yunmo Note needeth access to the photo library to insert images"
     }
 }

@@ -126,7 +126,7 @@
         "plugin_load_failed": "Liitännäisen lataus epäonnistui: {error}",
         "plugin_exec_success": "Liitännäinen {name} suoritettu onnistuneesti:\n{output}",
         "plugin_exec_failed": "Liitännäisen {name} suoritus epäonnistui:\n{output}",
-        "plugin_help": "Cloud Ink Notes -liitännäisjärjestelmä:\n\nTuetut liitännäistyypit:\n- JavaScript (.js) - Vaatii Node.js-ympäristön\n- Eräajo (.bat) - Windows-eräajotiedosto\n- VBScript (.vbs) - Windows-VBScript\n\nLiitännäisten hakemisto: plugins/-kansio nykyisessä hakemistossa\n\nTurvallisuusohjeet:\n- Suorita vain luotettavia liitännäisiä\n- Liitännäiset voivat käyttää tiedostojärjestelmääsi ja verkkoasi\n- On suositeltavaa tarkistaa liitännäisen lähdekoodi ennen suorittamista\n\nKehitysohjeet:\n- Käyttäjät voivat kirjoittaa liitännäisiä JavaScriptillä\n- Oletustuki OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math -kirjastoille\n- Muut kirjastot vaativat käyttäjän sopeutusskriptejä\n- On suositeltavaa kirjoittaa EXE/BAT/VBS-komentoskriptejä ja kutsua niitä OS-kirjaston avulla",
+        "plugin_help": "Yunmo Note -liitännäisjärjestelmä:\n\nTuetut liitännäistyypit:\n- Node.js (.js/.mjs) - Vaatii Node.js; lisää GUI-widgetejä, kutsuu ulkoisia Python-kirjastoja ja Node.js-laajennuksia\n- Tyylipaketti (.qss) - Qt-tyylit\n\nLiitännäisten hakemisto: plugins/-kansio nykyisessä hakemistossa\n\nTurvallisuusohjeet:\n- Suorita vain luotettavia liitännäisiä\n- Liitännäiset voivat käyttää tiedostojärjestelmääsi ja verkkoasi\n- On suositeltavaa tarkistaa liitännäisen lähdekoodi ennen suorittamista\n\nKehitysohjeet:\n- Kirjoita liitännäisiä JavaScriptillä; globaali objekti yunmo on käytettävissä\n- Lue/kirjoita editorin sisältöä, luo widgetejä, kutsu ulkoisia Python-kirjastoja\n- Katso README.MD",
         "confirm_save_modified": "Asiakirjaa on muutettu. Haluatko tallentaa sen?",
         "search_not_found": "Määritettyä tekstiä ei löydy",
         "replace_completed": "Korvattu {count} esiintymää",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js ei ole asennettu tai se ei ole käytettävissä",
         "plugin_node_not_found": "Node.js:ää ei löytynyt. Varmista, että Node.js on asennettu ja lisätty PATH-ympäristömuuttujaan",
         "plugin_js_timeout": "JavaScript-liitännäisen suoritus aikakatkaistiin",
-        "plugin_cscript_not_found": "cscriptiä ei löytynyt",
         "plugin_unsupported_type": "Tukematon liitännäistyyppi: {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "Tekstitiedostot (*.txt)",
         "python": "Python-tiedostot (*.py)",
         "all_files": "Kaikki tiedostot (*)",
-        "plugin_files": "Liitännäistiedostot (*.js *.bat *.vbs)",
-        "javascript": "JavaScript-tiedostot (*.js)",
-        "batch": "Eräajotiedostot (*.bat)",
-        "vbscript": "VBScript-tiedostot (*.vbs)"
+        "plugin_files": "Liitännäistiedostot (*.js *.mjs *.qss)",
+        "javascript": "JavaScript-tiedostot (*.js *.mjs)",
+        "qt_style": "Qt-tyylitiedostot (*.qss)"
     },
     "window_states": {
         "new_file": "Uusi tiedosto",

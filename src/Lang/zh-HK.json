@@ -126,7 +126,7 @@
         "plugin_load_failed": "載入外掛程式失敗：{error}",
         "plugin_exec_success": "外掛程式 {name} 執行成功:\n{output}",
         "plugin_exec_failed": "外掛程式 {name} 執行失敗:\n{output}",
-        "plugin_help": "雲墨筆記外掛程式系統說明：\n\n支援嘅外掛程式類型：\n- JavaScript (.js) - 需要 Node.js 環境\n- 批次處理 (.bat) - Windows 批次指令碼\n- VBScript (.vbs) - Windows VBScript 指令碼\n\n外掛程式目錄：當前目錄下嘅 plugins/ 資料夾\n\n安全說明：\n- 只執行你信任嘅外掛程式\n- 外掛程式可能存取你嘅檔案系統同網絡\n- 建議喺執行前檢查外掛程式原始碼\n\n開發說明：\n- 用戶可以用 JavaScript 編寫外掛程式\n- 預設提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等庫支援\n- 其他庫需要用戶自行編寫配適指令碼\n- 建議用戶編寫 EXE/BAT/VBS 命令指令碼，然後利用 OS 庫調用",
+        "plugin_help": "雲墨筆記外掛程式系統說明：\n\n支援嘅外掛程式類型：\n- Node.js (.js/.mjs) - 需要 Node.js 環境，可以加 GUI 控制項、呼叫外部 Python 庫同 Node.js 擴充\n- 樣式包 (.qss) - Qt 樣式\n\n外掛程式目錄：當前目錄下嘅 plugins/ 資料夾\n\n安全說明：\n- 只執行你信任嘅外掛程式\n- 外掛程式可能存取你嘅檔案系統同網絡\n- 建議喺執行前檢查外掛程式原始碼\n\n開發說明：\n- 用 JavaScript 編寫外掛程式，可以存取全域物件 yunmo\n- 可以讀取/寫入編輯器內容、建立控制項、呼叫外部 Python 庫\n- 需要幫助請前往 README.MD",
         "confirm_save_modified": "文件已被修改，係咪要儲存？",
         "search_not_found": "搵唔到指定嘅文字",
         "replace_completed": "共取代咗 {count} 處匹配項",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js未安裝或唔可用",
         "plugin_node_not_found": "搵唔到Node.js，請確保已安裝Node.js並加入PATH環境變數",
         "plugin_js_timeout": "JavaScript外掛程式執行超時",
-        "plugin_cscript_not_found": "搵唔到cscript",
         "plugin_unsupported_type": "唔支援嘅外掛程式類型：{ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "文字檔案 (*.txt)",
         "python": "Python 檔案 (*.py)",
         "all_files": "所有檔案 (*)",
-        "plugin_files": "外掛程式檔案 (*.js *.bat *.vbs)",
-        "javascript": "JavaScript 檔案 (*.js)",
-        "batch": "批次檔案 (*.bat)",
-        "vbscript": "VBScript 檔案 (*.vbs)"
+        "plugin_files": "外掛程式檔案 (*.js *.mjs *.qss)",
+        "javascript": "JavaScript 檔案 (*.js *.mjs)",
+        "qt_style": "Qt 樣式檔 (*.qss)"
     },
     "window_states": {
         "new_file": "新增檔案",

@@ -126,7 +126,7 @@
         "plugin_load_failed": "플러그인 로드에 실패했습니다: {error}",
         "plugin_exec_success": "플러그인 {name} 이 (가) 성공적으로 실행되었습니다:\n{output}",
         "plugin_exec_failed": "플러그인 {name} 실행에 실패했습니다:\n{output}",
-        "plugin_help": "Cloud Ink Notes 플러그인 시스템:\n\n지원되는 플러그인 유형:\n- JavaScript (.js) - Node.js 환경 필요\n- 배치 (.bat) - Windows 배치 스크립트\n- VBScript (.vbs) - Windows VBScript\n\n플러그인 디렉터리: 현재 디렉터리의 plugins/ 폴더\n\n보안 참고 사항:\n- 신뢰하는 플러그인만 실행하십시오\n- 플러그인은 파일 시스템 및 네트워크에 액세스할 수 있습니다\n- 실행 전에 플러그인 소스 코드를 검사하는 것이 좋습니다\n\n개발 참고 사항:\n- 사용자는 JavaScript 를 사용하여 플러그인을 작성할 수 있습니다\n- OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math 라이브러리 기본 지원\n- 다른 라이브러리는 사용자가 적응 스크립트를 작성해야 합니다\n- EXE/BAT/VBS 명령 스크립트를 작성하고 OS 라이브러리를 사용하여 호출하는 것이 좋습니다",
+        "plugin_help": "Yunmo Note 플러그인 시스템:\n\n지원되는 플러그인 유형:\n- Node.js (.js/.mjs) - Node.js 필요. GUI 위젯 추가, 외부 Python 라이브러리 및 Node.js 확장 호출 가능\n- 스타일 팩 (.qss) - Qt 스타일\n\n플러그인 디렉터리: 현재 디렉터리의 plugins/ 폴더\n\n보안 참고 사항:\n- 신뢰하는 플러그인만 실행하십시오\n- 플러그인은 파일 시스템 및 네트워크에 액세스할 수 있습니다\n- 실행 전에 플러그인 소스 코드를 검사하는 것이 좋습니다\n\n개발 참고 사항:\n- JavaScript로 플러그인을 작성하세요. 전역 객체 yunmo 사용 가능\n- 편집기 내용 읽기/쓰기, 위젯 생성, 외부 Python 라이브러리 호출\n- 자세한 내용은 README.MD 참조",
         "confirm_save_modified": "문서가 수정되었습니다. 저장하시겠습니까?",
         "search_not_found": "지정된 텍스트를 찾을 수 없습니다",
         "replace_completed": "{count} 개 일치 항목을 바꾸었습니다",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js가 설치되어 있지 않거나 사용할 수 없습니다",
         "plugin_node_not_found": "Node.js를 찾을 수 없습니다. Node.js가 설치되어 PATH 환경 변수에 추가되었는지 확인하세요",
         "plugin_js_timeout": "JavaScript 플러그인 실행 시간이 초과되었습니다",
-        "plugin_cscript_not_found": "cscript를 찾을 수 없습니다",
         "plugin_unsupported_type": "지원하지 않는 플러그인 유형: {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "텍스트 파일 (*.txt)",
         "python": "Python 파일 (*.py)",
         "all_files": "모든 파일 (*)",
-        "plugin_files": "플러그인 파일 (*.js *.bat *.vbs)",
-        "javascript": "JavaScript 파일 (*.js)",
-        "batch": "배치 파일 (*.bat)",
-        "vbscript": "VBScript 파일 (*.vbs)"
+        "plugin_files": "플러그인 파일 (*.js *.mjs *.qss)",
+        "javascript": "JavaScript 파일 (*.js *.mjs)",
+        "qt_style": "Qt 스타일 파일 (*.qss)"
     },
     "window_states": {
         "new_file": "새 파일",

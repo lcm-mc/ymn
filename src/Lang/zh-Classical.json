@@ -126,7 +126,7 @@
         "plugin_load_failed": "載入插件失敗：{error}",
         "plugin_exec_success": "插件 {name} 執行成功:\n{output}",
         "plugin_exec_failed": "插件 {name} 執行失敗:\n{output}",
-        "plugin_help": "雲墨劄記插件系統說明：\n\n支援之插件類型：\n- JavaScript (.js) - 需 Node.js 環境\n- 批次處理 (.bat) - Windows 批次腳本\n- VBScript (.vbs) - Windows VBScript 腳本\n\n插件目錄：當前目錄下之 plugins/ 資料夾\n\n安全說明：\n- 僅執行汝信任之插件\n- 插件可能存取汝之卷帙系統同網路\n- 建議於執行前檢查插件原始碼\n\n開發說明：\n- 使用者可使用 JavaScript 編寫插件\n- 默認提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等庫支援\n- 其他庫需使用者自行編寫配適腳本\n- 建議使用者編寫 EXE/BAT/VBS 命令腳本，然後利用 OS 庫調用",
+        "plugin_help": "雲墨劄記插件系統說明：\n\n支援之插件類型：\n- Node.js (.js/.mjs) - 需 Node.js 環境，可添 GUI 控件、召外置 Python 庫與 Node.js 擴張\n- 樣式包 (.qss) - Qt 樣式\n\n插件目錄：當前目錄下之 plugins/ 資料夾\n\n安全說明：\n- 僅執行汝信任之插件\n- 插件可能存取汝之卷帙系統同網路\n- 建議於執行前檢查插件原始碼\n\n開發說明：\n- 用 JavaScript 編寫插件，可存取全域物件 yunmo\n- 可讀寫編輯器內容、建控件、召外置 Python 庫\n- 需助可往 README.MD",
         "confirm_save_modified": "文檔已被修改，是否儲存？",
         "search_not_found": "尋無指定之文字",
         "replace_completed": "共取代 {count} 處匹配項",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js未裝或不可用",
         "plugin_node_not_found": "未覓Node.js，請確已安裝且置於PATH",
         "plugin_js_timeout": "JavaScript插件執行逾時",
-        "plugin_cscript_not_found": "未覓cscript",
         "plugin_unsupported_type": "不支持的插件類型：{ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "文字卷帙 (*.txt)",
         "python": "Python 卷帙 (*.py)",
         "all_files": "所有卷帙 (*)",
-        "plugin_files": "插件卷帙 (*.js *.bat *.vbs)",
-        "javascript": "JavaScript 卷帙 (*.js)",
-        "batch": "批次卷帙 (*.bat)",
-        "vbscript": "VBScript 卷帙 (*.vbs)"
+        "plugin_files": "插件卷帙 (*.js *.mjs *.qss)",
+        "javascript": "JavaScript 卷帙 (*.js *.mjs)",
+        "qt_style": "Qt 樣式卷帙 (*.qss)"
     },
     "window_states": {
         "new_file": "新建卷帙",

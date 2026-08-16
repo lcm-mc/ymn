@@ -55,9 +55,8 @@ Se proporciona verificación de sintaxis para:
 - qss – Reutiliza el verificador de CSS
 
 ### 3. Sistema de complementos (plugins)
-- Complementos en JavaScript (.js)
-- Complementos en Batch (.bat)
-- Complementos en VBScript (.vbs)
+- Complementos en Node.js (.js/.mjs): se ejecutan en un subproceso de Node.js y pueden añadir widgets GUI, leer/escribir el contenido del editor, llamar a bibliotecas Python externas (a través de pyImport) y usar extensiones de Node.js (require)
+- Complementos de estilo .qss (Qt Style Sheets)
 - Gestión y ejecución de complementos
 
 ### 4. Interfaz de usuario
@@ -118,7 +117,7 @@ python3 src/main.py
 
 ### Desarrollo de complementos en JavaScript
 
-Los complementos en JavaScript pueden ejecutarse en un entorno Node.js, con acceso a recursos del sistema y la red.
+Yunmo Note admite complementos en Node.js (.js/.mjs). Se ejecutan en un subproceso de Node.js y usan el objeto global `yunmo` para: crear y controlar widgets GUI (que se añaden al panel de complementos del lado derecho de la ventana principal), leer/escribir el contenido del editor, llamar a bibliotecas Python externas (numpy, openpyxl, requests, etc.) y usar extensiones de Node.js (require nativo: fs, path, http, módulos npm).
 
 #### Ejemplo de complemento en JavaScript
 ```javascript
@@ -179,158 +178,63 @@ if (process.argv.length > 3) {
 }
 ```
 
-### Desarrollo de complementos en Batch (Windows)
+### Widgets GUI en Node.js
 
-#### Ejemplo de complemento en Batch
-```batch
-@echo off
-echo ¡Hola desde el complemento Batch de Yunmonote!
-echo Directorio actual: %CD%
-echo Plataforma: Windows
-echo Fecha: %DATE%
-echo Hora: %TIME%
-dir /b
-pause
+Los complementos en Node.js pueden añadir widgets Qt (QLabel, QPushButton, QLineEdit, QPlainTextEdit, QTextEdit, QCheckBox, QComboBox, QSpinBox, QListWidget) al panel de complementos del lado derecho de la ventana principal. El nombre del evento de clic es `click_<handle>`.
+
+#### Ejemplo de widget GUI
+```javascript
+// gui-demo.js
+async function main() {
+  const status = await yunmo.createWidget('QLabel', { text: '' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: 'Introduce texto…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: 'Contar' });
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    await yunmo.setText(status, 'Caracteres: ' + text.length);
+  });
+}
+main();
 ```
 
-#### Ejemplo avanzado de complemento en Batch
-```batch
-@echo off
-setlocal enabledelayedexpansion
-echo Complemento de copia de seguridad de Yunmonote
-echo =============================================
+### Llamada a bibliotecas Python externas
 
-if "%~1"=="" (
-    echo Uso: file-backup.bat ^<directorio-origen^>
-    pause
-    exit /b 1
-)
+Los complementos pueden llamar a bibliotecas Python externas (numpy, openpyxl, requests, etc.) mediante `yunmo.pyImport(module)`, que importa el módulo y devuelve un objeto proxy con el que se pueden invocar sus funciones y atributos.
 
-set "SOURCE_DIR=%~1"
-set "BACKUP_DIR=%SOURCE_DIR%\backup_%date:~-4,4%%date:~-10,2%%date:~-7,2%_%time:~0,2%%time:~3,2%%time:~6,2%"
-set "BACKUP_DIR=%BACKUP_DIR: =0%"
-
-echo Directorio origen: %SOURCE_DIR%
-echo Directorio de copia de seguridad: %BACKUP_DIR%
-
-if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
-
-for /f "delims=" %%i in ('dir /s /b "%SOURCE_DIR%" ^| findstr /v /i "\\backup_"') do (
-    if exist "%%i" (
-        set "REL_PATH=%%~pri"
-        set "REL_PATH=!REL_PATH:%SOURCE_DIR%=!"
-        set "TARGET_DIR=%BACKUP_DIR%!REL_PATH!"
-        if not exist "!TARGET_DIR!" mkdir "!TARGET_DIR!"
-        copy "%%i" "!TARGET_DIR!" >nul
-        echo Copiado: %%~nxi
-    )
-)
-
-echo ¡Copia de seguridad completada!
-pause
+#### Ejemplo de llamada a una biblioteca Python
+```javascript
+// python-demo.js
+async function main() {
+  const np = await yunmo.pyImport('numpy');
+  const arr = np['array']([1, 2, 3, 4, 5]);
+  const mean = await arr['mean']();
+  yunmo.log('numpy mean = ' + mean);
+}
 ```
 
-### Desarrollo de complementos en VBScript (Windows)
+### API de yunmo
 
-#### Ejemplo de complemento en VBScript
-```vbscript
-' hello-world.vbs
-WScript.Echo "¡Hola desde el complemento VBScript de Yunmonote!"
+| Función | Descripción |
+| --- | --- |
+| `log(...args)` | Emitir log |
+| `getEditorText()` / `setEditorText(text)` | Leer/escribir contenido del editor |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Operaciones de selección |
+| `getEditorPath()` | Ruta del archivo actual |
+| `createWidget(type, props)` | Crear un widget, devuelve un manejador (props: text/placeholder/checked) |
+| `setText(handle, text)` / `getText(handle)` | Establecer/obtener texto del widget |
+| `setWidgetProperty(handle, prop, value)` | Establecer propiedad del widget (enabled/visible/tooltip, etc.) |
+| `addToLayout(handle, index?)` | Colocar widget en el panel de plugins |
+| `on(name, handler)` | Escuchar eventos del host (p. ej. clic `click_<handle>`) |
+| `pyImport(moduleName)` | Importar biblioteca Python externa, devuelve un objeto proxy |
+| `finish(result)` | Terminar el plugin y devolver un resultado |
 
-Dim objFSO
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-WScript.Echo "Directorio actual: " & objFSO.GetAbsolutePathName(".")
-
-Dim objShell
-Set objShell = CreateObject("WScript.Shell")
-WScript.Echo "Plataforma: Windows"
-
-Dim objFolder
-Set objFolder = objFSO.GetFolder(".")
-Dim objFile
-WScript.Echo "Archivos en el directorio actual:"
-For Each objFile In objFolder.Files
-    WScript.Echo "- " & objFile.Name
-Next
-
-WScript.Echo "Ejecución del complemento completada."
-WScript.Quit
-```
-
-#### Ejemplo avanzado de complemento en VBScript
-```vbscript
-' system-info.vbs
-Option Explicit
-
-Dim objFSO, objShell, objNetwork
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-Set objShell = CreateObject("WScript.Shell")
-Set objNetwork = CreateObject("WScript.Network")
-
-WScript.Echo "Complemento de información del sistema de Yunmonote"
-WScript.Echo "==================================================="
-
-WScript.Echo "Nombre del equipo: " & objNetwork.ComputerName
-WScript.Echo "Nombre de usuario: " & objNetwork.UserName
-WScript.Echo "Sistema operativo: " & GetOSVersion()
-WScript.Echo "Unidades disponibles:"
-
-Dim objDriveCollection, objDrive
-Set objDriveCollection = objFSO.Drives
-For Each objDrive In objDriveCollection
-    If objDrive.IsReady Then
-        WScript.Echo "  " & objDrive.DriveLetter & ":\ - " & FormatSize(objDrive.TotalSize)
-    End If
-Next
-
-Dim strOutputFile
-strOutputFile = "system_info_" & Replace(Replace(Now, "/", ""), ":", "") & ".txt"
-
-Dim objOutputFile
-Set objOutputFile = objFSO.CreateTextFile(strOutputFile, True)
-objOutputFile.WriteLine "Informe de información del sistema"
-objOutputFile.WriteLine "Generado el: " & Now
-objOutputFile.WriteLine "Nombre del equipo: " & objNetwork.ComputerName
-objOutputFile.WriteLine "Nombre de usuario: " & objNetwork.UserName
-objOutputFile.WriteLine "Sistema operativo: " & GetOSVersion()
-objOutputFile.Close
-
-WScript.Echo "Información del sistema guardada en: " & strOutputFile
-WScript.Echo "Ejecución del complemento completada."
-
-Function GetOSVersion()
-    On Error Resume Next
-    Dim objWMIService, colOS, objOS
-    Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
-    Set colOS = objWMIService.ExecQuery("SELECT * FROM Win32_OperatingSystem")
-    For Each objOS In colOS
-        GetOSVersion = objOS.Caption & " " & objOS.Version
-        Exit For
-    Next
-    If Err.Number <> 0 Then
-        GetOSVersion = "Desconocido (Error WMI)"
-        Err.Clear
-    End If
-End Function
-
-Function FormatSize(lngSize)
-    If lngSize > 1099511627776 Then
-        FormatSize = Round(lngSize / 1099511627776, 2) & " TB"
-    ElseIf lngSize > 1073741824 Then
-        FormatSize = Round(lngSize / 1073741824, 2) & " GB"
-    ElseIf lngSize > 1048576 Then
-        FormatSize = Round(lngSize / 1048576, 2) & " MB"
-    ElseIf lngSize > 1024 Then
-        FormatSize = Round(lngSize / 1024, 2) & " KB"
-    Else
-        FormatSize = lngSize & " bytes"
-    End If
-End Function
-```
+> **Nota:** Yunmo Note ya no admite complementos por lotes .bat ni complementos VBScript .vbs; solo se admiten complementos Node.js (.js/.mjs) y complementos de estilo .qss.
 
 ### Instalación y uso de complementos
 
-1. **Colocar el archivo del complemento**: Poner el archivo (.js/.bat/.vbs) en el directorio `plugins/`
+1. **Colocar el archivo del complemento**: Poner el archivo (.js/.mjs) en el directorio `plugins/`
 2. **Cargar en la aplicación**:
    - Abrir Yunmonote
    - Barra de menú → "Complementos" → "Cargar complemento"

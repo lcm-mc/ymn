@@ -58,9 +58,9 @@
 - qss - 复用css
 
 ### 3. 插件系统
-- 支持JavaScript (.js) 插件
-- 支持批处理 (.bat) 插件
-- 支持VBScript (.vbs) 插件
+- 支持 Node.js (.js/.mjs) 插件（基于 Node.js 环境）
+- Node.js 插件可添加 GUI 控件、操作编辑器、调用外部 Python 库与 Node.js 扩展
+- 支持 .qss 样式插件
 - 提供插件管理和执行功能
 
 ### 4. 用户界面
@@ -122,267 +122,107 @@ python3 src/main.py
 
 ## 插件编写指南
 
-### JavaScript 插件编写
+### Node.js 插件编写
 
-JavaScript插件可以使用Node.js环境执行，支持访问系统资源和网络。
+Node.js 插件使用 JavaScript 编写，在独立的 `node` 子进程中运行。插件通过全局对象
+`yunmo` 与主程序桥接，可以：
 
-#### 示例 JavaScript 插件
+- 创建并操控 **GUI 控件**（添加到主窗口右侧的插件面板）
+- 读取 / 写入当前**编辑器内容**
+- 调用**外部 Python 库**（numpy、openpyxl、requests……）
+- 使用 **Node.js 扩展**（原生 `require`：fs、path、http、npm 模块……）
+
+#### 插件环境
+
+- 需要已安装 Node.js 并加入 PATH。
+- 插件文件放入当前目录的 `plugins/` 文件夹，扩展名为 `.js` 或 `.mjs`。
+- 插件运行时 `globalThis.yunmo` 已就绪。
+
+#### 示例：基本的 Node.js 插件
+
 ```javascript
 // hello-world.js
-console.log("Hello from Yunmo Note Plugin!");
-console.log("Current working directory:", process.cwd());
-
-// 获取命令行参数（如果有）
-const args = process.argv.slice(2);
-if (args.length > 0) {
-    console.log("Arguments passed:", args);
-}
-
-// 访问系统信息
+// 使用 Node.js 内置模块（Node.js 扩展）
 const os = require('os');
-console.log("Platform:", os.platform());
-console.log("Architecture:", os.arch());
 
-// 读取/写入文件示例
-const fs = require('fs');
+async function main() {
+  yunmo.log('Hello from Yunmo Note Plugin!');
+  yunmo.log('Platform: ' + os.platform() + ' | Arch: ' + os.arch());
 
-// 读取当前目录下的文件列表
-fs.readdir('.', (err, files) => {
-    if (err) {
-        console.error("Error reading directory:", err);
-    } else {
-        console.log("Files in current directory:");
-        files.forEach(file => {
-            console.log("- " + file);
-        });
-    }
-});
+  // 读取编辑器内容
+  const text = await yunmo.getEditorText();
+  yunmo.log('Editor contains ' + text.length + ' chars');
+}
 
-// 你可以在这里添加任何Node.js支持的功能
-// 比如网络请求、文件操作、系统调用等
+main();
 ```
 
-#### 高级 JavaScript 插件示例
+#### 示例：添加 GUI 控件
+
+Node.js 插件可以把控件加到主窗口右侧的插件面板中。控件点击事件以
+`click_<句柄>` 的形式推送给插件处理。
+
 ```javascript
-// file-processor.js - 文件处理插件示例
-const fs = require('fs');
-const path = require('path');
+// gui-demo.js
+async function main() {
+  // 创建标签与按钮，得到控件句柄
+  const status = await yunmo.createWidget('QLabel', { text: '请选择文件' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: '输入内容…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: '统计字数' });
 
-function processTextFile(inputPath, outputPath) {
-    if (!fs.existsSync(inputPath)) {
-        console.error(`Input file does not exist: ${inputPath}`);
-        return;
-    }
+  // 把控件放入插件面板
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
 
-    const content = fs.readFileSync(inputPath, 'utf8');
-    
-    // 在这里实现你的文本处理逻辑
-    // 例如：转换为大写、统计字符数、格式化等
-    const processedContent = content.toUpperCase();
-    
-    fs.writeFileSync(outputPath, processedContent, 'utf8');
-    console.log(`Processed file saved to: ${outputPath}`);
+  // 监听按钮点击事件（click_<句柄>）
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+    await yunmo.setText(status, `输入了 ${words} 个词，${text.length} 个字符`);
+  });
 }
+main();
+```
 
-// 使用方法
-if (process.argv.length > 3) {
-    const inputFile = process.argv[2];
-    const outputFile = process.argv[3];
-    processTextFile(inputFile, outputFile);
-} else {
-    console.log("Usage: node file-processor.js <input-file> <output-file>");
-    console.log("Example: node file-processor.js sample.txt processed_sample.txt");
+> 说明：`createWidget` 返回控件句柄；`click_<句柄>` 对应控件点击事件名。
+
+支持创建的控件类型：`QLabel`、`QPushButton`、`QLineEdit`、`QPlainTextEdit`、
+`QTextEdit`、`QCheckBox`、`QComboBox`、`QSpinBox`、`QListWidget`。
+
+#### 示例：调用外部 Python 库
+
+```javascript
+// python-demo.js
+async function main() {
+  // 导入外部 Python 库（已安装即可）
+  const np = await yunmo.pyImport('numpy');
+  const arr = np.array([1, 2, 3, 4, 5]);     // 通过代理调用
+  const mean = await arr.mean();
+  yunmo.log('numpy mean = ' + mean);
 }
-
-// 也可以处理当前编辑器中的内容（如果从编辑器内部调用）
-console.log("Plugin ready to process files.");
 ```
 
-### 批处理 (Batch) 插件编写
+`pyImport` 返回一个代理对象，可对其取属性（`obj.attr`) 或作为函数调用（`obj(args)`）。
 
-批处理插件适用于Windows系统，可以执行系统命令和脚本。
+#### yunmo API 一览
 
-#### 示例 Batch 插件
-```batch
-@echo off
-rem hello-world.bat
-echo Hello from Yunmo Note Batch Plugin!
-echo Current directory: %CD%
+| 方法 | 说明 |
+| --- | --- |
+| `log(...args)` | 输出日志 |
+| `getEditorText()` / `setEditorText(text)` | 读取 / 写入编辑器内容 |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | 选区操作 |
+| `getEditorPath()` | 当前文件路径 |
+| `createWidget(type, props)` | 创建控件，返回句柄（props 支持 text / placeholder / checked） |
+| `setText(handle, text)` / `getText(handle)` | 读取 / 设置控件文本 |
+| `setWidgetProperty(handle, prop, value)` | 设置控件属性（enabled / visible / tooltip 等） |
+| `addToLayout(handle, index?)` | 把控件放入插件面板 |
+| `on(name, handler)` | 监听主进程事件（如控件点击 `click_<handle>`） |
+| `pyImport(moduleName)` | 导入外部 Python 库，返回代理对象 |
+| `finish(result)` | 结束插件并返回结果 |
 
-rem 显示系统信息
-echo Platform: Windows
-echo Date: %DATE%
-echo Time: %TIME%
+#### 插件安装和使用
 
-rem 列出当前目录文件
-dir /b
-
-rem 你可以在这里添加任何Windows命令
-rem 例如：文件操作、系统管理、网络命令等
-pause
-```
-
-#### 高级 Batch 插件示例
-```batch
-@echo off
-rem file-backup.bat - 文件备份插件示例
-setlocal enabledelayedexpansion
-
-echo Yunmo Note File Backup Plugin
-echo ==============================
-
-rem 检查参数
-if "%~1"=="" (
-    echo Usage: file-backup.bat ^<source-directory^>
-    echo Example: file-backup.bat "C:\MyDocuments"
-    pause
-    exit /b 1
-)
-
-set "SOURCE_DIR=%~1"
-set "BACKUP_DIR=%SOURCE_DIR%\backup_%date:~-4,4%%date:~-10,2%%date:~-7,2%_%time:~0,2%%time:~3,2%%time:~6,2%"
-set "BACKUP_DIR=%BACKUP_DIR: =0%"
-
-echo Source directory: %SOURCE_DIR%
-echo Backup directory: %BACKUP_DIR%
-
-rem 创建备份目录
-if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
-
-rem 复制文件（排除备份目录本身）
-for /f "delims=" %%i in ('dir /s /b "%SOURCE_DIR%" ^| findstr /v /i "\\backup_"') do (
-    if exist "%%i" (
-        set "REL_PATH=%%~pri"
-        set "REL_PATH=!REL_PATH:%SOURCE_DIR%=!"
-        set "TARGET_DIR=%BACKUP_DIR%!REL_PATH!"
-        if not exist "!TARGET_DIR!" mkdir "!TARGET_DIR!"
-        copy "%%i" "!TARGET_DIR!" >nul
-        if !errorlevel! equ 0 (
-            echo Copied: %%~nxi
-        ) else (
-            echo Error copying: %%~nxi
-        )
-    )
-)
-
-echo Backup completed!
-pause
-```
-
-### VBScript 插件编写
-
-VBScript插件适用于Windows系统，提供更强大的系统自动化功能。
-
-#### 示例 VBScript 插件
-```vbscript
-' hello-world.vbs
-WScript.Echo "Hello from Yunmo Note VBScript Plugin!"
-
-Dim objFSO
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-
-WScript.Echo "Current directory: " & objFSO.GetAbsolutePathName(".")
-
-' 获取系统信息
-Dim objShell
-Set objShell = CreateObject("WScript.Shell")
-WScript.Echo "Platform: Windows"
-
-' 列出当前目录文件
-Dim objFolder
-Set objFolder = objFSO.GetFolder(".")
-Dim objFile
-
-WScript.Echo "Files in current directory:"
-For Each objFile In objFolder.Files
-    WScript.Echo "- " & objFile.Name
-Next
-
-WScript.Echo "Plugin execution completed."
-WScript.Quit
-```
-
-#### 高级 VBScript 插件示例
-```vbscript
-' system-info.vbs - 系统信息收集插件
-Option Explicit
-
-Dim objFSO, objShell, objNetwork
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-Set objShell = CreateObject("WScript.Shell")
-Set objNetwork = CreateObject("WScript.Network")
-
-WScript.Echo "Yunmo Note System Information Plugin"
-WScript.Echo "====================================="
-
-' 基本系统信息
-WScript.Echo "Computer Name: " & objNetwork.ComputerName
-WScript.Echo "User Name: " & objNetwork.UserName
-WScript.Echo "Operating System: " & GetOSVersion()
-WScript.Echo "Available Drives:"
-
-' 磁盘信息
-Dim objDriveCollection, objDrive
-Set objDriveCollection = objFSO.Drives
-For Each objDrive In objDriveCollection
-    If objDrive.IsReady Then
-        WScript.Echo "  " & objDrive.DriveLetter & ":\ - " & FormatSize(objDrive.TotalSize) & " (" & objDrive.DriveType & ")"
-    End If
-Next
-
-' 写入系统信息到文件
-Dim strOutputFile
-strOutputFile = "system_info_" & Replace(Replace(Now, "/", ""), ":", "") & ".txt"
-
-Dim objOutputFile
-Set objOutputFile = objFSO.CreateTextFile(strOutputFile, True)
-objOutputFile.WriteLine "System Information Report"
-objOutputFile.WriteLine "Generated on: " & Now
-objOutputFile.WriteLine ""
-objOutputFile.WriteLine "Computer Name: " & objNetwork.ComputerName
-objOutputFile.WriteLine "User Name: " & objNetwork.UserName
-objOutputFile.WriteLine "Operating System: " & GetOSVersion()
-objOutputFile.Close
-
-WScript.Echo "System information saved to: " & strOutputFile
-
-Function GetOSVersion()
-    On Error Resume Next
-    Dim objWMIService, colOS, objOS
-    Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
-    Set colOS = objWMIService.ExecQuery("SELECT * FROM Win32_OperatingSystem")
-    
-    For Each objOS In colOS
-        GetOSVersion = objOS.Caption & " " & objOS.Version
-        Exit For
-    Next
-    
-    If Err.Number <> 0 Then
-        GetOSVersion = "Unknown (WMI Error)"
-        Err.Clear
-    End If
-End Function
-
-Function FormatSize(lngSize)
-    If lngSize > 1099511627776 Then
-        FormatSize = Round(lngSize / 1099511627776, 2) & " TB"
-    ElseIf lngSize > 1073741824 Then
-        FormatSize = Round(lngSize / 1073741824, 2) & " GB"
-    ElseIf lngSize > 1048576 Then
-        FormatSize = Round(lngSize / 1048576, 2) & " MB"
-    ElseIf lngSize > 1024 Then
-        FormatSize = Round(lngSize / 1024, 2) & " KB"
-    Else
-        FormatSize = lngSize & " bytes"
-    End If
-End Function
-
-WScript.Echo "Plugin execution completed."
-```
-
-### 插件安装和使用
-
-1. **放置插件文件**：将插件文件(.js/.bat/.vbs)放入 `plugins/` 目录
+1. **放置插件文件**：将插件文件 (.js/.mjs) 放入当前目录的 `plugins/` 文件夹
 2. **在应用中加载**：
    - 打开云墨笔记
    - 菜单栏选择"插件" → "加载插件"
@@ -394,7 +234,10 @@ WScript.Echo "Plugin execution completed."
    - 菜单栏选择"插件" → "插件管理"
    - 可以查看、刷新和删除已安装的插件
 
-### 插件安全注意事项
+> 云墨笔记已取消对 `.bat` 批处理插件与 `.vbs` VBScript 插件的支持，仅保留
+> Node.js (.js/.mjs) 插件与 .qss 样式插件。
+
+#### 插件安全注意事项
 
 1. **只执行可信插件**：插件可以访问你的文件系统和网络
 2. **检查源代码**：在执行前务必检查插件的源代码

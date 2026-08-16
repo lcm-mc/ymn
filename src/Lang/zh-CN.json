@@ -126,7 +126,7 @@
         "plugin_load_failed": "加载插件失败：{error}",
         "plugin_exec_success": "插件 {name} 执行成功:\n{output}",
         "plugin_exec_failed": "插件 {name} 执行失败:\n{output}",
-        "plugin_help": "云墨笔记插件系统说明：\n\n支持的插件类型：\n- JavaScript (.js) - 需要 Node.js 环境\n- 批处理 (.bat) - Windows 批处理脚本\n- VBScript (.vbs) - Windows VBScript 脚本\n\n插件目录：当前目录下的 plugins/ 文件夹\n\n安全说明：\n- 仅执行您信任的插件\n- 插件可能访问您的文件系统和网络\n- 建议在执行前检查插件源码\n\n开发说明：\n- 用户可以使用 JavaScript 编写插件\n- 默认提供 OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math 等库支持\n- 其他库需要用户自行编写适配脚本\n- 建议用户编写 EXE/BAT/VBS 命令脚本，然后利用 OS 库调用",
+        "plugin_help": "云墨笔记插件系统说明：\n\n支持的插件类型：\n- Node.js (.js/.mjs) - 需要 Node.js 环境，可添加 GUI 控件、调用外部 Python 库与 Node.js 扩展\n- 样式包 (.qss) - Qt 样式\n\n插件目录：当前目录下的 plugins/ 文件夹\n\n安全说明：\n- 仅执行您信任的插件\n- 插件可能访问您的文件系统和网络\n- 建议在执行前检查插件源码\n\n开发说明：\n- 使用 JavaScript 编写插件，可访问全局对象 yunmo\n- 可读取/写入编辑器内容，创建控件，调用外部 Python 库\n- 需要帮助请前往 README.MD",
         "confirm_save_modified": "文档已被修改，是否保存？",
         "search_not_found": "找不到指定的文本",
         "replace_completed": "共替换了 {count} 处匹配项",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js未安装或不可用",
         "plugin_node_not_found": "Node.js未找到，请确保已安装Node.js并添加到PATH环境变量",
         "plugin_js_timeout": "JavaScript插件执行超时",
-        "plugin_cscript_not_found": "cscript未找到",
         "plugin_unsupported_type": "不支持的插件类型：{ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "文本文件 (*.txt)",
         "python": "Python 文件 (*.py)",
         "all_files": "所有文件 (*)",
-        "plugin_files": "插件文件 (*.js *.bat *.vbs)",
-        "javascript": "JavaScript 文件 (*.js)",
-        "batch": "批处理文件 (*.bat)",
-        "vbscript": "VBScript 文件 (*.vbs)"
+        "plugin_files": "插件文件 (*.js *.mjs *.qss)",
+        "javascript": "JavaScript 文件 (*.js *.mjs)",
+        "qt_style": "Qt 样式文件 (*.qss)"
     },
     "window_states": {
         "new_file": "新建文件",

@@ -78,7 +78,7 @@ class SystemIntegration:
             supported_extensions = [
                 '.txt', '.py', '.json', '.yaml', '.yml', '.xml', 
                 '.html', '.htm', '.css', '.qss', '.md', '.markdown',
-                '.ini', '.log', '.dat', '.js', '.bat', '.vbs'
+                '.ini', '.log', '.dat', '.js'
             ]
             
             # 为每个扩展名注册文件关联
@@ -328,7 +328,7 @@ StartupNotify=true
             supported_extensions = [
                 '.txt', '.py', '.json', '.yaml', '.yml', '.xml', 
                 '.html', '.htm', '.css', '.qss', '.md', '.markdown',
-                '.ini', '.log', '.dat', '.js', '.bat', '.vbs'
+                '.ini', '.log', '.dat', '.js'
             ]
             
             # 删除每个扩展名的注册信息

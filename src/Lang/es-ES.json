@@ -126,7 +126,7 @@
         "plugin_load_failed": "Error al cargar el complemento: {error}",
         "plugin_exec_success": "Complemento {name} ejecutado con éxito:\n{output}",
         "plugin_exec_failed": "Error al ejecutar el complemento {name}:\n{output}",
-        "plugin_help": "Sistema de complementos de Cloud Ink Notes:\n\nTipos de complementos admitidos:\n- JavaScript (.js) - Requiere entorno Node.js\n- Batch (.bat) - Script por lotes de Windows\n- VBScript (.vbs) - Script VBScript de Windows\n\nDirectorio de complementos: carpeta plugins/ en el directorio actual\n\nNotas de seguridad:\n- Ejecute solo complementos de confianza\n- Los complementos pueden acceder a su sistema de archivos y red\n- Se recomienda inspeccionar el código fuente del complemento antes de ejecutarlo\n\nNotas de desarrollo:\n- Los usuarios pueden escribir complementos usando JavaScript\n- Soporte predeterminado para OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Otras bibliotecas requieren que los usuarios escriban scripts de adaptación\n- Se recomienda escribir scripts EXE/BAT/VBS y llamarlos usando la biblioteca OS",
+        "plugin_help": "Sistema de complementos de Yunmo Note:\n\nTipos de complementos admitidos:\n- Node.js (.js/.mjs) - Requiere Node.js; puede añadir widgets de GUI, llamar bibliotecas Python externas y extensiones Node.js\n- Paquete de estilos (.qss) - Estilos Qt\n\nDirectorio de complementos: carpeta plugins/ en el directorio actual\n\nNotas de seguridad:\n- Ejecute solo complementos de confianza\n- Los complementos pueden acceder a su sistema de archivos y red\n- Se recomienda inspeccionar el código fuente del complemento antes de ejecutarlo\n\nNotas de desarrollo:\n- Escriba complementos en JavaScript; el objeto global yunmo está disponible\n- Leer/escribir contenido del editor, crear widgets, llamar bibliotecas Python externas\n- Consulte README.MD para más detalles",
         "confirm_save_modified": "El documento ha sido modificado. ¿Desea guardarlo?",
         "search_not_found": "No se puede encontrar el texto especificado",
         "replace_completed": "{count} ocurrencia(s) reemplazada(s)",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js no está instalado o no está disponible",
         "plugin_node_not_found": "No se encontró Node.js. Asegúrese de que Node.js esté instalado y añadido a la variable de entorno PATH",
         "plugin_js_timeout": "Tiempo de espera agotado al ejecutar el complemento JavaScript",
-        "plugin_cscript_not_found": "No se encontró cscript",
         "plugin_unsupported_type": "Tipo de complemento no compatible: {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "Archivos de texto (*.txt)",
         "python": "Archivos Python (*.py)",
         "all_files": "Todos los archivos (*)",
-        "plugin_files": "Archivos de complemento (*.js *.bat *.vbs)",
-        "javascript": "Archivos JavaScript (*.js)",
-        "batch": "Archivos por lotes (*.bat)",
-        "vbscript": "Archivos VBScript (*.vbs)"
+        "plugin_files": "Archivos de complemento (*.js *.mjs *.qss)",
+        "javascript": "Archivos JavaScript (*.js *.mjs)",
+        "qt_style": "Archivos de estilo Qt (*.qss)"
     },
     "window_states": {
         "new_file": "Nuevo archivo",

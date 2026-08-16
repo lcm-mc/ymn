@@ -55,9 +55,10 @@ Sprawdzanie składni dla:
 - qss – Wykorzystuje sprawdzanie CSS
 
 ### 3. System wtyczek
-- Wtyczki w JavaScript (.js)
-- Wtyczki w Batch (.bat)
-- Wtyczki w VBScript (.vbs)
+- Wtyczki Node.js (.js/.mjs) uruchamiane w podprocesie node z globalnym obiektem `yunmo`
+- Wtyczki mogą dodawać widgety GUI do prawego panelu wtyczek okna głównego
+- Wywoływanie zewnętrznych bibliotek Pythona (numpy, openpyxl, requests itd.) oraz rozszerzeń Node.js (require)
+- Wtyczki stylów .qss
 - Zarządzanie i wykonywanie wtyczek
 
 ### 4. Interfejs użytkownika
@@ -118,7 +119,7 @@ python3 src/main.py
 
 ### Tworzenie wtyczek w JavaScript
 
-Wtyczki JavaScript mogą być uruchamiane w środowisku Node.js z dostępem do zasobów systemowych i sieci.
+Yunmo Note obsługuje wtyczki Node.js (.js/.mjs). Są one uruchamiane w podprocesie node i korzystają z globalnego obiektu `yunmo`, aby: tworzyć i kontrolować widgety GUI (dodawane do prawego panelu wtyczek okna głównego), odczytywać i zapisywać zawartość edytora, wywoływać zewnętrzne biblioteki Pythona (numpy, openpyxl, requests itd.) oraz korzystać z rozszerzeń Node.js (natywne require: fs, path, http, moduły npm).
 
 #### Przykładowa wtyczka w JavaScript
 ```javascript
@@ -179,158 +180,64 @@ if (process.argv.length > 3) {
 }
 ```
 
-### Tworzenie wtyczek w Batch (Windows)
+### Widgety GUI Node.js
 
-#### Przykładowa wtyczka w Batch
-```batch
-@echo off
-echo Witaj z wtyczki Batch Yunmonote!
-echo Bieżący katalog: %CD%
-echo Platforma: Windows
-echo Data: %DATE%
-echo Czas: %TIME%
-dir /b
-pause
+Wtyczki mogą dodawać widgety Qt (QLabel, QPushButton, QLineEdit, QPlainTextEdit, QTextEdit, QCheckBox, QComboBox, QSpinBox, QListWidget) do prawego panelu wtyczek okna głównego. Nazwa zdarzenia kliknięcia to `click_<handle>`.
+
+#### Przykład widgetu GUI
+```javascript
+// gui-demo.js
+async function main() {
+  const status = await yunmo.createWidget('QLabel', { text: '' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: 'Wpisz tekst…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: 'Policz' });
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    await yunmo.setText(status, 'Znaki: ' + text.length);
+  });
+}
+main();
 ```
 
-#### Zaawansowany przykład wtyczki w Batch
-```batch
-@echo off
-setlocal enabledelayedexpansion
-echo Wtyczka tworzenia kopii zapasowej Yunmonote
-echo ============================================
+### Wywoływanie zewnętrznych bibliotek Pythona
 
-if "%~1"=="" (
-    echo Użycie: file-backup.bat ^<katalog-źródłowy^>
-    pause
-    exit /b 1
-)
+Za pomocą `yunmo.pyImport(module)` wtyczka może importować zewnętrzną bibliotekę Pythona (np. numpy, openpyxl, requests) i korzystać z jej funkcji i metod jako obiektu proxy. Wywołania metod zwracają obiekty Promise.
 
-set "SOURCE_DIR=%~1"
-set "BACKUP_DIR=%SOURCE_DIR%\backup_%date:~-4,4%%date:~-10,2%%date:~-7,2%_%time:~0,2%%time:~3,2%%time:~6,2%"
-set "BACKUP_DIR=%BACKUP_DIR: =0%"
-
-echo Katalog źródłowy: %SOURCE_DIR%
-echo Katalog kopii zapasowej: %BACKUP_DIR%
-
-if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
-
-for /f "delims=" %%i in ('dir /s /b "%SOURCE_DIR%" ^| findstr /v /i "\\backup_"') do (
-    if exist "%%i" (
-        set "REL_PATH=%%~pri"
-        set "REL_PATH=!REL_PATH:%SOURCE_DIR%=!"
-        set "TARGET_DIR=%BACKUP_DIR%!REL_PATH!"
-        if not exist "!TARGET_DIR!" mkdir "!TARGET_DIR!"
-        copy "%%i" "!TARGET_DIR!" >nul
-        echo Skopiowano: %%~nxi
-    )
-)
-
-echo Kopia zapasowa zakończona!
-pause
+#### Przykład z biblioteką numpy
+```javascript
+// python-demo.js
+async function main() {
+  const np = await yunmo.pyImport('numpy');
+  const arr = np['array']([1, 2, 3, 4, 5]);
+  const mean = await arr['mean']();
+  yunmo.log('numpy mean = ' + mean);
+}
+main();
 ```
 
-### Tworzenie wtyczek w VBScript (Windows)
+### API obiektu yunmo
 
-#### Przykładowa wtyczka w VBScript
-```vbscript
-' hello-world.vbs
-WScript.Echo "Witaj z wtyczki VBScript Yunmonote!"
+| Metoda | Opis |
+|---|---|
+| `log(...args)` | wypisz log |
+| `getEditorText()` / `setEditorText(text)` | odczyt/zapis zawartości edytora |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | operacje na zaznaczeniu |
+| `getEditorPath()` | ścieżka bieżącego pliku |
+| `createWidget(type, props)` | tworzy widget, zwraca uchwyt (props: text/placeholder/checked) |
+| `setText(handle, text)` / `getText(handle)` | ustawia/pobiera tekst widgetu |
+| `setWidgetProperty(handle, prop, value)` | ustawia właściwość widgetu (enabled/visible/tooltip itd.) |
+| `addToLayout(handle, index?)` | umieszcza widget w panelu wtyczek |
+| `on(name, handler)` | nasłuchuje zdarzeń hosta (np. kliknięcie `click_<handle>`) |
+| `pyImport(moduleName)` | importuje zewnętrzną bibliotekę Python, zwraca obiekt proxy |
+| `finish(result)` | kończy wtyczkę i zwraca wynik |
 
-Dim objFSO
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-WScript.Echo "Bieżący katalog: " & objFSO.GetAbsolutePathName(".")
-
-Dim objShell
-Set objShell = CreateObject("WScript.Shell")
-WScript.Echo "Platforma: Windows"
-
-Dim objFolder
-Set objFolder = objFSO.GetFolder(".")
-Dim objFile
-WScript.Echo "Pliki w bieżącym katalogu:"
-For Each objFile In objFolder.Files
-    WScript.Echo "- " & objFile.Name
-Next
-
-WScript.Echo "Wykonanie wtyczki zakończone."
-WScript.Quit
-```
-
-#### Zaawansowany przykład wtyczki w VBScript
-```vbscript
-' system-info.vbs
-Option Explicit
-
-Dim objFSO, objShell, objNetwork
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-Set objShell = CreateObject("WScript.Shell")
-Set objNetwork = CreateObject("WScript.Network")
-
-WScript.Echo "Wtyczka informacji systemowych Yunmonote"
-WScript.Echo "=========================================="
-
-WScript.Echo "Nazwa komputera: " & objNetwork.ComputerName
-WScript.Echo "Nazwa użytkownika: " & objNetwork.UserName
-WScript.Echo "System operacyjny: " & GetOSVersion()
-WScript.Echo "Dostępne dyski:"
-
-Dim objDriveCollection, objDrive
-Set objDriveCollection = objFSO.Drives
-For Each objDrive In objDriveCollection
-    If objDrive.IsReady Then
-        WScript.Echo "  " & objDrive.DriveLetter & ":\ - " & FormatSize(objDrive.TotalSize)
-    End If
-Next
-
-Dim strOutputFile
-strOutputFile = "system_info_" & Replace(Replace(Now, "/", ""), ":", "") & ".txt"
-
-Dim objOutputFile
-Set objOutputFile = objFSO.CreateTextFile(strOutputFile, True)
-objOutputFile.WriteLine "Raport informacji systemowych"
-objOutputFile.WriteLine "Wygenerowano: " & Now
-objOutputFile.WriteLine "Nazwa komputera: " & objNetwork.ComputerName
-objOutputFile.WriteLine "Nazwa użytkownika: " & objNetwork.UserName
-objOutputFile.WriteLine "System operacyjny: " & GetOSVersion()
-objOutputFile.Close
-
-WScript.Echo "Informacje systemowe zapisane w: " & strOutputFile
-WScript.Echo "Wykonanie wtyczki zakończone."
-
-Function GetOSVersion()
-    On Error Resume Next
-    Dim objWMIService, colOS, objOS
-    Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
-    Set colOS = objWMIService.ExecQuery("SELECT * FROM Win32_OperatingSystem")
-    For Each objOS In colOS
-        GetOSVersion = objOS.Caption & " " & objOS.Version
-        Exit For
-    Next
-    If Err.Number <> 0 Then
-        GetOSVersion = "Nieznany (Błąd WMI)"
-        Err.Clear
-    End If
-End Function
-
-Function FormatSize(lngSize)
-    If lngSize > 1099511627776 Then
-        FormatSize = Round(lngSize / 1099511627776, 2) & " TB"
-    ElseIf lngSize > 1073741824 Then
-        FormatSize = Round(lngSize / 1073741824, 2) & " GB"
-    ElseIf lngSize > 1048576 Then
-        FormatSize = Round(lngSize / 1048576, 2) & " MB"
-    ElseIf lngSize > 1024 Then
-        FormatSize = Round(lngSize / 1024, 2) & " KB"
-    Else
-        FormatSize = lngSize & " bajtów"
-    End If
-End Function
-```
+> **Uwaga:** Yunmo Note nie obsługuje już wtyczek wsadowych .bat ani wtyczek VBScript .vbs; obsługiwane są tylko wtyczki Node.js (.js/.mjs) i wtyczki stylów .qss.
 
 ### Instalacja i użytkowanie wtyczek
 
-1. **Umieść plik wtyczki**: Włóż plik (.js/.bat/.vbs) do katalogu `plugins/`
+1. **Umieść plik wtyczki**: Włóż plik (.js/.mjs) do katalogu `plugins/`
 2. **Załaduj w aplikacji**:
    - Otwórz Yunmonote
    - Pasek menu → "Wtyczki" → "Załaduj wtyczkę"

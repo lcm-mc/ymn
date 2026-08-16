@@ -55,9 +55,8 @@ Folgende Formate werden geprüft:
 - qss – Verwendet CSS-Prüfung
 
 ### 3. Plugin-System
-- JavaScript (.js)-Plugins
-- Batch (.bat)-Plugins
-- VBScript (.vbs)-Plugins
+- Node.js-Plugins (.js/.mjs) – können GUI-Widgets zum Plugin-Bereich hinzufügen, Editor-Inhalte lesen/schreiben, externe Python-Bibliotheken aufrufen und Node.js-Erweiterungen nutzen
+- QSS-Stil-Plugins (.qss)
 - Plugin-Verwaltung und -Ausführung
 
 ### 4. Benutzeroberfläche
@@ -118,7 +117,7 @@ python3 src/main.py
 
 ### JavaScript-Plugins
 
-JavaScript-Plugins können in der Node.js-Umgebung ausgeführt werden und bieten Zugriff auf Systemressourcen und Netzwerk.
+Die App unterstützt Node.js-Plugins (.js/.mjs). Sie laufen in einem Node.js-Unterprozess und verwenden das globale Objekt `yunmo`, um: GUI-Widgets zu erstellen und zu steuern (die im rechten Plugin-Bereich des Hauptfensters hinzugefügt werden), den Editor-Inhalt zu lesen/schreiben, externe Python-Bibliotheken (numpy, openpyxl, requests usw.) aufzurufen und Node.js-Erweiterungen (natives require: fs, path, http, npm-Module) zu nutzen.
 
 #### Beispiel-JavaScript-Plugin
 ```javascript
@@ -179,154 +178,60 @@ if (process.argv.length > 3) {
 }
 ```
 
-### Batch-Plugins (Windows)
+### Node.js-Plugin-GUI-Widgets
 
-#### Beispiel-Batch-Plugin
-```batch
-@echo off
-echo Hallo vom Yunmonote-Batch-Plugin!
-echo Aktuelles Verzeichnis: %CD%
-echo Plattform: Windows
-echo Datum: %DATE%
-echo Zeit: %TIME%
-dir /b
-pause
+Plugins können Qt-Widgets zum Plugin-Bereich hinzufügen. Unterstützte Widget-Typen: QLabel, QPushButton, QLineEdit, QPlainTextEdit, QTextEdit, QCheckBox, QComboBox, QSpinBox und QListWidget. Klick-Ereignisse werden über den Ereignisnamen `click_<handle>` abgehört.
+
+#### Beispiel-GUI-Plugin
+```javascript
+// gui-demo.js
+async function main() {
+  const status = await yunmo.createWidget('QLabel', { text: '' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: 'Text eingeben…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: 'Zählen' });
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    await yunmo.setText(status, 'Zeichen: ' + text.length);
+  });
+}
+main();
 ```
 
-#### Fortgeschrittenes Batch-Plugin
-```batch
-@echo off
-setlocal enabledelayedexpansion
-echo Yunmonote Datei-Backup-Plugin
-echo ==============================
+### Aufruf externer Python-Bibliotheken
 
-if "%~1"=="" (
-    echo Verwendung: file-backup.bat ^<Quellverzeichnis^>
-    pause
-    exit /b 1
-)
+Über `yunmo.pyImport(module)` können Plugins externe Python-Bibliotheken importieren und deren Funktionen aufrufen. Die Funktion gibt ein Proxy-Objekt zurück, über das Python-Funktionen und -Attribute vom Plugin aus genutzt werden können.
 
-set "SOURCE_DIR=%~1"
-set "BACKUP_DIR=%SOURCE_DIR%\backup_%date:~-4,4%%date:~-10,2%%date:~-7,2%_%time:~0,2%%time:~3,2%%time:~6,2%"
-set "BACKUP_DIR=%BACKUP_DIR: =0%"
-
-echo Quellverzeichnis: %SOURCE_DIR%
-echo Backup-Verzeichnis: %BACKUP_DIR%
-
-if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
-
-for /f "delims=" %%i in ('dir /s /b "%SOURCE_DIR%" ^| findstr /v /i "\\backup_"') do (
-    if exist "%%i" (
-        set "REL_PATH=%%~pri"
-        set "REL_PATH=!REL_PATH:%SOURCE_DIR%=!"
-        set "TARGET_DIR=%BACKUP_DIR%!REL_PATH!"
-        if not exist "!TARGET_DIR!" mkdir "!TARGET_DIR!"
-        copy "%%i" "!TARGET_DIR!" >nul
-        echo Kopiert: %%~nxi
-    )
-)
-
-echo Backup abgeschlossen!
-pause
+#### Beispiel-Python-Bibliothek
+```javascript
+// python-demo.js
+async function main() {
+  const np = await yunmo.pyImport('numpy');
+  const arr = np['array']([1, 2, 3, 4, 5]);
+  const mean = await arr['mean']();
+  yunmo.log('numpy mean = ' + mean);
+}
+main();
 ```
 
-### VBScript-Plugins (Windows)
+### yunmo-API-Referenz
 
-#### Beispiel-VBScript-Plugin
-```vbscript
-' hello-world.vbs
-WScript.Echo "Hallo vom Yunmonote-VBScript-Plugin!"
+| Methode | Beschreibung |
+| --- | --- |
+| `log(...args)` | Protokollausgabe |
+| `getEditorText()` / `setEditorText(text)` | Editor-Inhalt lesen/schreiben |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Auswahloperationen |
+| `getEditorPath()` | Pfad der aktuellen Datei |
+| `createWidget(type, props)` | Widget erstellen, gibt einen Handle zurück (props: text/placeholder/checked) |
+| `setText(handle, text)` / `getText(handle)` | Widget-Text setzen/abrufen |
+| `setWidgetProperty(handle, prop, value)` | Widget-Eigenschaft setzen (enabled/visible/tooltip usw.) |
+| `addToLayout(handle, index?)` | Widget in den Plugin-Bereich einfügen |
+| `on(name, handler)` | Auf Host-Ereignisse lauschen (z. B. Widget-Klick `click_<handle>`) |
+| `pyImport(moduleName)` | Externe Python-Bibliothek importieren, gibt ein Proxy-Objekt zurück |
+| `finish(result)` | Plugin beenden und ein Ergebnis zurückgeben |
 
-Dim objFSO
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-WScript.Echo "Aktuelles Verzeichnis: " & objFSO.GetAbsolutePathName(".")
-
-Dim objShell
-Set objShell = CreateObject("WScript.Shell")
-WScript.Echo "Plattform: Windows"
-
-Dim objFolder
-Set objFolder = objFSO.GetFolder(".")
-Dim objFile
-WScript.Echo "Dateien im aktuellen Verzeichnis:"
-For Each objFile In objFolder.Files
-    WScript.Echo "- " & objFile.Name
-Next
-
-WScript.Echo "Plugin-Ausführung abgeschlossen."
-WScript.Quit
-```
-
-#### Fortgeschrittenes VBScript-Plugin
-```vbscript
-' system-info.vbs
-Option Explicit
-
-Dim objFSO, objShell, objNetwork
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-Set objShell = CreateObject("WScript.Shell")
-Set objNetwork = CreateObject("WScript.Network")
-
-WScript.Echo "Yunmonote Systeminformations-Plugin"
-WScript.Echo "====================================="
-
-WScript.Echo "Computername: " & objNetwork.ComputerName
-WScript.Echo "Benutzername: " & objNetwork.UserName
-WScript.Echo "Betriebssystem: " & GetOSVersion()
-WScript.Echo "Verfügbare Laufwerke:"
-
-Dim objDriveCollection, objDrive
-Set objDriveCollection = objFSO.Drives
-For Each objDrive In objDriveCollection
-    If objDrive.IsReady Then
-        WScript.Echo "  " & objDrive.DriveLetter & ":\ - " & FormatSize(objDrive.TotalSize)
-    End If
-Next
-
-Dim strOutputFile
-strOutputFile = "system_info_" & Replace(Replace(Now, "/", ""), ":", "") & ".txt"
-
-Dim objOutputFile
-Set objOutputFile = objFSO.CreateTextFile(strOutputFile, True)
-objOutputFile.WriteLine "Systeminformationsbericht"
-objOutputFile.WriteLine "Erstellt am: " & Now
-objOutputFile.WriteLine "Computername: " & objNetwork.ComputerName
-objOutputFile.WriteLine "Benutzername: " & objNetwork.UserName
-objOutputFile.WriteLine "Betriebssystem: " & GetOSVersion()
-objOutputFile.Close
-
-WScript.Echo "Systeminformationen gespeichert in: " & strOutputFile
-WScript.Echo "Plugin-Ausführung abgeschlossen."
-
-Function GetOSVersion()
-    On Error Resume Next
-    Dim objWMIService, colOS, objOS
-    Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
-    Set colOS = objWMIService.ExecQuery("SELECT * FROM Win32_OperatingSystem")
-    For Each objOS In colOS
-        GetOSVersion = objOS.Caption & " " & objOS.Version
-        Exit For
-    Next
-    If Err.Number <> 0 Then
-        GetOSVersion = "Unbekannt (WMI-Fehler)"
-        Err.Clear
-    End If
-End Function
-
-Function FormatSize(lngSize)
-    If lngSize > 1099511627776 Then
-        FormatSize = Round(lngSize / 1099511627776, 2) & " TB"
-    ElseIf lngSize > 1073741824 Then
-        FormatSize = Round(lngSize / 1073741824, 2) & " GB"
-    ElseIf lngSize > 1048576 Then
-        FormatSize = Round(lngSize / 1048576, 2) & " MB"
-    ElseIf lngSize > 1024 Then
-        FormatSize = Round(lngSize / 1024, 2) & " KB"
-    Else
-        FormatSize = lngSize & " Bytes"
-    End If
-End Function
-```
+> **Hinweis:** Yunmo Note unterstützt keine .bat-Batch-Plugins und keine .vbs-VBScript-Plugins mehr; unterstützt werden nur noch Node.js-Plugins (.js/.mjs) und QSS-Stil-Plugins (.qss).
 
 ### Plugin-Installation und -Nutzung
 

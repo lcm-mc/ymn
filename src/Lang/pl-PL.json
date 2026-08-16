@@ -126,7 +126,7 @@
         "plugin_load_failed": "Nie udało się załadować wtyczki: {error}",
         "plugin_exec_success": "Pomyślnie wykonano wtyczkę {name}:\n{output}",
         "plugin_exec_failed": "Nie udało się wykonać wtyczki {name}:\n{output}",
-        "plugin_help": "System wtyczek Cloud Ink Notes:\n\nObsługiwane typy wtyczek:\n- JavaScript (.js) - Wymaga środowiska Node.js\n- Batch (.bat) - Skrypt wsadowy Windows\n- VBScript (.vbs) - Skrypt Windows VBScript\n\nKatalog wtyczek: folder plugins/ w bieżącym katalogu\n\nWskazówki dotyczące bezpieczeństwa:\n- Uruchamiaj tylko zaufane wtyczki\n- Wtyczki mogą uzyskiwać dostęp do systemu plików i sieci\n- Zaleca się sprawdzenie kodu źródłowego wtyczki przed uruchomieniem\n\nWskazówki dotyczące programowania:\n- Użytkownicy mogą pisać wtyczki w JavaScript\n- Domyślne wsparcie dla bibliotek OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Inne biblioteki wymagają napisania przez użytkownika skryptów adaptacyjnych\n- Zaleca się pisanie skryptów poleceń EXE/BAT/VBS i wywoływanie ich za pomocą biblioteki OS",
+        "plugin_help": "System wtyczek Yunmo Note:\n\nObsługiwane typy wtyczek:\n- Node.js (.js/.mjs) - Wymaga Node.js; dodaje widżety GUI, wywołuje zewnętrzne biblioteki Python i rozszerzenia Node.js\n- Pakiet stylów (.qss) - Style Qt\n\nKatalog wtyczek: folder plugins/ w bieżącym katalogu\n\nWskazówki dotyczące bezpieczeństwa:\n- Uruchamiaj tylko zaufane wtyczki\n- Wtyczki mogą uzyskiwać dostęp do systemu plików i sieci\n- Zaleca się sprawdzenie kodu źródłowego wtyczki przed uruchomieniem\n\nWskazówki dotyczące programowania:\n- Pisz wtyczki w JavaScript; dostępny jest globalny obiekt yunmo\n- Czytaj/zapisuj zawartość edytora, twórz widżety, wywołuj zewnętrzne biblioteki Python\n- Szczegóły w README.MD",
         "confirm_save_modified": "Dokument został zmodyfikowany. Czy chcesz go zapisać?",
         "search_not_found": "Nie można znaleźć określonego tekstu",
         "replace_completed": "Zamieniono {count} wystąpień",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js nie jest zainstalowany lub jest niedostępny",
         "plugin_node_not_found": "Nie znaleziono Node.js. Upewnij się, że Node.js jest zainstalowany i dodany do zmiennej środowiskowej PATH",
         "plugin_js_timeout": "Przekroczono czas wykonania wtyczki JavaScript",
-        "plugin_cscript_not_found": "Nie znaleziono cscript",
         "plugin_unsupported_type": "Nieobsługiwany typ wtyczki: {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "Pliki tekstowe (*.txt)",
         "python": "Pliki Python (*.py)",
         "all_files": "Wszystkie pliki (*)",
-        "plugin_files": "Pliki wtyczek (*.js *.bat *.vbs)",
-        "javascript": "Pliki JavaScript (*.js)",
-        "batch": "Pliki wsadowe (*.bat)",
-        "vbscript": "Pliki VBScript (*.vbs)"
+        "plugin_files": "Pliki wtyczek (*.js *.mjs *.qss)",
+        "javascript": "Pliki JavaScript (*.js *.mjs)",
+        "qt_style": "Pliki stylów Qt (*.qss)"
     },
     "window_states": {
         "new_file": "Nowy plik",

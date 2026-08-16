@@ -3,3 +3,6 @@
 main.spec
 dist
 build
+__pycache__
+*.pyc
+.gitignore.tmp

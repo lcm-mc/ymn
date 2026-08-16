@@ -126,7 +126,7 @@
         "plugin_load_failed": "Failed to load plugin: {error}",
         "plugin_exec_success": "Plugin {name} executed successfully:\n{output}",
         "plugin_exec_failed": "Plugin {name} execution failed:\n{output}",
-        "plugin_help": "Cloud Ink Notes Plugin System:\n\nSupported plugin types:\n- JavaScript (.js) - Requires Node.js environment\n- Batch (.bat) - Windows batch script\n- VBScript (.vbs) - Windows VBScript\n\nPlugin Directory: plugins/ folder in the current directory\n\nSecurity Notes:\n- Only execute plugins you trust\n- Plugins may access your file system and network\n- It is recommended to inspect plugin source code before execution\n\nDevelopment Notes:\n- Users can write plugins using JavaScript\n- Default support for OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math libraries\n- Other libraries require users to write adaptation scripts\n- It is recommended to write EXE/BAT/VBS command scripts and call them using the OS library",
+        "plugin_help": "Yunmo Note Plugin System:\n\nSupported plugin types:\n- Node.js (.js/.mjs) - Requires Node.js; can add GUI widgets, call external Python libraries and Node.js extensions\n- Style pack (.qss) - Qt styles\n\nPlugin Directory: plugins/ folder in the current directory\n\nSecurity Notes:\n- Only execute plugins you trust\n- Plugins may access your file system and network\n- It is recommended to inspect plugin source code before execution\n\nDevelopment Notes:\n- Write plugins in JavaScript; the global object yunmo is available\n- Read/write editor content, create widgets, call external Python libraries\n- See README.MD for details",
         "confirm_save_modified": "The document has been modified. Do you want to save it?",
         "search_not_found": "Cannot find the specified text",
         "replace_completed": "Replaced {count} occurrence(s)",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js is not installed or unavailable",
         "plugin_node_not_found": "Node.js not found. Please make sure Node.js is installed and added to the PATH environment variable",
         "plugin_js_timeout": "JavaScript plugin execution timed out",
-        "plugin_cscript_not_found": "cscript not found",
         "plugin_unsupported_type": "Unsupported plugin type: {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "Text Files (*.txt)",
         "python": "Python Files (*.py)",
         "all_files": "All Files (*)",
-        "plugin_files": "Plugin Files (*.js *.bat *.vbs)",
-        "javascript": "JavaScript Files (*.js)",
-        "batch": "Batch Files (*.bat)",
-        "vbscript": "VBScript Files (*.vbs)"
+        "plugin_files": "Plugin Files (*.js *.mjs *.qss)",
+        "javascript": "JavaScript Files (*.js *.mjs)",
+        "qt_style": "Qt Style Files (*.qss)"
     },
     "window_states": {
         "new_file": "New File",

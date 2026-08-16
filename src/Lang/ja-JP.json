@@ -126,7 +126,7 @@
         "plugin_load_failed": "プラグインのロードに失敗しました：{error}",
         "plugin_exec_success": "プラグイン {name} が正常に実行されました:\n{output}",
         "plugin_exec_failed": "プラグイン {name} の実行に失敗しました:\n{output}",
-        "plugin_help": "Cloud Ink Notes プラグインシステム:\n\nサポートされているプラグインタイプ:\n- JavaScript (.js) - Node.js 環境が必要\n- バッチ (.bat) - Windows バッチスクリプト\n- VBScript (.vbs) - Windows VBScript\n\nプラグインディレクトリ：現在のディレクトリの plugins/ フォルダ\n\nセキュリティに関する注意:\n- 信頼できるプラグインのみを実行してください\n- プラグインはファイルシステムやネットワークにアクセスする可能性があります\n- 実行前にプラグインのソースコードを確認することを推奨します\n\n開発に関する注意:\n- ユーザーは JavaScript でプラグインを作成できます\n- OS、MySQL、PyQt6、Numpy、OpenCV、Pillow、Math ライブラリのデフォルトサポート\n- 他のライブラリにはユーザーによる適応スクリプトの作成が必要\n- EXE/BAT/VBS コマンドスクリプトを作成し、OS ライブラリを使用して呼び出すことを推奨します",
+        "plugin_help": "Yunmo Note プラグインシステム:\n\nサポートされているプラグインタイプ:\n- Node.js (.js/.mjs) - Node.js が必要。GUIウィジェットの追加、外部PythonライブラリやNode.js拡張の呼び出しが可能\n- スタイルパック (.qss) - Qt スタイル\n\nプラグインディレクトリ：現在のディレクトリの plugins/ フォルダ\n\nセキュリティに関する注意:\n- 信頼できるプラグインのみを実行してください\n- プラグインはファイルシステムやネットワークにアクセスする可能性があります\n- 実行前にプラグインのソースコードを確認することを推奨します\n\n開発に関する注意:\n- JavaScript でプラグインを記述。グローバルオブジェクト yunmo が利用可能\n- エディタ内容の読み書き、ウィジェット作成、外部Pythonライブラリの呼び出し\n- 詳細は README.MD を参照",
         "confirm_save_modified": "ドキュメントが変更されています。保存しますか？",
         "search_not_found": "指定されたテキストが見つかりません",
         "replace_completed": "{count} 件置換しました",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.jsがインストールされていないか、利用できません",
         "plugin_node_not_found": "Node.jsが見つかりません。Node.jsがインストールされ、PATH環境変数に追加されていることを確認してください",
         "plugin_js_timeout": "JavaScriptプラグインの実行がタイムアウトしました",
-        "plugin_cscript_not_found": "cscriptが見つかりません",
         "plugin_unsupported_type": "サポートされていないプラグインタイプ：{ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "テキストファイル (*.txt)",
         "python": "Python ファイル (*.py)",
         "all_files": "すべてのファイル (*)",
-        "plugin_files": "プラグインファイル (*.js *.bat *.vbs)",
-        "javascript": "JavaScript ファイル (*.js)",
-        "batch": "バッチファイル (*.bat)",
-        "vbscript": "VBScript ファイル (*.vbs)"
+        "plugin_files": "プラグインファイル (*.js *.mjs *.qss)",
+        "javascript": "JavaScript ファイル (*.js *.mjs)",
+        "qt_style": "Qt スタイルファイル (*.qss)"
     },
     "window_states": {
         "new_file": "新しいファイル",

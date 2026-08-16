@@ -55,9 +55,8 @@
 - qss – Использует проверку CSS
 
 ### 3. Система плагинов
-- Плагины на JavaScript (.js)
-- Плагины на Batch (.bat)
-- Плагины на VBScript (.vbs)
+- Плагины на Node.js (.js/.mjs) — добавление виджетов GUI, чтение/запись содержимого редактора, вызов внешних библиотек Python и расширений Node.js
+- Плагины стилей на QSS (.qss)
 - Управление и выполнение плагинов
 
 ### 4. Пользовательский интерфейс
@@ -118,7 +117,9 @@ python3 src/main.py
 
 ### Разработка плагинов на JavaScript
 
-Плагины на JavaScript могут выполняться в среде Node.js с доступом к системным ресурсам и сети.
+Yunmo Note поддерживает плагины Node.js (.js/.mjs). Они выполняются в дочернем процессе node и используют глобальный объект `yunmo` для: создания и управления виджетами GUI (добавляются в правую панель плагинов главного окна), чтения/записи содержимого редактора, вызова внешних библиотек Python (numpy, openpyxl, requests и т.д.), а также использования расширений Node.js (встроенный require: fs, path, http, npm-модули).
+
+> **Примечание:** Yunmo Note больше не поддерживает пакетные плагины .bat и плагины VBScript .vbs; поддерживаются только плагины Node.js (.js/.mjs) и плагины стилей .qss.
 
 #### Пример плагина на JavaScript
 ```javascript
@@ -179,158 +180,61 @@ if (process.argv.length > 3) {
 }
 ```
 
-### Разработка плагинов на Batch (Windows)
+### Виджеты GUI Node.js
 
-#### Пример плагина на Batch
-```batch
-@echo off
-echo Привет от Batch-плагина Yunmonote!
-echo Текущая директория: %CD%
-echo Платформа: Windows
-echo Дата: %DATE%
-echo Время: %TIME%
-dir /b
-pause
+Плагины могут добавлять виджеты Qt в правую панель плагинов главного окна. Поддерживаются следующие типы виджетов: QLabel, QPushButton, QLineEdit, QPlainTextEdit, QTextEdit, QCheckBox, QComboBox, QSpinBox, QListWidget. Событие клика по кнопке называется `click_<handle>`.
+
+#### Пример виджета GUI
+```javascript
+// gui-demo.js
+async function main() {
+  const status = await yunmo.createWidget('QLabel', { text: '' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: 'Введите текст…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: 'Посчитать' });
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    await yunmo.setText(status, 'Символов: ' + text.length);
+  });
+}
+main();
 ```
 
-#### Расширенный пример плагина на Batch
-```batch
-@echo off
-setlocal enabledelayedexpansion
-echo Плагин резервного копирования Yunmonote
-echo ========================================
+### Вызов внешних библиотек Python
 
-if "%~1"=="" (
-    echo Использование: file-backup.bat ^<исходная-директория^>
-    pause
-    exit /b 1
-)
+С помощью метода `yunmo.pyImport(module)` плагин может импортировать внешнюю библиотеку Python (numpy, openpyxl, requests и т.д.) и вызывать её функции. Метод возвращает объект-прокси, через который можно обращаться к атрибутам и методам библиотеки.
 
-set "SOURCE_DIR=%~1"
-set "BACKUP_DIR=%SOURCE_DIR%\backup_%date:~-4,4%%date:~-10,2%%date:~-7,2%_%time:~0,2%%time:~3,2%%time:~6,2%"
-set "BACKUP_DIR=%BACKUP_DIR: =0%"
-
-echo Исходная директория: %SOURCE_DIR%
-echo Директория резервной копии: %BACKUP_DIR%
-
-if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
-
-for /f "delims=" %%i in ('dir /s /b "%SOURCE_DIR%" ^| findstr /v /i "\\backup_"') do (
-    if exist "%%i" (
-        set "REL_PATH=%%~pri"
-        set "REL_PATH=!REL_PATH:%SOURCE_DIR%=!"
-        set "TARGET_DIR=%BACKUP_DIR%!REL_PATH!"
-        if not exist "!TARGET_DIR!" mkdir "!TARGET_DIR!"
-        copy "%%i" "!TARGET_DIR!" >nul
-        echo Скопировано: %%~nxi
-    )
-)
-
-echo Резервное копирование завершено!
-pause
+#### Пример вызова библиотеки Python
+```javascript
+// python-demo.js
+async function main() {
+  const np = await yunmo.pyImport('numpy');
+  const arr = np['array']([1, 2, 3, 4, 5]);
+  const mean = await arr['mean']();
+  yunmo.log('numpy mean = ' + mean);
+}
 ```
 
-### Разработка плагинов на VBScript (Windows)
+### Справочник API yunmo
 
-#### Пример плагина на VBScript
-```vbscript
-' hello-world.vbs
-WScript.Echo "Привет от VBScript-плагина Yunmonote!"
-
-Dim objFSO
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-WScript.Echo "Текущая директория: " & objFSO.GetAbsolutePathName(".")
-
-Dim objShell
-Set objShell = CreateObject("WScript.Shell")
-WScript.Echo "Платформа: Windows"
-
-Dim objFolder
-Set objFolder = objFSO.GetFolder(".")
-Dim objFile
-WScript.Echo "Файлы в текущей директории:"
-For Each objFile In objFolder.Files
-    WScript.Echo "- " & objFile.Name
-Next
-
-WScript.Echo "Выполнение плагина завершено."
-WScript.Quit
-```
-
-#### Расширенный пример плагина на VBScript
-```vbscript
-' system-info.vbs
-Option Explicit
-
-Dim objFSO, objShell, objNetwork
-Set objFSO = CreateObject("Scripting.FileSystemObject")
-Set objShell = CreateObject("WScript.Shell")
-Set objNetwork = CreateObject("WScript.Network")
-
-WScript.Echo "Плагин системной информации Yunmonote"
-WScript.Echo "======================================="
-
-WScript.Echo "Имя компьютера: " & objNetwork.ComputerName
-WScript.Echo "Имя пользователя: " & objNetwork.UserName
-WScript.Echo "Операционная система: " & GetOSVersion()
-WScript.Echo "Доступные диски:"
-
-Dim objDriveCollection, objDrive
-Set objDriveCollection = objFSO.Drives
-For Each objDrive In objDriveCollection
-    If objDrive.IsReady Then
-        WScript.Echo "  " & objDrive.DriveLetter & ":\ - " & FormatSize(objDrive.TotalSize)
-    End If
-Next
-
-Dim strOutputFile
-strOutputFile = "system_info_" & Replace(Replace(Now, "/", ""), ":", "") & ".txt"
-
-Dim objOutputFile
-Set objOutputFile = objFSO.CreateTextFile(strOutputFile, True)
-objOutputFile.WriteLine "Отчёт о системной информации"
-objOutputFile.WriteLine "Создан: " & Now
-objOutputFile.WriteLine "Имя компьютера: " & objNetwork.ComputerName
-objOutputFile.WriteLine "Имя пользователя: " & objNetwork.UserName
-objOutputFile.WriteLine "Операционная система: " & GetOSVersion()
-objOutputFile.Close
-
-WScript.Echo "Системная информация сохранена в: " & strOutputFile
-WScript.Echo "Выполнение плагина завершено."
-
-Function GetOSVersion()
-    On Error Resume Next
-    Dim objWMIService, colOS, objOS
-    Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
-    Set colOS = objWMIService.ExecQuery("SELECT * FROM Win32_OperatingSystem")
-    For Each objOS In colOS
-        GetOSVersion = objOS.Caption & " " & objOS.Version
-        Exit For
-    Next
-    If Err.Number <> 0 Then
-        GetOSVersion = "Неизвестно (Ошибка WMI)"
-        Err.Clear
-    End If
-End Function
-
-Function FormatSize(lngSize)
-    If lngSize > 1099511627776 Then
-        FormatSize = Round(lngSize / 1099511627776, 2) & " TB"
-    ElseIf lngSize > 1073741824 Then
-        FormatSize = Round(lngSize / 1073741824, 2) & " GB"
-    ElseIf lngSize > 1048576 Then
-        FormatSize = Round(lngSize / 1048576, 2) & " MB"
-    ElseIf lngSize > 1024 Then
-        FormatSize = Round(lngSize / 1024, 2) & " KB"
-    Else
-        FormatSize = lngSize & " байт"
-    End If
-End Function
-```
+| Метод | Описание |
+| --- | --- |
+| `log(...args)` | Вывод лога |
+| `getEditorText()` / `setEditorText(text)` | Чтение/запись содержимого редактора |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Операции с выделением |
+| `getEditorPath()` | Путь к текущему файлу |
+| `createWidget(type, props)` | Создать виджет, возвращает дескриптор (props: text/placeholder/checked) |
+| `setText(handle, text)` / `getText(handle)` | Задать/получить текст виджета |
+| `setWidgetProperty(handle, prop, value)` | Задать свойство виджета (enabled/visible/tooltip и т.д.) |
+| `addToLayout(handle, index?)` | Поместить виджет в панель плагинов |
+| `on(name, handler)` | Прослушивать события хоста (например, клик `click_<handle>`) |
+| `pyImport(moduleName)` | Импортировать внешнюю библиотеку Python, возвращает объект-прокси |
+| `finish(result)` | Завершить плагин и вернуть результат |
 
 ### Установка и использование плагинов
 
-1. **Разместите файл плагина**: Поместите файл (.js/.bat/.vbs) в директорию `plugins/`
+1. **Разместите файл плагина**: Поместите файл (.js/.mjs) в директорию `plugins/`
 2. **Загрузка в приложении**:
    - Откройте Yunmonote
    - Строка меню → "Плагины" → "Загрузить плагин"

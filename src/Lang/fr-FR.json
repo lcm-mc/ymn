@@ -126,7 +126,7 @@
         "plugin_load_failed": "Échec du chargement du plugin : {error}",
         "plugin_exec_success": "Plugin {name} exécuté avec succès :\n{output}",
         "plugin_exec_failed": "Échec de l'exécution du plugin {name} :\n{output}",
-        "plugin_help": "Système de plugins Cloud Ink Notes :\n\nTypes de plugins pris en charge :\n- JavaScript (.js) - Nécessite un environnement Node.js\n- Batch (.bat) - Script batch Windows\n- VBScript (.vbs) - Script Windows VBScript\n\nRépertoire des plugins : dossier plugins/ dans le répertoire actuel\n\nNotes de sécurité :\n- N'exécutez que des plugins de confiance\n- Les plugins peuvent accéder à votre système de fichiers et réseau\n- Il est recommandé d'inspecter le code source du plugin avant exécution\n\nNotes de développement :\n- Les utilisateurs peuvent écrire des plugins en JavaScript\n- Support par défaut pour OS, MySQL, PyQt6, Numpy, OpenCV, Pillow, Math\n- Autres bibliothèques nécessitent des scripts d'adaptation\n- Il est recommandé d'écrire des scripts EXE/BAT/VBS et de les appeler via la bibliothèque OS",
+        "plugin_help": "Système de plugins Yunmo Note :\n\nTypes de plugins pris en charge :\n- Node.js (.js/.mjs) - Nécessite Node.js ; peut ajouter des widgets GUI, appeler des bibliothèques Python externes et des extensions Node.js\n- Pack de styles (.qss) - Styles Qt\n\nRépertoire des plugins : dossier plugins/ dans le répertoire actuel\n\nNotes de sécurité :\n- N'exécutez que des plugins de confiance\n- Les plugins peuvent accéder à votre système de fichiers et réseau\n- Il est recommandé d'inspecter le code source du plugin avant exécution\n\nNotes de développement :\n- Écrivez des plugins en JavaScript ; l'objet global yunmo est disponible\n- Lire/écrire le contenu de l'éditeur, créer des widgets, appeler des bibliothèques Python externes\n- Voir README.MD pour plus de détails",
         "confirm_save_modified": "Le document a été modifié. Voulez-vous l'enregistrer ?",
         "search_not_found": "Impossible de trouver le texte spécifié",
         "replace_completed": "{count} occurrence(s) remplacée(s)",
@@ -178,7 +178,6 @@
         "plugin_node_missing": "Node.js n'est pas installé ou indisponible",
         "plugin_node_not_found": "Node.js introuvable. Veuillez vous assurer que Node.js est installé et ajouté à la variable d'environnement PATH",
         "plugin_js_timeout": "Délai dépassé lors de l'exécution du plugin JavaScript",
-        "plugin_cscript_not_found": "cscript introuvable",
         "plugin_unsupported_type": "Type de plugin non pris en charge : {ext}"
     },
     "file_filters": {
@@ -196,10 +195,9 @@
         "text": "Fichiers texte (*.txt)",
         "python": "Fichiers Python (*.py)",
         "all_files": "Tous les fichiers (*)",
-        "plugin_files": "Fichiers plugin (*.js *.bat *.vbs)",
-        "javascript": "Fichiers JavaScript (*.js)",
-        "batch": "Fichiers batch (*.bat)",
-        "vbscript": "Fichiers VBScript (*.vbs)"
+        "plugin_files": "Fichiers plugin (*.js *.mjs *.qss)",
+        "javascript": "Fichiers JavaScript (*.js *.mjs)",
+        "qt_style": "Fichiers de style Qt (*.qss)"
     },
     "window_states": {
         "new_file": "Nouveau fichier",

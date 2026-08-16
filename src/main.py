@@ -100,8 +100,30 @@ class MainWindow(QMainWindow):
 
         # 创建中央高级文本编辑区域
         self.text_edit = AdvancedTextEdit()
-        self.setCentralWidget(self.text_edit)
-        logging.debug("已创建中央文本编辑区域")
+
+        # 插件面板：供 Node.js 插件添加 GUI 控件
+        self.plugin_panel_container = QScrollArea()
+        self.plugin_panel_container.setWidgetResizable(True)
+        self.plugin_panel_widget = QWidget()
+        self.plugin_panel_layout = QVBoxLayout(self.plugin_panel_widget)
+        self.plugin_panel_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.plugin_panel_layout.addStretch(1)
+        self.plugin_panel_container.setWidget(self.plugin_panel_widget)
+        self.plugin_panel_container.setMinimumWidth(240)
+        self.plugin_panel_container.setVisible(False)
+
+        # 主分栏：编辑器 + 插件面板
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.addWidget(self.text_edit)
+        self.splitter.addWidget(self.plugin_panel_container)
+        self.splitter.setStretchFactor(0, 1)
+        self.splitter.setStretchFactor(1, 0)
+        self.setCentralWidget(self.splitter)
+        self.splitter.setSizes([700, 260])
+
+        # 当前已启动的 Node 插件宿主（供停止管理）
+        self._node_plugin_hosts = []
+        logging.debug("已创建中央文本编辑区域与插件面板")
 
         # 从配置中恢复字体设置
         font_family = config_manager.get("font_family", "Microsoft YaHei")
@@ -374,8 +396,7 @@ class MainWindow(QMainWindow):
         return (
             self.lang_mgr.t('file_filters', 'plugin_files') + ';;' +
             self.lang_mgr.t('file_filters', 'javascript') + ';;' +
-            self.lang_mgr.t('file_filters', 'batch') + ';;' +
-            self.lang_mgr.t('file_filters', 'vbscript') + ';;' +
+            self.lang_mgr.t('file_filters', 'qt_style') + ';;' +
             self.lang_mgr.t('file_filters', 'all_files')
         )
     
@@ -848,7 +869,7 @@ class MainWindow(QMainWindow):
         self.cursor_pos_label.setText(self.lang_mgr.t('status_bar','line_col', line=line, col=col))
 
     def loadPlugin(self):
-        """加载插件（复制与执行在后台进行）。"""
+        """加载插件（复制到插件目录；Node.js 插件随后可经「执行插件」启动）。"""
         plugin_path, _ = QFileDialog.getOpenFileName(
             self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
             self._getPluginFilters()
@@ -858,47 +879,44 @@ class MainWindow(QMainWindow):
         if not plugin_path:
             return
 
-
         plugin_filename = os.path.basename(plugin_path)
-        dest_path = os.path.join("plugins", plugin_filename)
 
-        def _copy_and_apply():
+        def _copy():
             os.makedirs("plugins", exist_ok=True)
-            shutil.copy2(plugin_path, dest_path)
-            # 尝试执行/应用插件（如果支持）
-            try:
-
-                success, msg = plugin_manager.execute_plugin(dest_path)
-                return (success, msg)
-            except Exception as e:
-                logging.exception("执行插件时出错")
-                return e
+            dest = os.path.join("plugins", plugin_filename)
+            shutil.copy2(plugin_path, dest)
+            # 复制成功即记录到已加载列表（Node 插件还没启动，仅登记）
+            if plugin_manager.is_supported_plugin(dest):
+                plugin_manager.add_loaded_plugin(plugin_filename)
+            return dest
 
         def _on_done(res):
             if isinstance(res, Exception):
-                QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_load_failed', error=str(res), default=f'加载插件失败: {str(res)}'))
+                QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'),
+                                     self.lang_mgr.t('messages', 'plugin_load_failed', error=str(res),
+                                                     default=f'加载插件失败: {str(res)}'))
                 return
-            success, msg = res
-            if success:
-                QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded_applied', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载并应用'))
-            else:
-                QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_loaded', plugin=plugin_filename, default=f'插件 {plugin_filename} 已加载到插件目录'))
-                if msg:
-                    logging.warning(f"插件应用警告: {msg}")
+            QMessageBox.information(
+                self, self.lang_mgr.t('messages', 'success', default='成功'),
+                self.lang_mgr.t('messages', 'plugin_loaded', plugin=plugin_filename,
+                                default=f'插件 {plugin_filename} 已加载到插件目录。请使用「执行插件」来运行 Node.js 插件。'))
 
-        run_in_background(_copy_and_apply, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+        run_in_background(_copy, on_done=_on_done,
+                          on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
 
     def executePlugin(self):
-        """执行插件（后台执行以避免阻塞）。"""
-        available_plugins = plugin_manager.get_available_plugins()      #我不是男娘qaq
+        """执行插件。Node.js 插件通过 QProcess 以 JSON 桥接启动（可添加 GUI 控件）。"""
+        available_plugins = plugin_manager.get_available_plugins()
 
         if not available_plugins:
-            QMessageBox.information(self, self.lang_mgr.t('messages','info', default='提示'), self.lang_mgr.t('messages','no_plugins', default='没有找到可用的插件'))
+            QMessageBox.information(self, self.lang_mgr.t('messages', 'info', default='提示'),
+                                    self.lang_mgr.t('messages', 'no_plugins', default='没有找到可用的插件'))
             return
 
-        # 显示插件选择对话框
         plugin_name, ok = QInputDialog.getItem(
-            self, self.lang_mgr.t('dialogs','execute_plugin', default='执行插件'), self.lang_mgr.t('dialogs','select_plugin_to_run', default='选择要执行的插件:'), available_plugins, 0, False
+            self, self.lang_mgr.t('dialogs', 'execute_plugin', default='执行插件'),
+            self.lang_mgr.t('dialogs', 'select_plugin_to_run', default='选择要执行的插件:'),
+            available_plugins, 0, False
         )
         logging.info(f"用户选择执行插件: {plugin_name}, 确认: {ok}")
 
@@ -907,23 +925,111 @@ class MainWindow(QMainWindow):
 
         plugin_path = os.path.join("plugins", plugin_name)
 
-        def _exec():
-            return plugin_manager.execute_plugin(plugin_path)
+        if not plugin_manager.is_node_plugin(plugin_path):
+            # 非 Node 插件（如 .qss 样式包）沿用原有逻辑
+            def _exec():
+                return plugin_manager.execute_plugin(plugin_path)
 
-        def _on_done(res):
+            def _on_done(res):
+                if isinstance(res, Exception):
+                    QMessageBox.critical(self, self.lang_mgr.t('messages', 'plugin_exec_failed_title', default='插件执行失败'), str(res))
+                    logging.exception("插件执行异常")
+                    return
+                if res[0]:
+                    QMessageBox.information(self, self.lang_mgr.t('messages', 'plugin_exec_success_title', default='插件执行成功'),
+                                            self.lang_mgr.t('messages', 'plugin_exec_success_msg', plugin=plugin_name, output=res[1],
+                                                            default=f'插件 {plugin_name} 执行成功:\n{res[1]}'))
+                else:
+                    QMessageBox.critical(self, self.lang_mgr.t('messages', 'plugin_exec_failed_title', default='插件执行失败'),
+                                         self.lang_mgr.t('messages', 'plugin_exec_failed_msg', plugin=plugin_name, output=res[1],
+                                                         default=f'插件 {plugin_name} 执行失败:\n{res[1]}'))
+
+            run_in_background(_exec, on_done=_on_done,
+                              on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
+            return
+
+        # Node.js 插件：必须在 Qt 主线程启动（QProcess + 控件创建）
+        try:
+            from lib_1.node_plugin_host import NodePluginHost
+            host = NodePluginHost(self, plugin_path)
+            self._node_plugin_hosts.append(host)
+
+            def _on_finish(success, output):
+                if host in self._node_plugin_hosts:
+                    self._node_plugin_hosts.remove(host)
+                if success:
+                    QMessageBox.information(self, self.lang_mgr.t('messages', 'plugin_exec_success_title', default='插件执行成功'),
+                                            self.lang_mgr.t('messages', 'plugin_exec_success_msg', plugin=plugin_name, output=output,
+                                                            default=f'插件 {plugin_name} 执行成功:\n{output}'))
+                else:
+                    QMessageBox.critical(self, self.lang_mgr.t('messages', 'plugin_exec_failed_title', default='插件执行失败'),
+                                         self.lang_mgr.t('messages', 'plugin_exec_failed_msg', plugin=plugin_name, output=output,
+                                                         default=f'插件 {plugin_name} 执行失败:\n{output}'))
+
+            host.set_on_finish(_on_finish)
+            host.start()
+        except Exception as e:
+            logging.exception("启动 Node 插件失败")
+            QMessageBox.critical(self, self.lang_mgr.t('messages', 'plugin_exec_failed_title', default='插件执行失败'),
+                                 self.lang_mgr.t('messages', 'plugin_exec_failed_msg', plugin=plugin_name, output=str(e),
+                                                 default=f'插件 {plugin_name} 执行失败:\n{str(e)}'))
+
+    def stopActivePlugins(self):
+        """停止所有正在运行的 Node.js 插件。"""
+        for host in list(self._node_plugin_hosts):
             try:
-                success, output = res
-            except Exception as e:
-                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed_title', default='插件执行失败'), str(res))
-                logging.exception("插件执行异常")
-                return
+                host.stop()
+            except Exception:
+                logging.exception("停止插件失败")
+        self._node_plugin_hosts.clear()
 
-            if success:
-                QMessageBox.information(self, self.lang_mgr.t('messages','plugin_exec_success_title', default='插件执行成功'), self.lang_mgr.t('messages','plugin_exec_success_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行成功:\n{output}'))
-            else:
-                QMessageBox.critical(self, self.lang_mgr.t('messages','plugin_exec_failed_title', default='插件执行失败'), self.lang_mgr.t('messages','plugin_exec_failed_msg', plugin=plugin_name, output=output, default=f'插件 {plugin_name} 执行失败:\n{output}'))
+    # ---- NodePluginHost 控制器接口 --------------------------------------
+    def get_editor_text(self):
+        if self.text_edit:
+            try:
+                return self.text_edit.toPlainText()
+            except Exception:
+                return ''
+        return ''
 
-        run_in_background(_exec, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
+    def set_editor_text(self, text):
+        if self.text_edit:
+            self.text_edit.setPlainText(text)
+
+    def get_selected_text(self):
+        if self.text_edit:
+            try:
+                return self.text_edit.textCursor().selectedText()
+            except Exception:
+                return ''
+        return ''
+
+    def replace_selected_text(self, text):
+        if self.text_edit:
+            cursor = self.text_edit.textCursor()
+            if cursor.hasSelection():
+                cursor.insertText(text)
+                self.text_edit.setTextCursor(cursor)
+
+    def insert_text(self, text):
+        if self.text_edit:
+            self.text_edit.textCursor().insertText(text)
+
+    def get_editor_path(self):
+        return getattr(self, 'current_file_path', '') or ''
+
+    def add_plugin_widget(self, widget):
+        """把 Node 插件创建的控件放进插件面板布局。"""
+        if self.plugin_panel_container is None:
+            return
+        self.plugin_panel_container.setVisible(True)
+        # 去掉末尾的伸缩，把控件加到其前
+        items = self.plugin_panel_layout.count()
+        last = self.plugin_panel_layout.itemAt(items - 1) if items else None
+        if last is not None and last.spacerItem() is not None:
+            self.plugin_panel_layout.removeItem(last)
+        self.plugin_panel_layout.addWidget(widget)
+        self.plugin_panel_layout.addStretch(1)
 
     def managePlugins(self):
         """管理插件"""
@@ -933,13 +1039,12 @@ class MainWindow(QMainWindow):
 
     def showPluginHelp(self):
         """显示插件帮助"""
-        help_text = self.lang_mgr.t('dialogs','plugin_help', default="""
+        help_text = self.lang_mgr.t('dialogs', 'plugin_help', default="""
 云墨笔记插件系统说明：
 
 支持的插件类型：
-- JavaScript (.js) - 需要Node.js环境
-- 批处理 (.bat) - Windows批处理脚本
-- VBScript (.vbs) - Windows VBScript脚本
+- Node.js (.js/.mjs) - 需要 Node.js 环境，可添加 GUI 控件、调用外部 Python 库与 Node.js 扩展
+- 样式包 (.qss) - Qt 样式
 
 插件目录：当前目录下的 plugins/ 文件夹
 
@@ -949,10 +1054,11 @@ class MainWindow(QMainWindow):
 - 建议在执行前检查插件源码
 
 开发说明：
-- 用户可以使用JavaScript编写插件
-- 需要帮助请前往README.MD
+- 使用 JavaScript 编写插件，可访问全局对象 yunmo
+- 支持读取/写入编辑器内容、创建控件、调用外部 Python 库
+- 需要帮助请前往 README.MD
 """)
-        QMessageBox.information(self, self.lang_mgr.t('dialogs','plugin_help_title', default='插件帮助'), help_text)
+        QMessageBox.information(self, self.lang_mgr.t('dialogs', 'plugin_help_title', default='插件帮助'), help_text)
         logging.info("显示插件帮助信息")
 
     def closeEvent(self, event):
@@ -960,6 +1066,9 @@ class MainWindow(QMainWindow):
         # 停止系统监控
         self.stop_system_monitoring()
         logging.info("系统监控已停止")
+
+        # 停止正在运行的 Node.js 插件
+        self.stopActivePlugins()
 
         # 保存窗口尺寸到配置
         config_manager.set("window_width", self.width())

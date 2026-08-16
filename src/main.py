@@ -21,7 +21,6 @@ import threading
 import time
 import logging
 import shutil
-import psutil
 import platform
 from logging.handlers import RotatingFileHandler
 from PyQt6.QtWidgets import *
@@ -519,6 +518,7 @@ class MainWindow(QMainWindow):
 
     def update_system_resources(self):
         """更新系统资源使用情况（尽量非阻塞，减少 UI 更新）。"""
+        import psutil  # 懒加载以加快启动
         # 获取内存使用情况
         memory = psutil.virtual_memory()
         total_memory = memory.total / (1024 ** 2)  # MB
@@ -538,6 +538,7 @@ class MainWindow(QMainWindow):
 
     def start_system_monitoring(self):
         """启动系统监控定时器（间隔可通过配置修改，默认为2000ms）。"""
+        import psutil  # 懒加载以加快启动
         # 预热 CPU 采样，避免首次读取阻塞或不准确
         try:
             psutil.cpu_percent(interval=None)

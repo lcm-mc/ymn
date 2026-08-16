@@ -21,12 +21,8 @@ import yaml
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 import re
-import cssutils
 import logging
 from language_manager import get_language_manager
-
-# 禁用cssutils的日志输出
-cssutils.log.setLevel(logging.CRITICAL)
 
 
 def _ui_t(*keys, default=None, **kwargs):
@@ -193,6 +189,9 @@ class SyntaxChecker:
         :param content: CSS内容字符串
         :return: (is_valid, errors_list)
         """ #快来玩MC，我的Minecraft账号叫LCM_MC，服务器mcp7.rhymc.com:1054
+        # 懒加载：cssutils 较重，仅在真正检查 CSS 时导入，以加快应用启动
+        import cssutils
+        cssutils.log.setLevel(logging.CRITICAL)
         try:
             # 使用cssutils进行CSS语法检查
             parser = cssutils.CSSParser()

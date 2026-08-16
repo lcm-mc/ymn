@@ -30,15 +30,8 @@ def _ui_t(*keys, default=None, **kwargs):
         return default or '.'.join(keys)
 
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QDialog, QSplitter, QPlainTextEdit, QPushButton
-try:
-    # 尝试导入 PyQt6 的 WebEngine 组件
-    from PyQt6.QtWebEngineWidgets import QWebEngineView
-except Exception:
-# 无法导入或创建 WebEngine 时不崩溃，使用 QTextBrowser 作为备选（更稳定）
-    from PyQt6.QtWidgets import QTextBrowser as QWebEngineView
 
 from PyQt6.QtCore import Qt, QTimer
-import markdown
 import html
 import logging
 import subprocess
@@ -48,6 +41,33 @@ import os
 
 # 标记：当 QWebEngine 导致问题时，应用会回退到 QTextBrowser
 USE_WEBENGINE = True
+
+# 懒加载 WebEngine 视图类的缓存
+_webengine_view = None
+
+
+def _get_preview_view_class():
+    """懒加载 WebEngine 视图类；导入失败时回退到 QTextBrowser，加快启动。"""
+    global _webengine_view
+    if _webengine_view is not None:
+        return _webengine_view
+    try:
+        from PyQt6.QtWebEngineWidgets import QWebEngineView
+    except Exception:
+        from PyQt6.QtWidgets import QTextBrowser
+        _webengine_view = QTextBrowser
+        return _webengine_view
+    _webengine_view = QWebEngineView
+    return _webengine_view
+
+
+def _make_preview_view():
+    """创建预览视图：优先 WebEngine，失败回退 QTextBrowser。"""
+    try:
+        return _get_preview_view_class()()
+    except Exception:
+        from PyQt6.QtWidgets import QTextBrowser
+        return QTextBrowser()
 
 MAX_AUTO_PREVIEW_LINES = 2000
 
@@ -112,22 +132,22 @@ class PreviewWindow(QDialog):
                 logging.exception('启动外部预览子进程失败，回退到内嵌渲染: %s', e)
                 try:
                     if USE_WEBENGINE:
-                        self.preview_view = QWebEngineView()
+                        self.preview_view = _make_preview_view()
                     else:
                         raise RuntimeError('WebEngine 已禁用')
                 except Exception as e2:
-                    logging.warning('无法创建 QWebEngineView，回退到 QTextBrowser: %s', e2)
+                    logging.warning('无法创建预览视图，回退到 QTextBrowser: %s', e2)
                     from PyQt6.QtWidgets import QTextBrowser
                     self.preview_view = QTextBrowser()
         else:
-            # 继续使用内嵌渲染（QWebEngineView 或 QTextBrowser）
+            # 继续使用内嵌渲染（WebEngine 或 QTextBrowser）
             try:
                 if USE_WEBENGINE:
-                    self.preview_view = QWebEngineView()
+                    self.preview_view = _make_preview_view()
                 else:
                     raise RuntimeError('WebEngine 已禁用')
             except Exception as e:
-                logging.warning('无法创建 QWebEngineView，回退到 QTextBrowser: %s', e)
+                logging.warning('无法创建预览视图，回退到 QTextBrowser: %s', e)
                 from PyQt6.QtWidgets import QTextBrowser
                 self.preview_view = QTextBrowser()
 
@@ -278,8 +298,9 @@ class PreviewWindow(QDialog):
     def generate_html(self):
         """根据文件类型生成HTML内容"""
         if self.file_type == 'markdown' or self.file_type == 'md':
-            # 将Markdown转换为HTML
+            # 将Markdown转换为HTML（markdown 较重，仅在此处用到时才导入）
             try:
+                import markdown
                 html_content = markdown.markdown(self.content, extensions=[
                     'extra',      # 包含表格、脚注等额外功能
                     'codehilite', # 代码高亮

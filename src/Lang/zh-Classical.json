@@ -111,7 +111,9 @@
         "whole_word": "全詞匹配",
         "regex": "正則表達式",
         "select_plugin_first": "請先選擇欲刪除之插件",
-        "confirm_delete_plugin": "汝確定欲刪除插件 {plugin} 乎？"
+        "confirm_delete_plugin": "汝確定欲刪除插件 {plugin} 乎？",
+        "find_previous": "尋覓上個",
+        "highlight_all": "全部高亮"
     },
     "messages": {
         "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js未裝或不可用",
         "plugin_node_not_found": "未覓Node.js，請確已安裝且置於PATH",
         "plugin_js_timeout": "JavaScript插件執行逾時",
-        "plugin_unsupported_type": "不支持的插件類型：{ext}"
+        "plugin_unsupported_type": "不支持的插件類型：{ext}",
+        "match_index_status": "第 {cur} 之 {total} 處"
     },
     "file_filters": {
         "all_supported": "所有支援之格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

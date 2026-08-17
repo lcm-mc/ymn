@@ -111,7 +111,9 @@
         "whole_word": "Целое слово",
         "regex": "Регулярное выражение",
         "select_plugin_first": "Сначала выберите плагин для удаления",
-        "confirm_delete_plugin": "Вы действительно хотите удалить плагин {plugin}?"
+        "confirm_delete_plugin": "Вы действительно хотите удалить плагин {plugin}?",
+        "find_previous": "Найти предыдущее",
+        "highlight_all": "Подсветить всё"
     },
     "messages": {
         "confirm_register_assoc": "Вы действительно хотите зарегистрировать ассоциации файлов? Это сделает Облачные Чернильные Заметки одним из приложений по умолчанию для поддерживаемых типов файлов.\n\nПоддерживаемые типы файлов: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js не установлен или недоступен",
         "plugin_node_not_found": "Node.js не найден. Убедитесь, что Node.js установлен и добавлен в переменную окружения PATH",
         "plugin_js_timeout": "Превышено время выполнения JavaScript-плагина",
-        "plugin_unsupported_type": "Неподдерживаемый тип плагина: {ext}"
+        "plugin_unsupported_type": "Неподдерживаемый тип плагина: {ext}",
+        "match_index_status": "Совпадение {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "Все поддерживаемые форматы (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

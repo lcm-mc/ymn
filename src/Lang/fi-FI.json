@@ -111,7 +111,9 @@
         "whole_word": "Koko sana",
         "regex": "Säännöllinen lauseke",
         "select_plugin_first": "Valitse ensin poistettava liitännäinen",
-        "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {plugin}?"
+        "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {plugin}?",
+        "find_previous": "Etsi edellinen",
+        "highlight_all": "Korosta kaikki"
     },
     "messages": {
         "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js ei ole asennettu tai se ei ole käytettävissä",
         "plugin_node_not_found": "Node.js:ää ei löytynyt. Varmista, että Node.js on asennettu ja lisätty PATH-ympäristömuuttujaan",
         "plugin_js_timeout": "JavaScript-liitännäisen suoritus aikakatkaistiin",
-        "plugin_unsupported_type": "Tukematon liitännäistyyppi: {ext}"
+        "plugin_unsupported_type": "Tukematon liitännäistyyppi: {ext}",
+        "match_index_status": "Osuma {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "Kaikki tuetut muodot (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

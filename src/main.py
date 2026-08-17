@@ -1160,13 +1160,17 @@ class FindReplaceDialog(QDialog):
         self.editor = editor or getattr(parent, 'text_edit', None)
         self.replace_mode = replace_mode
         self._last_result = None
+        # 优化：维护完整匹配列表与当前索引，支持高亮全部/循环导航/第N处状态
+        self._matches = []          # [(start, end), ...]
+        self._match_index = -1      # 当前匹配在 _matches 内的索引（-1 无）
+        self._query = ''
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
 
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'find_replace', default='查找和替换'))
-        self.resize(420, 200)
+        self.resize(440, 210)
         self.setModal(False)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
 
@@ -1176,6 +1180,7 @@ class FindReplaceDialog(QDialog):
         self.search_label = QLabel(self.lang_mgr.t('dialogs', 'find', default='查找:'))
         self.search_edit = QLineEdit()
         self.search_edit.returnPressed.connect(self.findNext)
+        self.search_edit.textChanged.connect(self._on_query_changed)
         form.addWidget(self.search_label, 0, 0)
         form.addWidget(self.search_edit, 0, 1)
 
@@ -1189,6 +1194,9 @@ class FindReplaceDialog(QDialog):
         self.case_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'match_case', default='区分大小写'))
         self.whole_word_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'whole_word', default='全词匹配'))
         self.regex_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'regex', default='正则表达式'))
+        # 选项变化时自动重新搜索 + 更新高亮
+        for cb in (self.case_checkbox, self.whole_word_checkbox, self.regex_checkbox):
+            cb.toggled.connect(lambda _=None: self._on_options_changed())
 
         options_layout = QHBoxLayout()
         options_layout.addWidget(self.case_checkbox)
@@ -1203,9 +1211,18 @@ class FindReplaceDialog(QDialog):
         layout.addWidget(self.status_label)
 
         button_layout = QHBoxLayout()
+        prev_btn = QPushButton(self.lang_mgr.t('dialogs', 'find_previous', default='上一个'))
+        prev_btn.clicked.connect(self.findPrevious)
+        button_layout.addWidget(prev_btn)
+
         self.find_btn = QPushButton(self.lang_mgr.t('dialogs', 'find_next', default='查找下一个'))
         self.find_btn.clicked.connect(self.findNext)
         button_layout.addWidget(self.find_btn)
+
+        self.highlight_btn = QPushButton(self.lang_mgr.t('dialogs', 'highlight_all', default='全部高亮'))
+        self.highlight_btn.setCheckable(True)
+        self.highlight_btn.clicked.connect(self._toggle_highlight)
+        button_layout.addWidget(self.highlight_btn)
 
         self.replace_btn = QPushButton(self.lang_mgr.t('dialogs', 'replace', default='替换'))
         self.replace_btn.clicked.connect(self.replaceCurrent)
@@ -1224,7 +1241,69 @@ class FindReplaceDialog(QDialog):
             self.setWindowTitle(self.lang_mgr.t('dialogs', 'replace', default='替换'))
             self.find_btn.setText(self.lang_mgr.t('dialogs', 'find_next', default='查找下一个'))
             self.replace_btn.setText(self.lang_mgr.t('dialogs', 'replace', default='替换'))
+
+        # 快捷键：F3 下一个 / Shift+F3 上一个 / Ctrl+Enter 下一个 / Shift+Enter 上一个
+        for shortcut, slot in (
+            ('F3', self.findNext),
+            ('Shift+F3', self.findPrevious),
+            ('Ctrl+Return', self.findNext),
+            ('Shift+Return', self.findPrevious),
+        ):
+            action = QAction(self)
+            action.setShortcut(shortcut)
+            action.triggered.connect(slot)
+            self.addAction(action)
+
         self.search_edit.setFocus()
+
+    # -- 选项 / 输入变化自动重搜 ----------------------------------------
+    def _on_query_changed(self, _text):
+        self._schedule_research()
+
+    def _on_options_changed(self):
+        self._schedule_research()
+
+    def _schedule_research(self):
+        query = self.search_edit.text().strip()
+        if not query:
+            self._clear_search_state()
+            return
+        # 输入防抖：延迟 250ms 自动搜索并高亮
+        try:
+            self._research_timer.timeout.disconnect()
+        except Exception:
+            pass
+        if not hasattr(self, '_research_timer'):
+            from PyQt6.QtCore import QTimer
+            self._research_timer = QTimer(self)
+            self._research_timer.setSingleShot(True)
+            self._research_timer.timeout.connect(self._do_research)
+        self._research_timer.start(250)
+
+    def _do_research(self):
+        """静默重搜：更新匹配列表与计数；仅当高亮开关开启时高亮。"""
+        query = self.search_edit.text().strip()
+        if not query:
+            return
+        text = self.editor.toPlainText() if self.editor else ''
+        matches = self._collect_matches(text, query)
+        self._query = query
+        self._matches = matches
+        self._match_index = -1
+        if self.highlight_btn.isChecked():
+            self._refresh_highlight()
+        if matches:
+            self.status_label.setText(self._match_status_text(matches, -1))
+        else:
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+
+    def _match_status_text(self, matches, idx):
+        total = len(matches)
+        prefix_t = self.lang_mgr.t('messages', 'matches_found', default='已找到')
+        if idx is None or idx < 0:
+            return f'{prefix_t} {total} 处'
+        cur = idx + 1
+        return self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=cur, total=total)
 
     def _get_search_flags(self):
         flags = QTextDocument.FindFlag(0)
@@ -1306,45 +1385,180 @@ class FindReplaceDialog(QDialog):
         if not query:
             self.status_label.setText(self.lang_mgr.t('messages', 'empty_search', default='请输入要查找的内容'))
             return
-
         if self.editor is None:
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
+        # 若已有当前结果（query/size 匹配），直接按下一次（循环）
+        if self._matches and self._query == query:
+            matches = self._matches
+            cur_start = self.editor.textCursor().selectionStart()
+            # 指向严格大于当前匹配起点（光标）的下一个；若用当前索引则 +1
+            if 0 <= self._match_index < len(matches) and matches[self._match_index][0] <= cur_start:
+                nxt = (self._match_index + 1) % len(matches)
+            else:
+                nxt = self._next_index_from(cur_start)
+            self._go_to_match(nxt, loop=True)
+            return
+
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
-        worker = threading.Thread(target=self._search_worker, args=(query,), daemon=True)
+        worker = threading.Thread(target=self._search_worker, args=(query, True), daemon=True)
         worker.start()
 
-    def _search_worker(self, query):
-        t0 = time.time()
-        text = self.editor.toPlainText()
-        matches = self._collect_matches(text, query)
-        t1 = time.time()
-        logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
-        if matches:
-            first_match = matches[0]
-        else:
-            first_match = None
-        self.search_result_ready.emit({'count': len(matches), 'first': first_match, 'query': query})
-
-    def _on_search_result_ready(self, payload):
-        count = payload.get('count', 0)
-        if count == 0:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+    def findPrevious(self):
+        query = self.search_edit.text().strip()
+        if not query:
+            self.status_label.setText(self.lang_mgr.t('messages', 'empty_search', default='请输入要查找的内容'))
+            return
+        if self.editor is None:
+            self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
-        first = payload.get('first')
-        if first is None:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+        if self._matches and self._query == query:
+            matches = self._matches
+            cur_start = self.editor.textCursor().selectionStart()
+            prev = self._prev_index_from(cur_start)
+            self._go_to_match(prev, loop=True)
             return
 
-        start, end = first
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
+        worker = threading.Thread(target=self._search_worker, args=(query, False), daemon=True)
+        worker.start()
+
+    def _next_index_from(self, position):
+        """返回第一个匹配 start >= position 的索引；无则 0（循环）。"""
+        for i, (s, e) in enumerate(self._matches):
+            if s >= position:
+                return i
+        return 0
+
+    def _prev_index_from(self, position):
+        """返回最后一个匹配 start < position 的索引；无则最后一个（循环）。"""
+        for i in range(len(self._matches) - 1, -1, -1):
+            if self._matches[i][0] < position:
+                return i
+        return len(self._matches) - 1
+
+    def _go_to_match(self, index, loop=False):
+        """定位到第 index 个匹配，更新索引与状态栏。"""
+        matches = self._matches
+        if not matches:
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            return
+        index = index % len(matches)
+        self._match_index = index
+        start, end = matches[index]
         cursor = self.editor.textCursor()
         cursor.setPosition(start)
         cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
         self.editor.setTextCursor(cursor)
         self.editor.centerCursor()
-        self.status_label.setText(self.lang_mgr.t('messages', 'matches_found', default='已找到匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已找到 {count} 处匹配')
+        # 高亮：开关开启则高亮全部，否则仅高亮当前匹配作导航反馈
+        if self.highlight_btn.isChecked():
+            self._refresh_highlight()
+        else:
+            self._highlight_current_only()
+        total = len(matches)
+        cur = index + 1
+        msg = self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=cur, total=total)
+        self.status_label.setText(msg)
+
+    def _highlight_current_only(self):
+        """仅高亮当前匹配。"""
+        editor = self.editor
+        if editor is None:
+            return
+        doc = editor.document()
+        selections = []
+        i = self._match_index
+        if 0 <= i < len(self._matches):
+            s, e = self._matches[i]
+            extra = QTextEdit.ExtraSelection()
+            fmt = QTextCharFormat()
+            fmt.setBackground(QColor('#ffd54f'))
+            extra.format = fmt
+            cur = QTextCursor(doc)
+            cur.setPosition(s)
+            cur.setPosition(e, QTextCursor.MoveMode.KeepAnchor)
+            extra.cursor = cur
+            selections.append(extra)
+        editor.setExtraSelections(selections)
+
+    def _clear_search_state(self):
+        self._matches = []
+        self._match_index = -1
+        self._query = ''
+        self._clear_highlight()
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'ready', default='就绪'))
+
+    # -- 高亮 -------------------------------------------------------------
+    def _toggle_highlight(self, checked):
+        if checked:
+            self._refresh_highlight()
+            if not self._matches:
+                self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+        else:
+            self._clear_highlight()
+
+    def _refresh_highlight(self):
+        """高亮全部匹配；当前匹配用更醒目的颜色。"""
+        editor = self.editor
+        if editor is None:
+            return
+        doc = editor.document() if hasattr(editor, 'document') else None
+        if doc is None:
+            return
+        selections = []
+        for i, (s, e) in enumerate(self._matches):
+            extra = QTextEdit.ExtraSelection()
+            fmt = QTextCharFormat()
+            if i == self._match_index:
+                fmt.setBackground(QColor('#ffd54f'))   # 当前匹配：琥珀色
+            else:
+                fmt.setBackground(QColor('#fff59d'))   # 其余匹配：浅黄
+            extra.format = fmt
+            cur = QTextCursor(doc)
+            cur.setPosition(s)
+            cur.setPosition(e, QTextCursor.MoveMode.KeepAnchor)
+            extra.cursor = cur
+            selections.append(extra)
+        editor.setExtraSelections(selections)
+
+    def _clear_highlight(self):
+        if self.editor is not None:
+            try:
+                self.editor.setExtraSelections([])
+            except Exception:
+                pass
+
+    def _search_worker(self, query, forward):
+        t0 = time.time()
+        text = self.editor.toPlainText()
+        matches = self._collect_matches(text, query)
+        t1 = time.time()
+        logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
+        self.search_result_ready.emit({'count': len(matches), 'matches': matches, 'query': query, 'forward': forward})
+
+    def _on_search_result_ready(self, payload):
+        count = payload.get('count', 0)
+        matches = payload.get('matches') or []
+        self._query = payload.get('query', '')
+        self._matches = matches
+        self._match_index = -1
+
+        if count == 0:
+            self._clear_highlight()
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            return
+
+        forward = payload.get('forward', True)
+        # 定位：以当前光标为准找第一个（向后/向前）
+        cur_start = self.editor.textCursor().selectionStart()
+        if forward:
+            index = self._next_index_from(cur_start)
+        else:
+            index = self._prev_index_from(cur_start)
+        self._go_to_match(index)
 
     def replaceCurrent(self):
         query = self.search_edit.text().strip()
@@ -1358,19 +1572,38 @@ class FindReplaceDialog(QDialog):
 
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
-            selected_text = cursor.selectedText()
-            if selected_text and (selected_text == query or (not self.case_checkbox.isChecked() and selected_text.lower() == query.lower())):
-                cursor.insertText(replace_text)
-                self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
+            sel = cursor.selectedText()
+            if sel and (sel == query or (not self.case_checkbox.isChecked() and sel.lower() == query.lower())):
+                self._do_replace_current(cursor, replace_text)
                 return
 
+        # 没有选中匹配：先定位下一个匹配再替换
         self.findNext()
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
-            selected_text = cursor.selectedText()
-            if selected_text and (selected_text == query or (not self.case_checkbox.isChecked() and selected_text.lower() == query.lower())):
-                cursor.insertText(replace_text)         #替换匹配项
-                self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
+            sel = cursor.selectedText()
+            if sel and (sel == query or (not self.case_checkbox.isChecked() and sel.lower() == query.lower())):
+                self._do_replace_current(cursor, replace_text)
+
+    def _do_replace_current(self, cursor, replace_text):
+        """执行替换并把光标放到替换文本尾部，随后重新搜索并定位下一个匹配。"""
+        cursor.insertText(replace_text)
+        # 替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
+        query = self.search_edit.text().strip()
+        text = self.editor.toPlainText()
+        matches = self._collect_matches(text, query)
+        self._query = query
+        self._matches = matches
+        if matches:
+            pos = self.editor.textCursor().selectionStart()
+            nxt = self._next_index_from(pos)
+            self._go_to_match(nxt)
+            self.status_label.setText(
+                self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项') + ' · ' +
+                self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=nxt + 1, total=len(matches)))
+        else:
+            self._clear_highlight()
+            self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
 
     def replaceAll(self):
         query = self.search_edit.text().strip()
@@ -1449,8 +1682,30 @@ class FindReplaceDialog(QDialog):
         if count == 0:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) #提示
             return
+        # 记录替换前的光标位置与滚动，尽量保持视口稳定
+        before_pos = self.editor.textCursor().position() if self.editor else 0
         self.editor.setPlainText(text)
-        self.status_label.setText(self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配')
+        # 替换后所有匹配坐标失效，清空匹配列表与高亮
+        self._matches = []
+        self._match_index = -1
+        self._clear_highlight()
+        msg = self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项').format(count=count) \
+            if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配'
+        self.status_label.setText(f'{msg}（{count} 处）')
+
+    def closeEvent(self, event):
+        # 关闭对话框时移除高亮，避免残留
+        try:
+            self._clear_search_state()
+        except Exception:
+            self._clear_highlight()
+        super().closeEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+            return
+        super().keyPressEvent(event)
 
 
 class PluginManagementDialog(QDialog):

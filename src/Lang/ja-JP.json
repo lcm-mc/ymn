@@ -111,7 +111,9 @@
         "whole_word": "単語全体",
         "regex": "正規表現",
         "select_plugin_first": "削除するプラグインを先に選択してください",
-        "confirm_delete_plugin": "プラグイン {plugin} を削除しますか？"
+        "confirm_delete_plugin": "プラグイン {plugin} を削除しますか？",
+        "find_previous": "前を検索",
+        "highlight_all": "すべてハイライト"
     },
     "messages": {
         "confirm_register_assoc": "ファイルの関連付けを登録しますか？これにより、Cloud Ink Notes がサポートされているファイルタイプのデフォルトアプリケーションの一つになります。\n\nサポートされているファイルタイプ：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.jsがインストールされていないか、利用できません",
         "plugin_node_not_found": "Node.jsが見つかりません。Node.jsがインストールされ、PATH環境変数に追加されていることを確認してください",
         "plugin_js_timeout": "JavaScriptプラグインの実行がタイムアウトしました",
-        "plugin_unsupported_type": "サポートされていないプラグインタイプ：{ext}"
+        "plugin_unsupported_type": "サポートされていないプラグインタイプ：{ext}",
+        "match_index_status": "一致 {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "すべてのサポート形式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

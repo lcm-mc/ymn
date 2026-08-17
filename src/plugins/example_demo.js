@@ -22,7 +22,7 @@ async function main() {
   // 2) GUI 控件
   const status = await yunmo.createWidget('QLabel', { text: '就绪' });
   const input = await yunmo.createWidget('QLineEdit', { placeholder: '输入并点击按钮…' });
-  const btn = await yunmo.createWidget('QPushButton', { text: '大写并统计' });
+  const btn = await yunmo.createWidget('QPushButton', { text: '大写并统计' });   //我！不！是！男！娘！
 
   await yunmo.addToLayout(input);
   await yunmo.addToLayout(btn);

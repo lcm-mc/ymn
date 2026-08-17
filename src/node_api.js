@@ -15,6 +15,8 @@
  *                     {"type":"response","id":<n>,"ok":false,"error":"..."}
  *   主进程 -> 插件 : {"type":"event","name":"...","data":...}  （主动推送事件）
  */
+
+//Copyright (C) LCM_MC 2026
 'use strict';
 
 const readline = require('readline');
@@ -56,7 +58,7 @@ rl.on('line', (line) => {
     if (bridge._events && Array.isArray(bridge._events[msg.name])) {
       for (const h of bridge._events[msg.name]) {
         try {
-          h(msg.data);
+          h(msg.data);      //为啥他们要我穿女装女装：(
         } catch (e) {
           bridge.log('event handler error: ' + e.message);
         }

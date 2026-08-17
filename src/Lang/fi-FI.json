@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {plugin}?"
     },
     "messages": {
-        "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "Tiedostoyhdistykset rekisteröity onnistuneesti!",
         "register_assoc_failed": "Tiedostoyhdistysten rekisteröinti epäonnistui. Tarkista käyttöoikeudet tai virhelokit.",
         "confirm_unregister_assoc": "Haluatko varmasti poistaa tiedostoyhdistykset? Tämä poistaa Cloud Ink Notesin oletussovelluksena tiedostotyypeiltä.",

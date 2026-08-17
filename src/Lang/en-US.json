@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "Are you sure you want to delete plugin {plugin}?"
     },
     "messages": {
-        "confirm_register_assoc": "Are you sure you want to register file associations? This will make Cloud Ink Notes one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "Are you sure you want to register file associations? This will make Cloud Ink Notes one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "File associations registered successfully!",
         "register_assoc_failed": "Failed to register file associations. Please check permissions or error logs.",
         "confirm_unregister_assoc": "Are you sure you want to unregister file associations? This will remove Cloud Ink Notes as the default application for file types.",

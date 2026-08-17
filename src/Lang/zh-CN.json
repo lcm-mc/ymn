@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "确定要删除插件 {plugin} 吗？"
     },
     "messages": {
-        "confirm_register_assoc": "确定要注册文件关联吗？这将使云墨笔记成为支持文件类型的默认打开方式之一。\n\n支持的文件类型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "确定要注册文件关联吗？这将使云墨笔记成为支持文件类型的默认打开方式之一。\n\n支持的文件类型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "文件关联注册成功！",
         "register_assoc_failed": "文件关联注册失败，请检查权限或查看错误日志。",
         "confirm_unregister_assoc": "确定要注销文件关联吗？这将移除云墨笔记作为文件类型的默认打开方式。",

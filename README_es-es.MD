@@ -221,13 +221,26 @@ async function main() {
 | `log(...args)` | Emitir log |
 | `getEditorText()` / `setEditorText(text)` | Leer/escribir contenido del editor |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Operaciones de selección |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | Obtener/establecer la posición del cursor (el bloque comienza en 0) |
+| `getBlockCount()` | Número total de líneas (bloques) en el documento |
+| `getLineText(line)` | Leer el contenido de una línea determinada |
 | `getEditorPath()` | Ruta del archivo actual |
 | `createWidget(type, props)` | Crear un widget, devuelve un manejador (props: text/placeholder/checked) |
 | `setText(handle, text)` / `getText(handle)` | Establecer/obtener texto del widget |
 | `setWidgetProperty(handle, prop, value)` | Establecer propiedad del widget (enabled/visible/tooltip, etc.) |
+| `getWidgetProperty(handle, prop)` | Leer una propiedad del widget (enabled/visible/tooltip, etc.) |
+| `setWidgetItems(handle, items)` | Establecer elementos de un QComboBox/QListWidget |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | Obtener/establecer el índice de selección actual |
+| `getCurrentItemText(handle)` | Obtener el texto del elemento actualmente seleccionado |
 | `addToLayout(handle, index?)` | Colocar widget en el panel de plugins |
+| `clearPluginPanel()` | Vaciar todos los widgets del panel de complementos |
 | `on(name, handler)` | Escuchar eventos del host (p. ej. clic `click_<handle>`) |
+| `showMessage(level, title, text)` | Mostrar un cuadro de mensaje (level: info/warning/question/critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | Obtener/establecer el título de la ventana principal |
+| `readFile(path)` / `writeFile(path, content)` | Leer/escribir archivos mediante el proceso host (multiplataforma) |
 | `pyImport(moduleName)` | Importar biblioteca Python externa, devuelve un objeto proxy |
+| `pyCall(handle, args)` | Llamar a un objeto Python importado |
+| `pyExecute(code)` | Ejecutar código Python arbitrario, devuelve repr |
 | `finish(result)` | Terminar el plugin y devolver un resultado |
 
 > **Nota:** Yunmo Note ya no admite complementos por lotes .bat ni complementos VBScript .vbs; solo se admiten complementos Node.js (.js/.mjs) y complementos de estilo .qss.

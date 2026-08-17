@@ -224,13 +224,26 @@ main();
 | `log(...args)` | wypisz log |
 | `getEditorText()` / `setEditorText(text)` | odczyt/zapis zawartości edytora |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | operacje na zaznaczeniu |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | pobierz/ustaw pozycję kursora (blok zaczyna się od 0) |
+| `getBlockCount()` | całkowita liczba linii (bloków) w dokumencie |
+| `getLineText(line)` | odczytaj zawartość danej linii |
 | `getEditorPath()` | ścieżka bieżącego pliku |
 | `createWidget(type, props)` | tworzy widget, zwraca uchwyt (props: text/placeholder/checked) |
 | `setText(handle, text)` / `getText(handle)` | ustawia/pobiera tekst widgetu |
 | `setWidgetProperty(handle, prop, value)` | ustawia właściwość widgetu (enabled/visible/tooltip itd.) |
+| `getWidgetProperty(handle, prop)` | odczytaj właściwość widżetu (enabled/visible/tooltip itd.) |
+| `setWidgetItems(handle, items)` | ustaw elementy QComboBox/QListWidget |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | pobierz/ustaw bieżący indeks zaznaczenia |
+| `getCurrentItemText(handle)` | pobierz tekst bieżąco wybranego elementu |
 | `addToLayout(handle, index?)` | umieszcza widget w panelu wtyczek |
+| `clearPluginPanel()` | wyczyść wszystkie widżety w panelu wtyczek |
 | `on(name, handler)` | nasłuchuje zdarzeń hosta (np. kliknięcie `click_<handle>`) |
+| `showMessage(level, title, text)` | pokaż okno komunikatu (level: info/warning/question/critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | pobierz/ustaw tytuł głównego okna |
+| `readFile(path)` / `writeFile(path, content)` | czytaj/zapisuj pliki przez proces hosta (wieloplatformowo) |
 | `pyImport(moduleName)` | importuje zewnętrzną bibliotekę Python, zwraca obiekt proxy |
+| `pyCall(handle, args)` | wywołaj zaimportowany obiekt Pythona |
+| `pyExecute(code)` | wykonaj dowolny kod Pythona, zwraca repr |
 | `finish(result)` | kończy wtyczkę i zwraca wynik |
 
 > **Uwaga:** Yunmo Note nie obsługuje już wtyczek wsadowych .bat ani wtyczek VBScript .vbs; obsługiwane są tylko wtyczki Node.js (.js/.mjs) i wtyczki stylów .qss.

@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "정말로 플러그인 {plugin}을(를) 삭제하시겠습니까?"
     },
     "messages": {
-        "confirm_register_assoc": "정말로 파일 연결을 등록하시겠습니까? 이렇게 하면 Cloud Ink Notes 가 지원되는 파일 유형의 기본 응용 프로그램 중 하나가 됩니다.\n\n지원되는 파일 유형: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "정말로 파일 연결을 등록하시겠습니까? 이렇게 하면 Cloud Ink Notes 가 지원되는 파일 유형의 기본 응용 프로그램 중 하나가 됩니다.\n\n지원되는 파일 유형: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "파일 연결이 성공적으로 등록되었습니다!",
         "register_assoc_failed": "파일 연결 등록에 실패했습니다. 권한 또는 오류 로그를 확인하십시오.",
         "confirm_unregister_assoc": "정말로 파일 연결을 해제하시겠습니까? 이렇게 하면 파일 유형의 기본 응용 프로그램에서 Cloud Ink Notes 가 제거됩니다.",

@@ -211,13 +211,25 @@ async function main() {
 | `log(...args)` | 输出日志 |
 | `getEditorText()` / `setEditorText(text)` | 读取 / 写入编辑器内容 |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | 选区操作 |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | 获取 / 定位光标（block 从 0 开始） |
+| `getBlockCount()` | 文档总行（块）数 |
+| `getLineText(line)` | 读取指定行内容 |
 | `getEditorPath()` | 当前文件路径 |
 | `createWidget(type, props)` | 创建控件，返回句柄（props 支持 text / placeholder / checked） |
 | `setText(handle, text)` / `getText(handle)` | 读取 / 设置控件文本 |
-| `setWidgetProperty(handle, prop, value)` | 设置控件属性（enabled / visible / tooltip 等） |
+| `setWidgetProperty(handle, prop, value)` / `getWidgetProperty(handle, prop)` | 设置 / 读取控件属性（enabled / visible / tooltip 等） |
+| `setWidgetItems(handle, items)` | 为 QComboBox / QListWidget 设置条目 |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | 读取 / 设置当前选中索引 |
+| `getCurrentItemText(handle)` | 读取当前选中条目文本 |
 | `addToLayout(handle, index?)` | 把控件放入插件面板 |
+| `clearPluginPanel()` | 清空插件面板中的控件 |
 | `on(name, handler)` | 监听主进程事件（如控件点击 `click_<handle>`） |
+| `showMessage(level, title, text)` | 弹出消息框（level: info / warning / question / critical） |
+| `getWindowTitle()` / `setWindowTitle(title)` | 读取 / 设置主窗口标题 |
+| `readFile(path)` / `writeFile(path, content)` | 经主进程读写文件（跨平台） |
 | `pyImport(moduleName)` | 导入外部 Python 库，返回代理对象 |
+| `pyCall(handle, args)` | 调用已导入的 Python 对象 |
+| `pyExecute(code)` | 执行任意 Python 代码，返回 `repr` |
 | `finish(result)` | 结束插件并返回结果 |
 
 #### 插件安装和使用

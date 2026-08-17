@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "Wollen Sie das Plugin {plugin} wirklich löschen?"
     },
     "messages": {
-        "confirm_register_assoc": "Möchten Sie wirklich Dateiverknüpfungen registrieren? Dadurch wird Cloud Ink Notes zu einer der Standardanwendungen für unterstützte Dateitypen.\n\nUnterstützte Dateitypen: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "Möchten Sie wirklich Dateiverknüpfungen registrieren? Dadurch wird Cloud Ink Notes zu einer der Standardanwendungen für unterstützte Dateitypen.\n\nUnterstützte Dateitypen: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "Dateiverknüpfungen erfolgreich registriert!",
         "register_assoc_failed": "Registrierung der Dateiverknüpfungen fehlgeschlagen. Bitte überprüfen Sie die Berechtigungen oder Fehlerprotokolle.",
         "confirm_unregister_assoc": "Möchten Sie wirklich die Dateiverknüpfungen aufheben? Dadurch wird Cloud Ink Notes als Standardanwendung für Dateitypen entfernt.",

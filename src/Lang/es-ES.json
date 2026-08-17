@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "¿Está seguro de que desea eliminar el complemento {plugin}?"
     },
     "messages": {
-        "confirm_register_assoc": "¿Está seguro de que desea registrar las asociaciones de archivos? Esto hará que Cloud Ink Notes sea una de las aplicaciones predeterminadas para los tipos de archivos admitidos.\n\nTipos de archivos admitidos: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "¿Está seguro de que desea registrar las asociaciones de archivos? Esto hará que Cloud Ink Notes sea una de las aplicaciones predeterminadas para los tipos de archivos admitidos.\n\nTipos de archivos admitidos: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "¡Asociaciones de archivos registradas con éxito!",
         "register_assoc_failed": "Error al registrar las asociaciones de archivos. Verifique los permisos o los registros de errores.",
         "confirm_unregister_assoc": "¿Está seguro de que desea eliminar las asociaciones de archivos? Esto eliminará Cloud Ink Notes como aplicación predeterminada para los tipos de archivos.",

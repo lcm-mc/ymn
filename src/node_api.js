@@ -69,6 +69,9 @@ rl.on('line', (line) => {
 // 面向插件的公开 API
 // ---------------------------------------------------------------------------
 const bridge = (globalThis.yunmo = {
+  // 事件分发表：event name -> [回调]
+  _events: {},
+
   // ---- 通用 ----
   log: (...args) => { rpc('log', { text: args.join(' ') }).catch(() => {}); },
   ready: () => rpc('pluginReady', {}).then(() => undefined),
@@ -81,6 +84,13 @@ const bridge = (globalThis.yunmo = {
   replaceSelectedText: (text) => rpc('replaceSelectedText', { text: String(text) }),
   insertText: (text) => rpc('insertText', { text: String(text) }),
   getEditorPath: () => rpc('getEditorPath', {}),
+  // 光标位置 {block, column}
+  getCursorPosition: () => rpc('getCursorPosition', {}),
+  setCursorPosition: (block, column) => rpc('setCursorPosition', { block, column }),
+  // 文档总块（行）数
+  getBlockCount: () => rpc('getBlockCount', {}),
+  // 读取指定行内容（行号从 0 开始）
+  getLineText: (line) => rpc('getLineText', { line }),
 
   // ---- 事件监听（主进程主动推送，例如控件点击） ----
   on: (name, handler) => {
@@ -95,14 +105,39 @@ const bridge = (globalThis.yunmo = {
   setText: (handle, text) => rpc('setWidgetText', { handle, text: String(text) }),
   getText: (handle) => rpc('getWidgetText', { handle }),
   setWidgetProperty: (handle, prop, value) => rpc('setWidgetProperty', { handle, prop: String(prop), value }),
+  // 读取控件属性（enabled / visible / tooltip 等）
+  getWidgetProperty: (handle, prop) => rpc('getWidgetProperty', { handle, prop: String(prop) }),
   // 布局：把控件放入主容器的布局中
   addToLayout: (handle, index) => rpc('addToLayout', { handle, index: index == null ? null : index }),
+  // 清空插件面板中的所有控件
+  clearPluginPanel: () => rpc('clearPluginPanel', {}),
+  // 下拉框 / 列表：设置条目
+  setWidgetItems: (handle, items) => rpc('setWidgetItems', { handle, items: items || [] }),
+  // 下拉框 / 列表：读取 / 设置当前索引
+  getCurrentIndex: (handle) => rpc('getWidgetCurrentIndex', { handle }),
+  setCurrentIndex: (handle, index) => rpc('setWidgetCurrentIndex', { handle, index }),
+  // 读取当前选中的条目文本
+  getCurrentItemText: (handle) => rpc('getWidgetCurrentItemText', { handle }),
+
+  // ---- 消息框 ----
+  // level: 'info' | 'warning' | 'question' | 'critical'
+  showMessage: (level, title, text) => rpc('showMessage', { level: String(level), title, text: String(text) }),
+
+  // ---- 窗口（主窗口标题） ----
+  getWindowTitle: () => rpc('getWindowTitle', {}),
+  setWindowTitle: (title) => rpc('setWindowTitle', { title: String(title) }),
+
+  // ---- 文件读写（经由主进程，跨平台） ----
+  readFile: (path) => rpc('readFile', { path: String(path) }),
+  writeFile: (path, content) => rpc('writeFile', { path: String(path), content: String(content) }),
   // ---- 外部 Python 库支持 ----
   // 导入 Python 模块，返回代理对象。可通过 .attr(name) 取属性，.call(...) 调用可调用对象。
   pyImport: (moduleName) => rpc('pyImport', { module: String(moduleName) }).then((handle) =>
       makePyProxy(handle)),
   // 直接在插件中调用一个已导入的 Python 对象（句柄）
   pyCall: (handle, args) => rpc('pyCall', { handle, args: args || [] }),
+  // 执行任意 Python 代码，返回 repr 字符串
+  pyExecute: (code) => rpc('pyExecute', { code: String(code) }),
 
   // ---- 结束插件 ----
   finish: (result) => rpc('pluginFinish', { result }).then(() => process.exit(0)),

@@ -1032,6 +1032,55 @@ class MainWindow(QMainWindow):
         self.plugin_panel_layout.addWidget(widget)
         self.plugin_panel_layout.addStretch(1)
 
+    def clear_plugin_panel(self):
+        """清空插件面板中的所有控件。"""
+        if getattr(self, 'plugin_panel_layout', None) is None:
+            return
+        while self.plugin_panel_layout.count():
+            item = self.plugin_panel_layout.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+        self.plugin_panel_layout.addStretch(1)
+        if getattr(self, 'plugin_panel_container', None):
+            self.plugin_panel_container.setVisible(False)
+
+    def get_parent_widget(self):
+        """供 Node 插件宿主作为消息框等弹窗的父窗口。"""
+        return self
+
+    def get_cursor_position(self):
+        """返回 (block, column)，块序从 0 开始。"""
+        if not self.text_edit:
+            return 0, 0
+        c = self.text_edit.textCursor()
+        return c.blockNumber(), c.positionInBlock()
+
+    def set_cursor_position(self, block, column):
+        """将光标移动到指定的 (block, column)。"""
+        if not self.text_edit:
+            return
+        c = self.text_edit.textCursor()
+        doc = self.text_edit.document()
+        if block < 0 or block >= doc.blockCount():
+            return
+        target = doc.findBlockByNumber(block)
+        block_len = len(target.text())
+        col = max(0, min(int(column), block_len))
+        c.setPosition(target.position() + col)
+        self.text_edit.setTextCursor(c)
+
+    def get_block_count(self):
+        return self.text_edit.document().blockCount() if self.text_edit else 0
+
+    def get_line_text(self, line):
+        if not self.text_edit:
+            return ''
+        doc = self.text_edit.document()
+        if line < 0 or line >= doc.blockCount():
+            return ''
+        return doc.findBlockByNumber(int(line)).text()
+
     def managePlugins(self):
         """管理插件"""
         logging.info("打开插件管理对话框")

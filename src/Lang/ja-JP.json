@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "プラグイン {plugin} を削除しますか？"
     },
     "messages": {
-        "confirm_register_assoc": "ファイルの関連付けを登録しますか？これにより、Cloud Ink Notes がサポートされているファイルタイプのデフォルトアプリケーションの一つになります。\n\nサポートされているファイルタイプ：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "ファイルの関連付けを登録しますか？これにより、Cloud Ink Notes がサポートされているファイルタイプのデフォルトアプリケーションの一つになります。\n\nサポートされているファイルタイプ：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "ファイルの関連付けが正常に登録されました！",
         "register_assoc_failed": "ファイルの関連付けの登録に失敗しました。権限またはエラーログを確認してください。",
         "confirm_unregister_assoc": "ファイルの関連付けを解除しますか？これにより、ファイルタイプのデフォルトアプリケーションから Cloud Ink Notes が削除されます。",

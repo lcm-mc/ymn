@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "Czy na pewno chcesz usunąć wtyczkę {plugin}?"
     },
     "messages": {
-        "confirm_register_assoc": "Czy na pewno chcesz zarejestrować skojarzenia plików? Spowoduje to, że Cloud Ink Notes stanie się jedną z domyślnych aplikacji dla obsługiwanych typów plików.\n\nObsługiwane typy plików: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "Czy na pewno chcesz zarejestrować skojarzenia plików? Spowoduje to, że Cloud Ink Notes stanie się jedną z domyślnych aplikacji dla obsługiwanych typów plików.\n\nObsługiwane typy plików: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "Pomyślnie zarejestrowano skojarzenia plików!",
         "register_assoc_failed": "Nie udało się zarejestrować skojarzeń plików. Sprawdź uprawnienia lub dzienniki błędów.",
         "confirm_unregister_assoc": "Czy na pewno chcesz wyrejestrować skojarzenia plików? Spowoduje to usunięcie Cloud Ink Notes jako domyślnej aplikacji dla typów plików.",

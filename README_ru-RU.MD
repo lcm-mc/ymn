@@ -223,13 +223,26 @@ async function main() {
 | `log(...args)` | Вывод лога |
 | `getEditorText()` / `setEditorText(text)` | Чтение/запись содержимого редактора |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Операции с выделением |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | Получить/установить позицию курсора (блок начиная с 0) |
+| `getBlockCount()` | Общее количество строк (блоков) в документе |
+| `getLineText(line)` | Прочитать содержимое заданной строки |
 | `getEditorPath()` | Путь к текущему файлу |
 | `createWidget(type, props)` | Создать виджет, возвращает дескриптор (props: text/placeholder/checked) |
 | `setText(handle, text)` / `getText(handle)` | Задать/получить текст виджета |
 | `setWidgetProperty(handle, prop, value)` | Задать свойство виджета (enabled/visible/tooltip и т.д.) |
+| `getWidgetProperty(handle, prop)` | Прочитать свойство виджета (enabled/visible/tooltip и т.д.) |
+| `setWidgetItems(handle, items)` | Задать элементы QComboBox/QListWidget |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | Получить/установить текущий индекс выбора |
+| `getCurrentItemText(handle)` | Получить текст текущего выбранного элемента |
 | `addToLayout(handle, index?)` | Поместить виджет в панель плагинов |
+| `clearPluginPanel()` | Очистить все виджеты в панели плагинов |
 | `on(name, handler)` | Прослушивать события хоста (например, клик `click_<handle>`) |
+| `showMessage(level, title, text)` | Показать окно сообщения (level: info/warning/question/critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | Получить/установить заголовок главного окна |
+| `readFile(path)` / `writeFile(path, content)` | Читать/записывать файлы через хост-процесс (кроссплатформенно) |
 | `pyImport(moduleName)` | Импортировать внешнюю библиотеку Python, возвращает объект-прокси |
+| `pyCall(handle, args)` | Вызвать импортированный объект Python |
+| `pyExecute(code)` | Выполнить произвольный код Python, возвращает repr |
 | `finish(result)` | Завершить плагин и вернуть результат |
 
 ### Установка и использование плагинов

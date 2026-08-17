@@ -221,13 +221,26 @@ async function main() {
 | `log(...args)` | Output log |
 | `getEditorText()` / `setEditorText(text)` | Read/write editor content |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Selection operations |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | Get/set cursor position (block starts at 0) |
+| `getBlockCount()` | Total number of lines (blocks) in the document |
+| `getLineText(line)` | Read the content of a given line |
 | `getEditorPath()` | Current file path |
 | `createWidget(type, props)` | Create a widget, returns handle (props: text/placeholder/checked) |
 | `setText(handle, text)` / `getText(handle)` | Set/get widget text |
 | `setWidgetProperty(handle, prop, value)` | Set widget property (enabled/visible/tooltip etc.) |
+| `getWidgetProperty(handle, prop)` | Read a widget property (enabled/visible/tooltip etc.) |
+| `setWidgetItems(handle, items)` | Set items of a QComboBox / QListWidget |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | Get/set the current selection index |
+| `getCurrentItemText(handle)` | Get the text of the current selected item |
 | `addToLayout(handle, index?)` | Place widget into the plugin panel |
+| `clearPluginPanel()` | Clear all widgets in the plugin panel |
 | `on(name, handler)` | Listen for host events (e.g. widget click `click_<handle>`) |
+| `showMessage(level, title, text)` | Show a message box (level: info/warning/question/critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | Get/set the main window title |
+| `readFile(path)` / `writeFile(path, content)` | Read/write files via the host process (cross-platform) |
 | `pyImport(moduleName)` | Import an external Python library, returns a proxy object |
+| `pyCall(handle, args)` | Call an imported Python object |
+| `pyExecute(code)` | Execute arbitrary Python code, returns repr |
 | `finish(result)` | Finish the plugin and return a result |
 
 > **Note:** Yunmo Note no longer supports .bat batch plugins and .vbs VBScript plugins; only Node.js (.js/.mjs) plugins and .qss style plugins are supported.

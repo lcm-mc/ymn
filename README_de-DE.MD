@@ -222,13 +222,26 @@ main();
 | `log(...args)` | Protokollausgabe |
 | `getEditorText()` / `setEditorText(text)` | Editor-Inhalt lesen/schreiben |
 | `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Auswahloperationen |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | Cursorposition abrufen/festlegen (Block beginnt bei 0) |
+| `getBlockCount()` | Gesamtzahl der Zeilen (Blöcke) im Dokument |
+| `getLineText(line)` | Inhalt einer bestimmten Zeile lesen |
 | `getEditorPath()` | Pfad der aktuellen Datei |
 | `createWidget(type, props)` | Widget erstellen, gibt einen Handle zurück (props: text/placeholder/checked) |
 | `setText(handle, text)` / `getText(handle)` | Widget-Text setzen/abrufen |
 | `setWidgetProperty(handle, prop, value)` | Widget-Eigenschaft setzen (enabled/visible/tooltip usw.) |
+| `getWidgetProperty(handle, prop)` | Widget-Eigenschaft lesen (enabled/visible/tooltip usw.) |
+| `setWidgetItems(handle, items)` | Einträge eines QComboBox/QListWidget setzen |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | Aktuellen Auswahlindex abrufen/festlegen |
+| `getCurrentItemText(handle)` | Text des aktuell ausgewählten Eintrags abrufen |
 | `addToLayout(handle, index?)` | Widget in den Plugin-Bereich einfügen |
+| `clearPluginPanel()` | Alle Widgets im Plugin-Bereich löschen |
 | `on(name, handler)` | Auf Host-Ereignisse lauschen (z. B. Widget-Klick `click_<handle>`) |
+| `showMessage(level, title, text)` | Nachrichtenfeld anzeigen (level: info/warning/question/critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | Fenstertitel abrufen/festlegen |
+| `readFile(path)` / `writeFile(path, content)` | Dateien über den Host-Prozess lesen/schreiben (plattformunabhängig) |
 | `pyImport(moduleName)` | Externe Python-Bibliothek importieren, gibt ein Proxy-Objekt zurück |
+| `pyCall(handle, args)` | Ein importiertes Python-Objekt aufrufen |
+| `pyExecute(code)` | Beliebigen Python-Code ausführen, gibt repr zurück |
 | `finish(result)` | Plugin beenden und ein Ergebnis zurückgeben |
 
 > **Hinweis:** Yunmo Note unterstützt keine .bat-Batch-Plugins und keine .vbs-VBScript-Plugins mehr; unterstützt werden nur noch Node.js-Plugins (.js/.mjs) und QSS-Stil-Plugins (.qss).

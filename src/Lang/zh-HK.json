@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "確定要刪除外掛程式 {plugin} 嗎？"
     },
     "messages": {
-        "confirm_register_assoc": "確定要註冊檔案關聯嗎？呢個會使雲墨筆記成為支援檔案類型嘅預設開啟方式之一。\n\n支援嘅檔案類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "確定要註冊檔案關聯嗎？呢個會使雲墨筆記成為支援檔案類型嘅預設開啟方式之一。\n\n支援嘅檔案類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "檔案關聯註冊成功！",
         "register_assoc_failed": "檔案關聯註冊失敗，請檢查權限或檢視錯誤日誌。",
         "confirm_unregister_assoc": "確定要註銷檔案關聯嗎？呢個會移除雲墨筆記作為檔案類型嘅預設開啟方式。",

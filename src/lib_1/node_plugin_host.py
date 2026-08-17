@@ -231,6 +231,25 @@ class NodePluginHost(QObject):
         logger.info("[Node插件] %s", params.get('text', ''))
         return True
 
+    def _m_showMessage(self, params):
+        from PyQt6.QtWidgets import QMessageBox
+        level = params.get('level', 'info')
+        title = params.get('title', 'Yunmo Note')
+        text = params.get('text', '')
+        parent = self.controller.get_parent_widget() if hasattr(self.controller, 'get_parent_widget') else None
+        level_map = {
+            'info': QMessageBox.Icon.Information,
+            'warning': QMessageBox.Icon.Warning,
+            'question': QMessageBox.Icon.Question,
+            'critical': QMessageBox.Icon.Critical,
+        }
+        icon = level_map.get(level, QMessageBox.Icon.Information)
+        box = QMessageBox(parent)
+        box.setIcon(icon)
+        box.setWindowTitle(str(title))
+        box.setText(str(text))
+        return box.exec() == QMessageBox.StandardButton.Ok
+
     def _m_pluginReady(self, params):
         logger.info("Node 插件已就绪: %s", self.plugin_path)
         return True
@@ -267,6 +286,32 @@ class NodePluginHost(QObject):
 
     def _m_getEditorPath(self, params):
         return self.controller.get_editor_path()
+
+    def _m_getCursorPosition(self, params):
+        fn = getattr(self.controller, 'get_cursor_position', None)
+        if fn is None:
+            return {'block': 0, 'column': 0}
+        block, column = fn()
+        return {'block': block, 'column': column}
+
+    def _m_setCursorPosition(self, params):
+        fn = getattr(self.controller, 'set_cursor_position', None)
+        if fn is None:
+            return False
+        fn(params.get('block', 0), params.get('column', 0))
+        return True
+
+    def _m_getBlockCount(self, params):
+        fn = getattr(self.controller, 'get_block_count', None)
+        if fn is None:
+            return 0
+        return fn()
+
+    def _m_getLineText(self, params):
+        fn = getattr(self.controller, 'get_line_text', None)
+        if fn is None:
+            return ''
+        return fn(params.get('line', 0))
 
     # -- 控件桥 ------------------------------------------------------------
     def _m_createWidget(self, params):
@@ -361,6 +406,81 @@ class NodePluginHost(QObject):
         self.controller.add_plugin_widget(w)
         return True
 
+    def _m_clearPluginPanel(self, params):
+        fn = getattr(self.controller, 'clear_plugin_panel', None)
+        if fn is None:
+            return False
+        # 清掉面板里本宿主创建的所有控件
+        for h, w in list(self._widgets.items()):
+            try:
+                w.setParent(None)
+            except Exception:
+                pass
+        self._widgets.clear()
+        fn()
+        return True
+
+    @staticmethod
+    def _as_combo_or_list(w):
+        from PyQt6.QtWidgets import QComboBox, QListWidget
+        return w if isinstance(w, (QComboBox, QListWidget)) else None
+
+    def _m_setWidgetItems(self, params):
+        w = self._widgets.get(params.get('handle'))
+        target = self._as_combo_or_list(w)
+        if target is None:
+            raise ValueError('该控件不支持设置条目')
+        items = params.get('items') or []
+        from PyQt6.QtWidgets import QComboBox
+        if isinstance(target, QComboBox):
+            target.clear()
+            target.addItems([str(i) for i in items])
+        else:
+            target.clear()
+            target.addItems([str(i) for i in items])
+        return True
+
+    def _m_getWidgetCurrentIndex(self, params):
+        w = self._as_combo_or_list(self._widgets.get(params.get('handle')))
+        if w is None:
+            raise ValueError('该控件不支持索引')
+        return w.currentRow() if hasattr(w, 'currentRow') else w.currentIndex()
+
+    def _m_setWidgetCurrentIndex(self, params):
+        w = self._as_combo_or_list(self._widgets.get(params.get('handle')))
+        if w is None:
+            raise ValueError('该控件不支持索引')
+        idx = params.get('index', 0)
+        if hasattr(w, 'setCurrentRow'):
+            w.setCurrentRow(int(idx))
+        else:
+            w.setCurrentIndex(int(idx))
+        return True
+
+    def _m_getWidgetCurrentItemText(self, params):
+        w = self._as_combo_or_list(self._widgets.get(params.get('handle')))
+        if w is None:
+            raise ValueError('该控件不支持条目')
+        return w.currentText()
+
+    def _m_getWidgetProperty(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        prop = params.get('prop')
+        if prop == 'enabled':
+            return w.isEnabled()
+        if prop == 'visible':
+            return w.isVisible()
+        if prop == 'tooltip':
+            return w.toolTip()
+        getter = getattr(w, 'is' + prop.capitalize(), None) or getattr(w, prop, None)
+        if callable(getter):
+            return getter()
+        if getter is not None:
+            return getter
+        raise ValueError('不支持的属性: %s' % prop)
+
     # -- Python 库桥 -------------------------------------------------------
     def _m_pyImport(self, params):
         import importlib
@@ -398,6 +518,49 @@ class NodePluginHost(QObject):
         if callable(result):
             return self._py.store(result)
         return result
+
+    def _m_pyExecute(self, params):
+        code = params.get('code', '')
+        g = {}
+        try:
+            exec(code, g)
+            if '_result' in g:
+                return repr(g['_result'])
+            return 'ok'
+        except Exception as e:
+            raise RuntimeError('%s: %s' % (type(e).__name__, e))
+
+    def _get_main_window(self):
+        fn = getattr(self.controller, 'get_parent_widget', None)
+        return fn() if fn else None
+
+    def _m_getWindowTitle(self, params):
+        w = self._get_main_window()
+        from PyQt6.QtWidgets import QWidget
+        return w.windowTitle() if isinstance(w, QWidget) else ''
+
+    def _m_setWindowTitle(self, params):
+        w = self._get_main_window()
+        from PyQt6.QtWidgets import QWidget
+        if isinstance(w, QWidget):
+            w.setWindowTitle(str(params.get('title', '')))
+            return True
+        return False
+
+    def _m_readFile(self, params):
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少文件路径')
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read()
+
+    def _m_writeFile(self, params):
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少文件路径')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(params.get('content', ''))
+        return True
 
     # -- 结束 --------------------------------------------------------------
     def _on_finished(self, exit_code, exit_status):

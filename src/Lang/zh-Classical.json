@@ -114,7 +114,7 @@
         "confirm_delete_plugin": "汝確定欲刪除插件 {plugin} 乎？"
     },
     "messages": {
-        "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js, .bat, .vbs",
+        "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
         "register_assoc_success": "卷帙關聯註冊成功！",
         "register_assoc_failed": "卷帙關聯註冊失敗，請檢查權限或檢視錯誤日誌。",
         "confirm_unregister_assoc": "汝確定欲註銷卷帙關聯乎？此將移除雲墨劄記作為卷帙類型之默認開啟方式。",

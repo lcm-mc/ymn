@@ -55,8 +55,11 @@ def test_node_api_preload():
             check('node 可执行文件', False, '（未安装 node，跳过）')
             return
         api = os.path.join(SRC, 'node_api.js')
-        # 只加载 preload，随后打印是否定义了 yunmo
-        script = "console.log('YUNMO=' + JSON.stringify(typeof globalThis.yunmo !== 'undefined')); setTimeout(()=>process.exit(0), 50);"
+        # 只加载 preload，随后打印是否定义了 yunmo 及 _events 表
+        script = ("console.log('YUNMO=' + JSON.stringify(typeof globalThis.yunmo !== 'undefined'));"
+                  "console.log('EVENTS=' + JSON.stringify(typeof globalThis.yunmo._events === 'object'));"
+                  "globalThis.yunmo.on('click_x', function(){}).catch(function(){ console.log('ON_ERROR'); });"
+                  "setTimeout(()=>process.exit(0), 50);")
         p = subprocess.run([node, '-r', api, '-e', script],
                            capture_output=True, text=True, timeout=15,
                            env=dict(os.environ, YUNMO_PLUGIN_PATH='x', NODE_PATH=SRC))
@@ -64,6 +67,8 @@ def test_node_api_preload():
         check('node 可用并加载 node_api', p.returncode == 0, 'rc=' + str(p.returncode))
         check('存在全局 yunmo', "YUNMO=" in out and 'undefined' not in out.split('YUNMO=')[1].splitlines()[0],
               out.strip()[-60:])
+        check('_events 表已初始化', 'EVENTS=true' in out, out.strip()[-60:])
+        check('on() 注册不抛错', 'ON_ERROR' not in out, out.strip()[-60:])
     except Exception as e:
         check('node_api 预加载', False, str(e))
 
@@ -151,6 +156,31 @@ def test_host_dispatch():
     # log
     host._m_log({'text': '你好'})
     check('log 不抛异常', True)
+
+    # 新增 API：pyExecute / readFile / writeFile / 光标与面板（假控制器未实现时优雅降级）
+    pres = host._m_pyExecute({'code': '_result = 2 + 3'})
+    check('pyExecute 返回 repr', pres == '5', repr(pres))
+    import tempfile
+    tf = tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False, encoding='utf-8')
+    tf.write('桥测试'); tf.close()
+    host._m_writeFile({'path': tf.name, 'content': '你好桥'})
+    rw = host._m_readFile({'path': tf.name})
+    check('readFile/writeFile 往返', rw == '你好桥', repr(rw))
+    os.remove(tf.name)
+    # 光标位置：假 controller 无该方法 -> 优雅返回默认
+    pos = host._m_getCursorPosition({})
+    check('getCursorPosition（无实现降级）', isinstance(pos, dict) and 'block' in pos, repr(pos))
+    # setWidgetItems / current index：需要一个真实 QComboBox
+    from PyQt6.QtWidgets import QApplication, QComboBox
+    _app = QApplication.instance() or QApplication(sys.argv)
+    cb = QComboBox()
+    handle = host._widgets_key(cb) if hasattr(host, '_widgets_key') else id(cb)
+    host._widgets[handle] = cb
+    host._m_setWidgetItems({'handle': handle, 'items': ['a', 'b', 'c']})
+    host._m_setWidgetCurrentIndex({'handle': handle, 'index': 1})
+    check('setWidgetItems+setCurrentIndex', host._m_getWidgetCurrentIndex({'handle': handle}) == 1, 'idx=1')
+    check('getCurrentItemText', host._m_getWidgetCurrentItemText({'handle': handle}) == 'b', repr(host._m_getWidgetCurrentItemText({'handle': handle})))
+    cb.deleteLater()
 
 
 def test_end_to_end_stdio():

@@ -1164,6 +1164,9 @@ class FindReplaceDialog(QDialog):
         self._matches = []          # [(start, end), ...]
         self._match_index = -1      # 当前匹配在 _matches 内的索引（-1 无）
         self._query = ''
+        # 性能：搜索代计数器用于丢弃过期后台搜索结果；高亮数量上限避免卡顿
+        self._search_generation = 0
+        self._highlight_limit = 2000
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
@@ -1281,21 +1284,19 @@ class FindReplaceDialog(QDialog):
         self._research_timer.start(250)
 
     def _do_research(self):
-        """静默重搜：更新匹配列表与计数；仅当高亮开关开启时高亮。"""
+        """静默重搜（后台线程执行，避免大文件卡 UI）：更新匹配列表与计数。"""
         query = self.search_edit.text().strip()
         if not query:
             return
+        # 代 +1：使任何进行中的旧搜索结果作废
+        self._search_generation += 1
+        gen = self._search_generation
+        # 主线程取文本和选项（避免后台线程访问 QWidget），线程只处理纯字符串
         text = self.editor.toPlainText() if self.editor else ''
-        matches = self._collect_matches(text, query)
-        self._query = query
-        self._matches = matches
-        self._match_index = -1
-        if self.highlight_btn.isChecked():
-            self._refresh_highlight()
-        if matches:
-            self.status_label.setText(self._match_status_text(matches, -1))
-        else:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+        options = self._grab_options()
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
+        worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, False, options), daemon=True)
+        worker.start()
 
     def _match_status_text(self, matches, idx):
         total = len(matches)
@@ -1311,6 +1312,14 @@ class FindReplaceDialog(QDialog):
             flags |= QTextDocument.FindFlag.FindCaseSensitively
         return flags
 
+    def _grab_options(self):
+        """在主线程抓取搜索选项（供后台线程使用，避免跨线程访问控件）。"""
+        return {
+            'regex': self.regex_checkbox.isChecked(),
+            'case': self.case_checkbox.isChecked(),
+            'whole': self.whole_word_checkbox.isChecked(),
+        }
+
     def _build_pattern(self, query):
         if not query:
             return None
@@ -1322,63 +1331,82 @@ class FindReplaceDialog(QDialog):
                 return None
         return query
 
-    def _collect_matches(self, text, query):
-        pattern = self._build_pattern(query)
-        if pattern is None:
-            return []
+    def _collect_matches(self, text, query, _opt=None):
+        # 选项优先用传入 dict（后台线程用），否则从控件读取（主线程用）
+        if _opt is None:
+            regex_on = self.regex_checkbox.isChecked()
+            case_on = self.case_checkbox.isChecked()
+            whole_on = self.whole_word_checkbox.isChecked()
+        else:
+            regex_on = _opt.get('regex', False)
+            case_on = _opt.get('case', False)
+            whole_on = _opt.get('whole', False)
 
-        # 正则表达式搜索（保持原有行为）
-        if self.regex_checkbox.isChecked():
+        if regex_on:
+            flags = 0 if case_on else re.IGNORECASE
+            try:
+                pattern = re.compile(query, flags)
+            except re.error:
+                return []
+        else:
+            pattern = query
+
+        n_text = len(text)
+
+        # 正则表达式搜索
+        if regex_on:
             matches = []
-            for match in pattern.finditer(text):
-                start, end = match.span()
-                if self.whole_word_checkbox.isChecked():
-                    if (start > 0 and text[start - 1].isalnum()) or (end < len(text) and text[end].isalnum()):
+            append = matches.append
+            if whole_on:
+                for match in pattern.finditer(text):
+                    start, end = match.span()
+                    if (start > 0 and text[start - 1].isalnum()) or (end < n_text and text[end].isalnum()):
                         continue
-                matches.append((start, end))
+                    append((start, end))
+            else:
+                for match in pattern.finditer(text):
+                    append(match.span())
             return matches
 
-        # 整词匹配，使用 find 循环以提升速度
-        if self.whole_word_checkbox.isChecked():
-            matches = []
-            if self.case_checkbox.isChecked():
-                text_normal = text
-                needle = query
-            else:
-                text_normal = text.lower()
-                needle = query.lower()
+        # 忽略大小写时避免重复调用 lower()：一次归一化
+        if case_on:
+            source = text
+            needle = query
+        else:
+            source = text.lower()
+            needle = query.lower()
+
+        n = len(needle)
+        matches = []
+        append = matches.append
+        find = source.find
+
+        if whole_on:
+            # 整词：边界判断使用原生 isalnum（完整 Unicode 支持）
             index = 0
-            n = len(needle)
             while True:
-                idx = text_normal.find(needle, index)
+                idx = find(needle, index)
                 if idx < 0:
                     break
-                before_ok = idx == 0 or not text_normal[idx - 1].isalnum()
-                after_ok = idx + n >= len(text_normal) or not text_normal[idx + n].isalnum()
-                if before_ok and after_ok:
-                    matches.append((idx, idx + n))
+                before = idx == 0 or not source[idx - 1].isalnum()
+                after = idx + n >= n_text or not source[idx + n].isalnum()
+                if before and after:
+                    append((idx, idx + n))
                 index = idx + n
             return matches
 
-        # 非整词匹配：使用 find 循环（比对每个位置更高效）
-        matches = []
-        if self.case_checkbox.isChecked():
-            text_search = text
-            needle = query
-        else:
-            text_search = text.lower()
-            needle = query.lower()
-        start = 0
-        n = len(needle)
+        # 普通匹配：find 循环已是最快的 C 实现
         if n == 0:
             return []
+        start = 0
         while True:
-            idx = text_search.find(needle, start)
+            idx = find(needle, start)
             if idx == -1:
                 break
-            matches.append((idx, idx + n))
+            append((idx, idx + n))
             start = idx + n
         return matches
+
 
     def findNext(self):
         query = self.search_edit.text().strip()
@@ -1402,7 +1430,11 @@ class FindReplaceDialog(QDialog):
             return
 
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
-        worker = threading.Thread(target=self._search_worker, args=(query, True), daemon=True)
+        self._search_generation += 1
+        gen = self._search_generation
+        text = self.editor.toPlainText()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, True, options), daemon=True)
         worker.start()
 
     def findPrevious(self):
@@ -1422,7 +1454,11 @@ class FindReplaceDialog(QDialog):
             return
 
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
-        worker = threading.Thread(target=self._search_worker, args=(query, False), daemon=True)
+        self._search_generation += 1
+        gen = self._search_generation
+        text = self.editor.toPlainText()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._search_worker, args=(query, text, False, gen, True, options), daemon=True)
         worker.start()
 
     def _next_index_from(self, position):
@@ -1501,22 +1537,30 @@ class FindReplaceDialog(QDialog):
             self._clear_highlight()
 
     def _refresh_highlight(self):
-        """高亮全部匹配；当前匹配用更醒目的颜色。"""
+        """高亮全部匹配；当前匹配用更醒目的颜色。超出上限只显示前 N 条，当前匹配始终包含。"""
         editor = self.editor
         if editor is None:
             return
         doc = editor.document() if hasattr(editor, 'document') else None
         if doc is None:
             return
+        limit = self._highlight_limit
+        matches = self._matches
+        total = len(matches)
+        current = self._match_index
+
+        # 决定要渲染的匹配：优先当前匹配，其余截取前 limit 条
+        indexes = list(range(min(total, limit)))
+        if 0 <= current < total and current not in indexes:
+            indexes.append(current)
+
         selections = []
-        for i, (s, e) in enumerate(self._matches):
+        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('#ffd54f'))
+        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('#fff59d'))
+        for i in indexes:
+            s, e = matches[i]
             extra = QTextEdit.ExtraSelection()
-            fmt = QTextCharFormat()
-            if i == self._match_index:
-                fmt.setBackground(QColor('#ffd54f'))   # 当前匹配：琥珀色
-            else:
-                fmt.setBackground(QColor('#fff59d'))   # 其余匹配：浅黄
-            extra.format = fmt
+            extra.format = cur_fmt_amber if i == current else fmt_yellow
             cur = QTextCursor(doc)
             cur.setPosition(s)
             cur.setPosition(e, QTextCursor.MoveMode.KeepAnchor)
@@ -1531,15 +1575,19 @@ class FindReplaceDialog(QDialog):
             except Exception:
                 pass
 
-    def _search_worker(self, query, forward):
+    def _search_worker(self, query, text, forward, gen, locate=True, options=None):
         t0 = time.time()
-        text = self.editor.toPlainText()
-        matches = self._collect_matches(text, query)
+        matches = self._collect_matches(text, query, options)
         t1 = time.time()
         logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
-        self.search_result_ready.emit({'count': len(matches), 'matches': matches, 'query': query, 'forward': forward})
+        self.search_result_ready.emit(
+            {'count': len(matches), 'matches': matches, 'query': query,
+             'forward': forward, 'gen': gen, 'locate': locate})
 
     def _on_search_result_ready(self, payload):
+        # 丢弃过期结果（用户又输入了新内容或触发新搜索）
+        if payload.get('gen') is not None and payload.get('gen') != self._search_generation:
+            return
         count = payload.get('count', 0)
         matches = payload.get('matches') or []
         self._query = payload.get('query', '')
@@ -1549,6 +1597,13 @@ class FindReplaceDialog(QDialog):
         if count == 0:
             self._clear_highlight()
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            return
+
+        # 自动重搜（locate=False）只更新列表/计数/高亮，不移动光标
+        if not payload.get('locate', True):
+            self.status_label.setText(self._match_status_text(matches, -1))
+            if self.highlight_btn.isChecked():
+                self._refresh_highlight()
             return
 
         forward = payload.get('forward', True)

@@ -84,6 +84,49 @@ def test_performance():
     f.close()
 
 
+def test_match_cap():
+    print('== 2b) 匹配数量上限 ==')
+    f = make(None)
+    f._match_cap = 5000
+    text = 'aa ' * 10000          # aa 大量出现
+    opt = {'regex': False, 'case': True, 'whole': False}
+    m = f._collect_matches(text, 'aa', opt)
+    check('匹配被限制到上限', len(m) == 5000, len(m))
+    opt2 = dict(opt); opt2['regex'] = True
+    mr = f._collect_matches(text, 'aa', opt2)
+    check('正则匹配被限制到上限', len(mr) == 5000, len(mr))
+    f.close()
+
+
+def test_text_cache():
+    print('== 2c) 文本快照缓存 ==')
+    f = make(None, 'hello world foo bar')
+    s1 = f._get_text()
+    s2 = f._get_text()
+    check('二次读取命中同一快照', s1 is s2, 'is_same=%s' % (s1 is s2))
+    # 修改编辑器文本应触发缓存失效 -> 重新读取
+    f.editor.setPlainText('changed text')
+    s3 = f._get_text()
+    check('文本变化后重新读取', s3 == 'changed text', repr(s3))
+    f.close()
+
+
+def test_replace_all_subn():
+    print('== 2d) 替换（subn 一次扫描计数） ==')
+    f = make(None, 'foo bar FOO fooBar foo')
+    out = {}
+    f.replace_result_ready.connect(lambda p: out.update(p))
+    f._replace_all_worker('foo', 'X', 'foo bar FOO fooBar foo',
+                          {'regex': False, 'case': False, 'whole': False})
+    check('忽略大小写替换计数=4', out.get('count') == 4, out.get('count'))
+    check('忽略大小写替换文本', out.get('text') == 'X bar X XBar X', repr(out.get('text')))
+    # 正则替换含反向引用走 lambda 路径
+    out.clear()
+    f._replace_all_worker(r'f(o+)', r'a\1Z', 'foo foooo', {'regex': True, 'case': False, 'whole': False})
+    check('正则反向引用替换', out.get('text') == 'aooZ aooooZ', repr(out.get('text')))
+    f.close()
+
+
 def test_highlight_limit():
     print('== 3) 高亮数量上限 ==')
     # 用足够长的真实文本，避免越界警告
@@ -143,10 +186,16 @@ def test_replace_all():
     f = make(None, 'foo bar FOO fooBar foo')
     out = {}
     f.replace_result_ready.connect(lambda p: out.update(p))
+    opts = {'regex': False, 'case': False, 'whole': False}
     # 主线程直接调用 worker（同步 emit -> DirectConnection，无需事件循环）
-    f._replace_all_worker('foo', 'X')
+    f._replace_all_worker('foo', 'X', 'foo bar FOO fooBar foo', opts)
     check('替换计数=4', out.get('count') == 4, out.get('count'))
     check('替换文本正确', out.get('text') == 'X bar X XBar X', repr(out.get('text')))
+    # 区分大小写整词
+    out.clear()
+    f._replace_all_worker('foo', 'X', 'foo bar FOO fooBar foo',
+                          {'regex': False, 'case': False, 'whole': True})
+    check('整词替换计数=3', out.get('count') == 3, out.get('count'))
     f.close()
 
 
@@ -154,6 +203,9 @@ if __name__ == '__main__':
     app = QApplication([])
     test_match_logic()
     test_performance()
+    test_match_cap()
+    test_text_cache()
+    test_replace_all_subn()
     test_highlight_limit()
     test_highlight_contains_current()
     test_stale_drop()

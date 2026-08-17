@@ -1167,9 +1167,32 @@ class FindReplaceDialog(QDialog):
         # 性能：搜索代计数器用于丢弃过期后台搜索结果；高亮数量上限避免卡顿
         self._search_generation = 0
         self._highlight_limit = 2000
+        # 性能：匹配收集上限——避免超长文本/高频词产生数百万条匹配拖慢查找
+        self._match_cap = 100000
+        # 性能：文本快照缓存——文本未变化时避免重复 toPlainText()（长文本复制是主要开销）
+        self._cached_text = None
+        self._text_dirty = False
+        if self.editor is not None and hasattr(self.editor, 'textChanged'):
+            try:
+                self.editor.textChanged.connect(self._invalidate_text_cache)
+            except Exception:
+                pass
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
+
+    def _invalidate_text_cache(self):
+        """文本变化时标记缓存失效。"""
+        self._text_dirty = True
+
+    def _get_text(self):
+        """获取编辑器文本，带快照缓存（文本未变化时直接复用）。"""
+        if self.editor is None:
+            return ''
+        if self._text_dirty or self._cached_text is None:
+            self._cached_text = self.editor.toPlainText()
+            self._text_dirty = False
+        return self._cached_text
 
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'find_replace', default='查找和替换'))
@@ -1292,7 +1315,7 @@ class FindReplaceDialog(QDialog):
         self._search_generation += 1
         gen = self._search_generation
         # 主线程取文本和选项（避免后台线程访问 QWidget），线程只处理纯字符串
-        text = self.editor.toPlainText() if self.editor else ''
+        text = self._get_text()
         options = self._grab_options()
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
         worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, False, options), daemon=True)
@@ -1357,15 +1380,20 @@ class FindReplaceDialog(QDialog):
         if regex_on:
             matches = []
             append = matches.append
+            cap = self._match_cap
             if whole_on:
                 for match in pattern.finditer(text):
                     start, end = match.span()
                     if (start > 0 and text[start - 1].isalnum()) or (end < n_text and text[end].isalnum()):
                         continue
                     append((start, end))
+                    if cap and len(matches) >= cap:
+                        break
             else:
                 for match in pattern.finditer(text):
                     append(match.span())
+                    if cap and len(matches) >= cap:
+                        break
             return matches
 
         # 忽略大小写时避免重复调用 lower()：一次归一化
@@ -1384,6 +1412,7 @@ class FindReplaceDialog(QDialog):
         if whole_on:
             # 整词：边界判断使用原生 isalnum（完整 Unicode 支持）
             index = 0
+            cap = self._match_cap
             while True:
                 idx = find(needle, index)
                 if idx < 0:
@@ -1392,6 +1421,8 @@ class FindReplaceDialog(QDialog):
                 after = idx + n >= n_text or not source[idx + n].isalnum()
                 if before and after:
                     append((idx, idx + n))
+                    if cap and len(matches) >= cap:
+                        break
                 index = idx + n
             return matches
 
@@ -1399,11 +1430,14 @@ class FindReplaceDialog(QDialog):
         if n == 0:
             return []
         start = 0
+        cap = self._match_cap
         while True:
             idx = find(needle, start)
             if idx == -1:
                 break
             append((idx, idx + n))
+            if cap and len(matches) >= cap:
+                break
             start = idx + n
         return matches
 
@@ -1432,7 +1466,7 @@ class FindReplaceDialog(QDialog):
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
         self._search_generation += 1
         gen = self._search_generation
-        text = self.editor.toPlainText()
+        text = self._get_text()
         options = self._grab_options()
         worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, True, options), daemon=True)
         worker.start()
@@ -1456,7 +1490,7 @@ class FindReplaceDialog(QDialog):
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
         self._search_generation += 1
         gen = self._search_generation
-        text = self.editor.toPlainText()
+        text = self._get_text()
         options = self._grab_options()
         worker = threading.Thread(target=self._search_worker, args=(query, text, False, gen, True, options), daemon=True)
         worker.start()
@@ -1645,8 +1679,8 @@ class FindReplaceDialog(QDialog):
         cursor.insertText(replace_text)
         # 替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
         query = self.search_edit.text().strip()
-        text = self.editor.toPlainText()
-        matches = self._collect_matches(text, query)
+        text = self._get_text()
+        matches = self._collect_matches(text, query, self._grab_options())
         self._query = query
         self._matches = matches
         if matches:
@@ -1671,42 +1705,62 @@ class FindReplaceDialog(QDialog):
             return
 
         self.status_label.setText(self.lang_mgr.t('status_bar', 'replacing', default='正在替换...'))
-        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text), daemon=True)
+        # 主线程预取文本与选项（避免后台线程访问 QWidget / 重复 toPlainText）
+        text = self._get_text()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, text, options), daemon=True)
         worker.start()
 
-    def _replace_all_worker(self, query, replace_text):
+    def _replace_all_worker(self, query, replace_text, original, options):
         t0 = time.time()
-        original = self.editor.toPlainText()
-        pattern = self._build_pattern(query)
+        regex_on = options.get('regex', False)
+        case_on = options.get('case', False)
+        whole_on = options.get('whole', False)
         replaced_text = original
         count = 0
 
-        if pattern is None:
-            self.replace_result_ready.emit({'count': 0, 'text': original})
-            return
-
-        if self.regex_checkbox.isChecked():
-            def repl(match):
-                nonlocal count
-                count += 1
-                return match.expand(replace_text)
-            replaced_text = pattern.sub(repl, original)
+        if regex_on:
+            flags = 0 if case_on else re.IGNORECASE
+            try:
+                pattern = re.compile(query, flags)
+            except re.error:
+                self.replace_result_ready.emit({'count': 0, 'text': original})
+                return
+            # 正则：替换串含反向引用（$1 等）才用 lambda expand；否则 subn 一次扫描
+            try:
+                if re.search(r'\\(\d+)|\\g<|\\g\{', replace_text):
+                    def repl(match):
+                        nonlocal count
+                        count += 1
+                        return match.expand(replace_text)
+                    replaced_text = pattern.sub(repl, original)
+                else:
+                    replaced_text, count = pattern.subn(replace_text, original)
+            except Exception:
+                def repl(match):
+                    nonlocal count
+                    count += 1
+                    return match.expand(replace_text)
+                replaced_text = pattern.sub(repl, original)
         else:
-            if self.whole_word_checkbox.isChecked():
+            if whole_on:
+                # 整词替换：isalnum（Unicode 感知）逐段拼接
                 result_parts = []
                 cursor = 0
-                if self.case_checkbox.isChecked():
+                if case_on:
                     text_source = original
                     query_source = query
                 else:
                     text_source = original.lower()
                     query_source = query.lower()
+                n = len(query_source)
+                n_src = len(text_source)
                 while True:
                     idx = text_source.find(query_source, cursor)
                     if idx < 0:
                         break
                     before_ok = idx == 0 or not text_source[idx - 1].isalnum()
-                    after_ok = idx + len(query_source) >= len(text_source) or not text_source[idx + len(query_source)].isalnum()
+                    after_ok = idx + n >= n_src or not text_source[idx + n].isalnum()
                     if before_ok and after_ok:
                         result_parts.append(original[cursor:idx])
                         result_parts.append(replace_text)
@@ -1718,14 +1772,13 @@ class FindReplaceDialog(QDialog):
                 result_parts.append(original[cursor:])
                 replaced_text = ''.join(result_parts)
             else:
-                if self.case_checkbox.isChecked():
+                if case_on:
                     count = original.count(query)
                     replaced_text = original.replace(query, replace_text)
                 else:
-
+                    # 忽略大小写：subn 一次扫描既替换又计数（比 findall+sub 快近一倍）
                     pattern_text = re.escape(query)
-                    count = len(re.findall(pattern_text, original, flags=re.IGNORECASE))
-                    replaced_text = re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
+                    replaced_text, count = re.subn(pattern_text, replace_text, original, flags=re.IGNORECASE)
 
         t1 = time.time()
         logging.debug(f"替换完成: query={query!r} count={count} time={t1-t0:.3f}s")

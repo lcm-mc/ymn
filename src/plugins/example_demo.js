@@ -13,7 +13,7 @@
 const os = require('os');   // Node.js 扩展
 
 async function main() {
-  yunmo.log('[demo] 插件已启动, platform=' + os.platform());
+  yunmo.log('[demo] 插件已启动, platform=' + os.platform());             // awa
 
   // 1) 编辑器内容
   const text = await yunmo.getEditorText();

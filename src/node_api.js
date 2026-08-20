@@ -1,5 +1,6 @@
 /*
- * node_api.js — 云墨笔记 Node.js 插件桥接运行时（Node preload）。
+ * node_api.js —  Node.js 插件桥接运行时（Node preload）。
+ *
  *
  * 该文件通过 `node -r node_api.js <插件.js>` 预加载到每个插件进程中。
  * 预加载后，插件可访问全局对象 `globalThis.yunmo`，通过它与 Python 主进程

@@ -1,5 +1,5 @@
 {
-    "app_name": ":)",
+    "app_name": "二战后波兰领土向西移动200公里，搞得我老是找不到波兰",
     "window_title": "Yunmo Note",
     "menus": {
         "file": "Plik (&F)",
@@ -111,7 +111,9 @@
         "whole_word": "Całe słowo",
         "regex": "Wyrażenie regularne",
         "select_plugin_first": "Najpierw wybierz wtyczkę do usunięcia",
-        "confirm_delete_plugin": "Czy na pewno chcesz usunąć wtyczkę {plugin}?"
+        "confirm_delete_plugin": "Czy na pewno chcesz usunąć wtyczkę {plugin}?",
+        "find_previous": "Znajdź poprzedni",
+        "highlight_all": "Podświetl wszystko"
     },
     "messages": {
         "confirm_register_assoc": "Czy na pewno chcesz zarejestrować skojarzenia plików? Spowoduje to, że Cloud Ink Notes stanie się jedną z domyślnych aplikacji dla obsługiwanych typów plików.\n\nObsługiwane typy plików: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js nie jest zainstalowany lub jest niedostępny",
         "plugin_node_not_found": "Nie znaleziono Node.js. Upewnij się, że Node.js jest zainstalowany i dodany do zmiennej środowiskowej PATH",
         "plugin_js_timeout": "Przekroczono czas wykonania wtyczki JavaScript",
-        "plugin_unsupported_type": "Nieobsługiwany typ wtyczki: {ext}"
+        "plugin_unsupported_type": "Nieobsługiwany typ wtyczki: {ext}",
+        "match_index_status": "Dopasowanie {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "Wszystkie obsługiwane formaty (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

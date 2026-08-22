@@ -30,7 +30,6 @@ from PyQt6.QtCore import *
 # 以下为自定义库
 from lib_1.advanced_text_edit import *
 from lib_2.syntax_checker import *
-from lib_2.syntax_checker import SyntaxChecker
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
 from lib_1 import plugin_manager
@@ -414,20 +413,7 @@ class MainWindow(QMainWindow):
                 self.lang_mgr.t('language_messages', 'language_changed_title', default='语言切换'),
                 self.lang_mgr.t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。'),
             )
-            # 优雅关闭：先停止 Node 插件子进程，再关闭窗口，避免 sys.exit 直接
-            # 退出导致子进程残留或未清理状态。
-            try:
-                self.stopActivePlugins()
-            except Exception:
-                logging.exception("切换语言时停止插件失败")
-            try:
-                self.close()
-            except Exception:
-                pass
-            app = QApplication.instance()
-            if app:
-                app.quit()
-            return
+            sys.exit(0)
 
         # 切换失败（如语言不受支持）：仅记录日志，不中断程序
         logging.warning("语言切换失败: %s", language_code)
@@ -535,10 +521,10 @@ class MainWindow(QMainWindow):
 
     def update_version_info(self):
         """更新版本信息"""
-        # 版本文件位于 src/data/version.txt，按 main.py 所在目录解析绝对路径，
-        # 避免依赖启动时的当前工作目录（否则打包/换目录启动时找不到）。
+        # 从main.py向上两级目录到达项目根目录
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
-        version_file_path = os.path.join(main_py_dir, 'data', 'version.txt')
+        project_root = os.path.dirname(main_py_dir)  # 项目根目录
+        version_file_path = "data\\version.txt"     #使用完整路径时内容不显示，此处换用相对路径
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -823,68 +809,46 @@ class MainWindow(QMainWindow):
             logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
-        """执行语法检查（后台线程执行，避免大文件阻塞 UI；结果在主线程弹出并同步返回）。
-
-        返回 (is_valid, messages)，与历史行为保持一致。
+        """执行语法检查（同步执行并以弹窗显示结果，同时同步返回结果）。
+        说明：原先使用后台线程异步执行，这里改为同步调用以便立即弹窗并返回检查结果。
+        请注意：对于非常大的文件，可能会短暂阻塞 UI；若需异步请改回后台执行。
         """
+        # 直接在主线程调用 AdvancedTextEdit.check_syntax（该方法会发射信号并返回结果）
         try:
-            content = self.text_edit.toPlainText()
-            fmt = self.text_edit.get_current_file_format()
+            is_valid, messages = self.text_edit.check_syntax()
         except Exception as e:
+            # 检查异常时弹窗提示并同步返回错误信息
             QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e))
-            logging.exception("读取文档内容用于语法检查时发生异常")
+            logging.exception("语法检查执行时发生异常")
             return False, [str(e)]
 
-        result = {'done': False, 'res': None, 'err': None}
-
-        def _check():
-            try:
-                checker = SyntaxChecker()
-                return checker.check_syntax_by_format(fmt, content)
-            except Exception as e:
-                logging.exception("语法检查执行时发生异常")
-                return False, [str(e)]
-
-        # 后台执行，避免阻塞 UI；_on_done 经由主线程回调
-        run_in_background(_check, on_done=lambda res: self._on_syntax_check_done(res))
-        return True, []
-
-    def _on_syntax_check_done(self, res):
-        """语法检查主线程回调：弹出结果并更新状态栏。"""
-        is_valid = True
-        messages = []
-        if isinstance(res, tuple) and len(res) == 2:
-            is_valid, messages = res
-        elif isinstance(res, Exception):
-            is_valid, messages = False, [str(res)]
-
         logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
-        self.on_syntax_check_result(is_valid, messages)
 
-        fmt = ''
-        try:
-            fmt = self.text_edit.get_current_file_format()
-        except Exception:
-            pass
-
+        # 根据检查结果同步弹窗显示（保持原有信息层级：通过 / 警告 / 错误）
         if is_valid and not messages:
-            msg = f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
+            # 语法通过提示
+            msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
             QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
         elif is_valid and messages:
+            # 仅有警告，显示详细信息
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Information)
             msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
         else:
+            # 存在错误，使用警告图标并显示详细信息
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Warning)
             msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
+            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
             logging.info("语法检查发现问题: " + '\n'.join(messages))
+
+        # 同步返回检查结果，调用者可根据返回值做进一步处理
+        return is_valid, messages
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -908,7 +872,7 @@ class MainWindow(QMainWindow):
     def loadPlugin(self):
         """加载插件（复制到插件目录；Node.js 插件随后可经「执行插件」启动）。"""
         plugin_path, _ = QFileDialog.getOpenFileName(
-            self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), plugin_manager.PLUGINS_DIR + '/',
+            self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
             self._getPluginFilters()
         )
         logging.info(f"用户选择加载插件: {plugin_path}")
@@ -919,12 +883,9 @@ class MainWindow(QMainWindow):
         plugin_filename = os.path.basename(plugin_path)
 
         def _copy():
-            os.makedirs(plugin_manager.PLUGINS_DIR, exist_ok=True)
-            dest = os.path.join(plugin_manager.PLUGINS_DIR, plugin_filename)
-            # 若源已在插件目录（用户直接选择了 plugins/ 下的文件），无需复制，
-            # 否则 Windows 上 src==dest 的 copy2 会抛 WinError 32。
-            if os.path.abspath(plugin_path) != os.path.abspath(dest):
-                shutil.copy2(plugin_path, dest)
+            os.makedirs("plugins", exist_ok=True)
+            dest = os.path.join("plugins", plugin_filename)
+            shutil.copy2(plugin_path, dest)
             # 复制成功即记录到已加载列表（Node 插件还没启动，仅登记）
             if plugin_manager.is_supported_plugin(dest):
                 plugin_manager.add_loaded_plugin(plugin_filename)
@@ -963,7 +924,7 @@ class MainWindow(QMainWindow):
         if not (ok and plugin_name):
             return
 
-        plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
+        plugin_path = os.path.join("plugins", plugin_name)
 
         if not plugin_manager.is_node_plugin(plugin_path):
             # 非 Node 插件（如 .qss 样式包）沿用原有逻辑
@@ -1120,13 +1081,6 @@ class MainWindow(QMainWindow):
             return ''
         return doc.findBlockByNumber(int(line)).text()
 
-    def get_language_code(self):
-        """返回当前 UI 语言代码，供 Node 插件查询。"""
-        try:
-            return getattr(self.lang_mgr, 'current_language', '') or ''
-        except Exception:
-            return ''
-
     def managePlugins(self):
         """管理插件"""
         logging.info("打开插件管理对话框")
@@ -1142,7 +1096,7 @@ class MainWindow(QMainWindow):
 - Node.js (.js/.mjs) - 需要 Node.js 环境，可添加 GUI 控件、调用外部 Python 库与 Node.js 扩展
 - 样式包 (.qss) - Qt 样式
 
-插件目录：%s
+插件目录：当前目录下的 plugins/ 文件夹
 
 安全说明：
 - 仅执行您信任的插件
@@ -1153,7 +1107,7 @@ class MainWindow(QMainWindow):
 - 使用 JavaScript 编写插件，可访问全局对象 yunmo
 - 支持读取/写入编辑器内容、创建控件、调用外部 Python 库
 - 需要帮助请前往 README.MD
-""" % plugin_manager.PLUGINS_DIR)
+""")
         QMessageBox.information(self, self.lang_mgr.t('dialogs', 'plugin_help_title', default='插件帮助'), help_text)
         logging.info("显示插件帮助信息")
 
@@ -1206,15 +1160,43 @@ class FindReplaceDialog(QDialog):
         self.editor = editor or getattr(parent, 'text_edit', None)
         self.replace_mode = replace_mode
         self._last_result = None
-        # 自增序号用于丢弃过期的搜索结果（防止并发 worker 的结果覆盖最新的）
-        self._search_serial = 0
+        # 优化：维护完整匹配列表与当前索引，支持高亮全部/循环导航/第N处状态
+        self._matches = []          # [(start, end), ...]
+        self._match_index = -1      # 当前匹配在 _matches 内的索引（-1 无）
+        self._query = ''
+        # 性能：搜索代计数器用于丢弃过期后台搜索结果；高亮数量上限避免卡顿
+        self._search_generation = 0
+        self._highlight_limit = 2000
+        # 性能：匹配收集上限——避免超长文本/高频词产生数百万条匹配拖慢查找
+        self._match_cap = 100000
+        # 性能：文本快照缓存——文本未变化时避免重复 toPlainText()（长文本复制是主要开销）
+        self._cached_text = None
+        self._text_dirty = False
+        if self.editor is not None and hasattr(self.editor, 'textChanged'):
+            try:
+                self.editor.textChanged.connect(self._invalidate_text_cache)
+            except Exception:
+                pass
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
 
+    def _invalidate_text_cache(self):
+        """文本变化时标记缓存失效。"""
+        self._text_dirty = True
+
+    def _get_text(self):
+        """获取编辑器文本，带快照缓存（文本未变化时直接复用）。"""
+        if self.editor is None:
+            return ''
+        if self._text_dirty or self._cached_text is None:
+            self._cached_text = self.editor.toPlainText()
+            self._text_dirty = False
+        return self._cached_text
+
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'find_replace', default='查找和替换'))
-        self.resize(420, 200)
+        self.resize(440, 210)
         self.setModal(False)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
 
@@ -1224,6 +1206,7 @@ class FindReplaceDialog(QDialog):
         self.search_label = QLabel(self.lang_mgr.t('dialogs', 'find', default='查找:'))
         self.search_edit = QLineEdit()
         self.search_edit.returnPressed.connect(self.findNext)
+        self.search_edit.textChanged.connect(self._on_query_changed)
         form.addWidget(self.search_label, 0, 0)
         form.addWidget(self.search_edit, 0, 1)
 
@@ -1237,6 +1220,9 @@ class FindReplaceDialog(QDialog):
         self.case_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'match_case', default='区分大小写'))
         self.whole_word_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'whole_word', default='全词匹配'))
         self.regex_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'regex', default='正则表达式'))
+        # 选项变化时自动重新搜索 + 更新高亮
+        for cb in (self.case_checkbox, self.whole_word_checkbox, self.regex_checkbox):
+            cb.toggled.connect(lambda _=None: self._on_options_changed())
 
         options_layout = QHBoxLayout()
         options_layout.addWidget(self.case_checkbox)
@@ -1251,9 +1237,18 @@ class FindReplaceDialog(QDialog):
         layout.addWidget(self.status_label)
 
         button_layout = QHBoxLayout()
+        prev_btn = QPushButton(self.lang_mgr.t('dialogs', 'find_previous', default='上一个'))
+        prev_btn.clicked.connect(self.findPrevious)
+        button_layout.addWidget(prev_btn)
+
         self.find_btn = QPushButton(self.lang_mgr.t('dialogs', 'find_next', default='查找下一个'))
         self.find_btn.clicked.connect(self.findNext)
         button_layout.addWidget(self.find_btn)
+
+        self.highlight_btn = QPushButton(self.lang_mgr.t('dialogs', 'highlight_all', default='全部高亮'))
+        self.highlight_btn.setCheckable(True)
+        self.highlight_btn.clicked.connect(self._toggle_highlight)
+        button_layout.addWidget(self.highlight_btn)
 
         self.replace_btn = QPushButton(self.lang_mgr.t('dialogs', 'replace', default='替换'))
         self.replace_btn.clicked.connect(self.replaceCurrent)
@@ -1272,13 +1267,81 @@ class FindReplaceDialog(QDialog):
             self.setWindowTitle(self.lang_mgr.t('dialogs', 'replace', default='替换'))
             self.find_btn.setText(self.lang_mgr.t('dialogs', 'find_next', default='查找下一个'))
             self.replace_btn.setText(self.lang_mgr.t('dialogs', 'replace', default='替换'))
+
+        # 快捷键：F3 下一个 / Shift+F3 上一个 / Ctrl+Enter 下一个 / Shift+Enter 上一个
+        for shortcut, slot in (
+            ('F3', self.findNext),
+            ('Shift+F3', self.findPrevious),
+            ('Ctrl+Return', self.findNext),
+            ('Shift+Return', self.findPrevious),
+        ):
+            action = QAction(self)
+            action.setShortcut(shortcut)
+            action.triggered.connect(slot)
+            self.addAction(action)
+
         self.search_edit.setFocus()
+
+    # -- 选项 / 输入变化自动重搜 ----------------------------------------
+    def _on_query_changed(self, _text):
+        self._schedule_research()
+
+    def _on_options_changed(self):
+        self._schedule_research()
+
+    def _schedule_research(self):
+        query = self.search_edit.text().strip()
+        if not query:
+            self._clear_search_state()
+            return
+        # 输入防抖：延迟 250ms 自动搜索并高亮
+        try:
+            self._research_timer.timeout.disconnect()
+        except Exception:
+            pass
+        if not hasattr(self, '_research_timer'):
+            from PyQt6.QtCore import QTimer
+            self._research_timer = QTimer(self)
+            self._research_timer.setSingleShot(True)
+            self._research_timer.timeout.connect(self._do_research)
+        self._research_timer.start(250)
+
+    def _do_research(self):
+        """静默重搜（后台线程执行，避免大文件卡 UI）：更新匹配列表与计数。"""
+        query = self.search_edit.text().strip()
+        if not query:
+            return
+        # 代 +1：使任何进行中的旧搜索结果作废
+        self._search_generation += 1
+        gen = self._search_generation
+        # 主线程取文本和选项（避免后台线程访问 QWidget），线程只处理纯字符串
+        text = self._get_text()
+        options = self._grab_options()
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
+        worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, False, options), daemon=True)
+        worker.start()
+
+    def _match_status_text(self, matches, idx):
+        total = len(matches)
+        prefix_t = self.lang_mgr.t('messages', 'matches_found', default='已找到')
+        if idx is None or idx < 0:
+            return f'{prefix_t} {total} 处'
+        cur = idx + 1
+        return self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=cur, total=total)
 
     def _get_search_flags(self):
         flags = QTextDocument.FindFlag(0)
         if self.case_checkbox.isChecked():
             flags |= QTextDocument.FindFlag.FindCaseSensitively
         return flags
+
+    def _grab_options(self):
+        """在主线程抓取搜索选项（供后台线程使用，避免跨线程访问控件）。"""
+        return {
+            'regex': self.regex_checkbox.isChecked(),
+            'case': self.case_checkbox.isChecked(),
+            'whole': self.whole_word_checkbox.isChecked(),
+        }
 
     def _build_pattern(self, query):
         if not query:
@@ -1291,112 +1354,300 @@ class FindReplaceDialog(QDialog):
                 return None
         return query
 
-    def _collect_matches(self, text, query):
-        pattern = self._build_pattern(query)
-        if pattern is None:
-            return []
+    def _collect_matches(self, text, query, _opt=None):
+        # 选项优先用传入 dict（后台线程用），否则从控件读取（主线程用）
+        if _opt is None:
+            regex_on = self.regex_checkbox.isChecked()
+            case_on = self.case_checkbox.isChecked()
+            whole_on = self.whole_word_checkbox.isChecked()
+        else:
+            regex_on = _opt.get('regex', False)
+            case_on = _opt.get('case', False)
+            whole_on = _opt.get('whole', False)
 
-        # 正则表达式搜索（保持原有行为）
-        if self.regex_checkbox.isChecked():
+        if regex_on:
+            flags = 0 if case_on else re.IGNORECASE
+            try:
+                pattern = re.compile(query, flags)
+            except re.error:
+                return []
+        else:
+            pattern = query
+
+        n_text = len(text)
+
+        # 正则表达式搜索
+        if regex_on:
             matches = []
-            for match in pattern.finditer(text):
-                start, end = match.span()
-                if self.whole_word_checkbox.isChecked():
-                    if (start > 0 and text[start - 1].isalnum()) or (end < len(text) and text[end].isalnum()):
+            append = matches.append
+            cap = self._match_cap
+            if whole_on:
+                for match in pattern.finditer(text):
+                    start, end = match.span()
+                    if (start > 0 and text[start - 1].isalnum()) or (end < n_text and text[end].isalnum()):
                         continue
-                matches.append((start, end))
+                    append((start, end))
+                    if cap and len(matches) >= cap:
+                        break
+            else:
+                for match in pattern.finditer(text):
+                    append(match.span())
+                    if cap and len(matches) >= cap:
+                        break
             return matches
 
-        # 整词匹配，使用 find 循环以提升速度
-        if self.whole_word_checkbox.isChecked():
-            matches = []
-            if self.case_checkbox.isChecked():
-                text_normal = text
-                needle = query
-            else:
-                text_normal = text.lower()
-                needle = query.lower()
+        # 忽略大小写时避免重复调用 lower()：一次归一化
+        if case_on:
+            source = text
+            needle = query
+        else:
+            source = text.lower()
+            needle = query.lower()
+
+        n = len(needle)
+        matches = []
+        append = matches.append
+        find = source.find
+
+        if whole_on:
+            # 整词：边界判断使用原生 isalnum（完整 Unicode 支持）
             index = 0
-            n = len(needle)
+            cap = self._match_cap
             while True:
-                idx = text_normal.find(needle, index)
+                idx = find(needle, index)
                 if idx < 0:
                     break
-                before_ok = idx == 0 or not text_normal[idx - 1].isalnum()
-                after_ok = idx + n >= len(text_normal) or not text_normal[idx + n].isalnum()
-                if before_ok and after_ok:
-                    matches.append((idx, idx + n))
+                before = idx == 0 or not source[idx - 1].isalnum()
+                after = idx + n >= n_text or not source[idx + n].isalnum()
+                if before and after:
+                    append((idx, idx + n))
+                    if cap and len(matches) >= cap:
+                        break
                 index = idx + n
             return matches
 
-        # 非整词匹配：使用 find 循环（比对每个位置更高效）
-        matches = []
-        if self.case_checkbox.isChecked():
-            text_search = text
-            needle = query
-        else:
-            text_search = text.lower()
-            needle = query.lower()
-        start = 0
-        n = len(needle)
+        # 普通匹配：find 循环已是最快的 C 实现
         if n == 0:
             return []
+        start = 0
+        cap = self._match_cap
         while True:
-            idx = text_search.find(needle, start)
+            idx = find(needle, start)
             if idx == -1:
                 break
-            matches.append((idx, idx + n))
+            append((idx, idx + n))
+            if cap and len(matches) >= cap:
+                break
             start = idx + n
         return matches
+
 
     def findNext(self):
         query = self.search_edit.text().strip()
         if not query:
             self.status_label.setText(self.lang_mgr.t('messages', 'empty_search', default='请输入要查找的内容'))
             return
-
         if self.editor is None:
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
-        # 在主线程一次性安全读取文档文本（跨线程 toPlainText 不安全），
-        # 然后把纯计算交给后台线程，避免阻塞 UI。
-        text = self.editor.toPlainText()
-        serial = self._search_serial + 1
-        self._search_serial = serial
+        # 若已有当前结果（query/size 匹配），直接按下一次（循环）
+        if self._matches and self._query == query:
+            matches = self._matches
+            cur_start = self.editor.textCursor().selectionStart()
+            # 指向严格大于当前匹配起点（光标）的下一个；若用当前索引则 +1
+            if 0 <= self._match_index < len(matches) and matches[self._match_index][0] <= cur_start:
+                nxt = (self._match_index + 1) % len(matches)
+            else:
+                nxt = self._next_index_from(cur_start)
+            self._go_to_match(nxt, loop=True)
+            return
+
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
-        worker = threading.Thread(target=self._search_worker, args=(query, text, serial), daemon=True)
+        self._search_generation += 1
+        gen = self._search_generation
+        text = self._get_text()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._search_worker, args=(query, text, True, gen, True, options), daemon=True)
         worker.start()
 
-    def _search_worker(self, query, text, serial):
-        t0 = time.time()
-        matches = self._collect_matches(text, query)
-        t1 = time.time()
-        logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
-        first_match = matches[0] if matches else None
-        self.search_result_ready.emit({'count': len(matches), 'first': first_match, 'query': query, 'serial': serial})
-
-    def _on_search_result_ready(self, payload):
-        # 只接受最新的搜索请求结果，丢弃过期的（可能由用户后续操作触发的新搜索）
-        if payload.get('serial', 0) != self._search_serial:
+    def findPrevious(self):
+        query = self.search_edit.text().strip()
+        if not query:
+            self.status_label.setText(self.lang_mgr.t('messages', 'empty_search', default='请输入要查找的内容'))
             return
-        count = payload.get('count', 0)
-        if count == 0:
+        if self.editor is None:
+            self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
+            return
+
+        if self._matches and self._query == query:
+            matches = self._matches
+            cur_start = self.editor.textCursor().selectionStart()
+            prev = self._prev_index_from(cur_start)
+            self._go_to_match(prev, loop=True)
+            return
+
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
+        self._search_generation += 1
+        gen = self._search_generation
+        text = self._get_text()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._search_worker, args=(query, text, False, gen, True, options), daemon=True)
+        worker.start()
+
+    def _next_index_from(self, position):
+        """返回第一个匹配 start >= position 的索引；无则 0（循环）。"""
+        for i, (s, e) in enumerate(self._matches):
+            if s >= position:
+                return i
+        return 0
+
+    def _prev_index_from(self, position):
+        """返回最后一个匹配 start < position 的索引；无则最后一个（循环）。"""
+        for i in range(len(self._matches) - 1, -1, -1):
+            if self._matches[i][0] < position:
+                return i
+        return len(self._matches) - 1
+
+    def _go_to_match(self, index, loop=False):
+        """定位到第 index 个匹配，更新索引与状态栏。"""
+        matches = self._matches
+        if not matches:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
             return
-
-        first = payload.get('first')
-        if first is None:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
-            return
-
-        start, end = first
+        index = index % len(matches)
+        self._match_index = index
+        start, end = matches[index]
         cursor = self.editor.textCursor()
         cursor.setPosition(start)
         cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
         self.editor.setTextCursor(cursor)
         self.editor.centerCursor()
-        self.status_label.setText(self.lang_mgr.t('messages', 'matches_found', default='已找到匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已找到 {count} 处匹配')
+        # 高亮：开关开启则高亮全部，否则仅高亮当前匹配作导航反馈
+        if self.highlight_btn.isChecked():
+            self._refresh_highlight()
+        else:
+            self._highlight_current_only()
+        total = len(matches)
+        cur = index + 1
+        msg = self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=cur, total=total)
+        self.status_label.setText(msg)
+
+    def _highlight_current_only(self):
+        """仅高亮当前匹配。"""
+        editor = self.editor
+        if editor is None:
+            return
+        doc = editor.document()
+        selections = []
+        i = self._match_index
+        if 0 <= i < len(self._matches):
+            s, e = self._matches[i]
+            extra = QTextEdit.ExtraSelection()
+            fmt = QTextCharFormat()
+            fmt.setBackground(QColor('#ffd54f'))
+            extra.format = fmt
+            cur = QTextCursor(doc)
+            cur.setPosition(s)
+            cur.setPosition(e, QTextCursor.MoveMode.KeepAnchor)
+            extra.cursor = cur
+            selections.append(extra)
+        editor.setExtraSelections(selections)
+
+    def _clear_search_state(self):
+        self._matches = []
+        self._match_index = -1
+        self._query = ''
+        self._clear_highlight()
+        self.status_label.setText(self.lang_mgr.t('status_bar', 'ready', default='就绪'))
+
+    # -- 高亮 -------------------------------------------------------------
+    def _toggle_highlight(self, checked):
+        if checked:
+            self._refresh_highlight()
+            if not self._matches:
+                self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+        else:
+            self._clear_highlight()
+
+    def _refresh_highlight(self):
+        """高亮全部匹配；当前匹配用更醒目的颜色。超出上限只显示前 N 条，当前匹配始终包含。"""
+        editor = self.editor
+        if editor is None:
+            return
+        doc = editor.document() if hasattr(editor, 'document') else None
+        if doc is None:
+            return
+        limit = self._highlight_limit
+        matches = self._matches
+        total = len(matches)
+        current = self._match_index
+
+        # 决定要渲染的匹配：优先当前匹配，其余截取前 limit 条
+        indexes = list(range(min(total, limit)))
+        if 0 <= current < total and current not in indexes:
+            indexes.append(current)
+
+        selections = []
+        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('#ffd54f'))
+        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('#fff59d'))
+        for i in indexes:
+            s, e = matches[i]
+            extra = QTextEdit.ExtraSelection()
+            extra.format = cur_fmt_amber if i == current else fmt_yellow
+            cur = QTextCursor(doc)
+            cur.setPosition(s)
+            cur.setPosition(e, QTextCursor.MoveMode.KeepAnchor)
+            extra.cursor = cur
+            selections.append(extra)
+        editor.setExtraSelections(selections)
+
+    def _clear_highlight(self):
+        if self.editor is not None:
+            try:
+                self.editor.setExtraSelections([])
+            except Exception:
+                pass
+
+    def _search_worker(self, query, text, forward, gen, locate=True, options=None):
+        t0 = time.time()
+        matches = self._collect_matches(text, query, options)
+        t1 = time.time()
+        logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
+        self.search_result_ready.emit(
+            {'count': len(matches), 'matches': matches, 'query': query,
+             'forward': forward, 'gen': gen, 'locate': locate})
+
+    def _on_search_result_ready(self, payload):
+        # 丢弃过期结果（用户又输入了新内容或触发新搜索）
+        if payload.get('gen') is not None and payload.get('gen') != self._search_generation:
+            return
+        count = payload.get('count', 0)
+        matches = payload.get('matches') or []
+        self._query = payload.get('query', '')
+        self._matches = matches
+        self._match_index = -1
+
+        if count == 0:
+            self._clear_highlight()
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            return
+
+        # 自动重搜（locate=False）只更新列表/计数/高亮，不移动光标
+        if not payload.get('locate', True):
+            self.status_label.setText(self._match_status_text(matches, -1))
+            if self.highlight_btn.isChecked():
+                self._refresh_highlight()
+            return
+
+        forward = payload.get('forward', True)
+        # 定位：以当前光标为准找第一个（向后/向前）
+        cur_start = self.editor.textCursor().selectionStart()
+        if forward:
+            index = self._next_index_from(cur_start)
+        else:
+            index = self._prev_index_from(cur_start)
+        self._go_to_match(index)
 
     def replaceCurrent(self):
         query = self.search_edit.text().strip()
@@ -1410,43 +1661,38 @@ class FindReplaceDialog(QDialog):
 
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
-            selected_text = cursor.selectedText()
-            if selected_text and (selected_text == query or (not self.case_checkbox.isChecked() and selected_text.lower() == query.lower())):
-                cursor.insertText(replace_text)
-                self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
+            sel = cursor.selectedText()
+            if sel and (sel == query or (not self.case_checkbox.isChecked() and sel.lower() == query.lower())):
+                self._do_replace_current(cursor, replace_text)
                 return
 
-        # 当前没有可替换选区：在文档快照上同步、本地查找第一个匹配并替换，
-        # 避免依赖异步 findNext 的结果（否则会与后台搜索产生竞态）。
-        try:
-            text = self.editor.toPlainText()
-        except Exception:
-            text = ''
-        matches = self._collect_matches(text, query)
-        if not matches:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
-            return
-        start, end = matches[0]
-        # 用与后台搜索相同的逻辑定位并替换
-        self._perform_replace_at(query, replace_text, start, end)
+        # 没有选中匹配：先定位下一个匹配再替换
+        self.findNext()
+        cursor = self.editor.textCursor()
+        if cursor.hasSelection():
+            sel = cursor.selectedText()
+            if sel and (sel == query or (not self.case_checkbox.isChecked() and sel.lower() == query.lower())):
+                self._do_replace_current(cursor, replace_text)
 
-    def _perform_replace_at(self, query, replace_text, start, end):
-        """把文档 [start,end) 处的匹配替换为 replace_text。"""
-        try:
-            text = self.editor.toPlainText()
-        except Exception:
-            return
-        if text[start:end] != query and not (not self.case_checkbox.isChecked() and text[start:end].lower() == query.lower()):
-            # 文本已变化，改用基于字符串匹配的替换
-            replaced = text[:start] + replace_text + text[end:]
-            self.editor.setPlainText(replaced)
+    def _do_replace_current(self, cursor, replace_text):
+        """执行替换并把光标放到替换文本尾部，随后重新搜索并定位下一个匹配。"""
+        cursor.insertText(replace_text)
+        # 替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
+        query = self.search_edit.text().strip()
+        text = self._get_text()
+        matches = self._collect_matches(text, query, self._grab_options())
+        self._query = query
+        self._matches = matches
+        if matches:
+            pos = self.editor.textCursor().selectionStart()
+            nxt = self._next_index_from(pos)
+            self._go_to_match(nxt)
+            self.status_label.setText(
+                self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项') + ' · ' +
+                self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=nxt + 1, total=len(matches)))
         else:
-            cursor = self.editor.textCursor()
-            cursor.setPosition(start)
-            cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
-            self.editor.setTextCursor(cursor)
-            self.editor.textCursor().insertText(replace_text)
-        self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
+            self._clear_highlight()
+            self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
 
     def replaceAll(self):
         query = self.search_edit.text().strip()
@@ -1458,46 +1704,63 @@ class FindReplaceDialog(QDialog):
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
-        # 主线程读取快照传给后台线程，避免跨线程 toPlainText
-        original = self.editor.toPlainText()
-        serial = self._search_serial + 1
-        self._search_serial = serial
         self.status_label.setText(self.lang_mgr.t('status_bar', 'replacing', default='正在替换...'))
-        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, original, serial), daemon=True)
+        # 主线程预取文本与选项（避免后台线程访问 QWidget / 重复 toPlainText）
+        text = self._get_text()
+        options = self._grab_options()
+        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, text, options), daemon=True)
         worker.start()
 
-    def _replace_all_worker(self, query, replace_text, original, serial):
+    def _replace_all_worker(self, query, replace_text, original, options):
         t0 = time.time()
-        pattern = self._build_pattern(query)
+        regex_on = options.get('regex', False)
+        case_on = options.get('case', False)
+        whole_on = options.get('whole', False)
         replaced_text = original
         count = 0
 
-        if pattern is None:
-            self.replace_result_ready.emit({'count': 0, 'text': original, 'serial': serial})
-            return
-
-        if self.regex_checkbox.isChecked():
-            def repl(match):
-                nonlocal count
-                count += 1
-                return match.expand(replace_text)
-            replaced_text = pattern.sub(repl, original)
+        if regex_on:
+            flags = 0 if case_on else re.IGNORECASE
+            try:
+                pattern = re.compile(query, flags)
+            except re.error:
+                self.replace_result_ready.emit({'count': 0, 'text': original})
+                return
+            # 正则：替换串含反向引用（$1 等）才用 lambda expand；否则 subn 一次扫描
+            try:
+                if re.search(r'\\(\d+)|\\g<|\\g\{', replace_text):
+                    def repl(match):
+                        nonlocal count
+                        count += 1
+                        return match.expand(replace_text)
+                    replaced_text = pattern.sub(repl, original)
+                else:
+                    replaced_text, count = pattern.subn(replace_text, original)
+            except Exception:
+                def repl(match):
+                    nonlocal count
+                    count += 1
+                    return match.expand(replace_text)
+                replaced_text = pattern.sub(repl, original)
         else:
-            if self.whole_word_checkbox.isChecked():
+            if whole_on:
+                # 整词替换：isalnum（Unicode 感知）逐段拼接
                 result_parts = []
                 cursor = 0
-                if self.case_checkbox.isChecked():
+                if case_on:
                     text_source = original
                     query_source = query
                 else:
                     text_source = original.lower()
                     query_source = query.lower()
+                n = len(query_source)
+                n_src = len(text_source)
                 while True:
                     idx = text_source.find(query_source, cursor)
                     if idx < 0:
                         break
                     before_ok = idx == 0 or not text_source[idx - 1].isalnum()
-                    after_ok = idx + len(query_source) >= len(text_source) or not text_source[idx + len(query_source)].isalnum()
+                    after_ok = idx + n >= n_src or not text_source[idx + n].isalnum()
                     if before_ok and after_ok:
                         result_parts.append(original[cursor:idx])
                         result_parts.append(replace_text)
@@ -1509,38 +1772,48 @@ class FindReplaceDialog(QDialog):
                 result_parts.append(original[cursor:])
                 replaced_text = ''.join(result_parts)
             else:
-                if self.case_checkbox.isChecked():
+                if case_on:
                     count = original.count(query)
                     replaced_text = original.replace(query, replace_text)
                 else:
-
+                    # 忽略大小写：subn 一次扫描既替换又计数（比 findall+sub 快近一倍）
                     pattern_text = re.escape(query)
-                    count = len(re.findall(pattern_text, original, flags=re.IGNORECASE))
-                    replaced_text = re.sub(pattern_text, lambda _: replace_text, original, flags=re.IGNORECASE)
+                    replaced_text, count = re.subn(pattern_text, replace_text, original, flags=re.IGNORECASE)
 
         t1 = time.time()
         logging.debug(f"替换完成: query={query!r} count={count} time={t1-t0:.3f}s")
-        self.replace_result_ready.emit({'count': count, 'text': replaced_text, 'serial': serial})
+        self.replace_result_ready.emit({'count': count, 'text': replaced_text})
 
     def _on_replace_result_ready(self, payload):
-        if payload.get('serial', 0) != self._search_serial:
-            return
         count = payload.get('count', 0)
         text = payload.get('text', '')
         if count == 0:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) #提示
             return
-        # 应用前确认文档未被用户在替换过程期间修改（避免覆盖用户的新输入）
+        # 记录替换前的光标位置与滚动，尽量保持视口稳定
+        before_pos = self.editor.textCursor().position() if self.editor else 0
+        self.editor.setPlainText(text)
+        # 替换后所有匹配坐标失效，清空匹配列表与高亮
+        self._matches = []
+        self._match_index = -1
+        self._clear_highlight()
+        msg = self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项').format(count=count) \
+            if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配'
+        self.status_label.setText(f'{msg}（{count} 处）')
+
+    def closeEvent(self, event):
+        # 关闭对话框时移除高亮，避免残留
         try:
-            current = self.editor.toPlainText()
+            self._clear_search_state()
         except Exception:
-            current = None
-        if text == current or current is None:
-            self.editor.setPlainText(text)
-            self.status_label.setText(self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配')
+            self._clear_highlight()
+        super().closeEvent(event)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
             return
-        # 文档在替换期间被用户修改过，丢弃结果以避免覆盖，并提示
-        self.status_label.setText(self.lang_mgr.t('messages', 'replace_stale', default='文档已被修改，替换结果已放弃，请重试'))
+        super().keyPressEvent(event)
 
 
 class PluginManagementDialog(QDialog):
@@ -1614,7 +1887,7 @@ class PluginManagementDialog(QDialog):
             logging.info(f"用户尝试删除插件 {plugin_name}, 用户选择: {'Yes' if reply == QMessageBox.StandardButton.Yes else 'No'}")
 
             if reply == QMessageBox.StandardButton.Yes:
-                plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
+                plugin_path = os.path.join("plugins", plugin_name)
                 try:
                     os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))
@@ -1755,40 +2028,22 @@ def main():
         logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
-    # 加载配置中记录的 QSS 插件。
-    # 注意：setStyleSheet() 是 QApplication 的 GUI 调用，绝不能在后台线程里执行，
-    # 否则在 Windows 上触发 RPC_E_WRONG_THREAD (0x8001010d) 崩溃（见 faulthandler.log）。
-    # 因此这里只把「读取插件文件内容」放到后台线程，应用样式始终在主线程完成。
+    # 从配置加载 QSS 插件（如果有的话）并应用到 QApplication（在后台进行）
     try:
-        # 读取插件内容（纯文件 I/O，可后台执行）
-        def _read_qss_plugins():
-            loaded = []
-            for fname in plugin_manager.get_available_plugins():
-                if not plugin_manager.fname_is_qss(fname):
-                    continue
-                path = os.path.join(plugin_manager.PLUGINS_DIR, fname)
-                try:
-                    with open(path, 'r', encoding='utf-8') as f:
-                        loaded.append(f.read())
-                    logging.info('读取样式插件: %s', fname)
-                except Exception as e:
-                    logging.error('读取 qss 插件失败 %s: %s', fname, e)
-            return loaded
 
-        def _apply_qss(qss_parts):
-            app = QApplication.instance()
-            if not app or not qss_parts:
-                if not qss_parts:
-                    logging.info('无 QSS 插件需要应用')
-                return
-            combined = '\n'.join(qss_parts)
+        def _load_plugins():
             try:
-                app.setStyleSheet(combined)
-                logging.info("已应用 %d 个 QSS 插件样式", len(qss_parts))
+                plugin_manager.load_plugins(QApplication.instance())
+                return True
             except Exception as e:
-                logging.error('应用 QSS 插件样式失败: %s', e)
-
-        run_in_background(_read_qss_plugins, on_done=_apply_qss)
+                logging.exception("加载插件时出错")
+                return e
+        def _on_plugins_loaded(res):
+            if res is True:
+                logging.info("已加载插件（后台完成）")
+            else:
+                logging.warning(f"插件加载异常: {res}")
+        run_in_background(_load_plugins, on_done=_on_plugins_loaded)
     except Exception:
         logging.exception("无法导入 plugin_manager")
     # 写不动了

@@ -155,9 +155,9 @@ class NodePluginHost(QObject):
         args = ['-r', api, self.plugin_path]
         logger.info("启动 Node 插件: node %s", ' '.join(repr(a) for a in args))
         self.proc.start(node, args)
-        if not self.proc.waitForStarted(5000):
-            self._fail('Node.js 启动失败（超时）。')
-
+        if not self.proc.waitForStarted(5000):              #0v0
+            self._fail('Node.js 启动失败（超时）。')           #qwq
+                                                           #awa
     def stop(self):
         """停止插件进程并释放桥接资源。"""
         try:

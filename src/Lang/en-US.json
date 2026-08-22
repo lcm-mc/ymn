@@ -111,7 +111,9 @@
         "whole_word": "Whole word",
         "regex": "Regular expression",
         "select_plugin_first": "Please select a plugin to delete first",
-        "confirm_delete_plugin": "Are you sure you want to delete plugin {plugin}?"
+        "confirm_delete_plugin": "Are you sure you want to delete plugin {plugin}?",
+        "find_previous": "Find Previous",
+        "highlight_all": "Highlight All"
     },
     "messages": {
         "confirm_register_assoc": "Are you sure you want to register file associations? This will make Cloud Ink Notes one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js is not installed or unavailable",
         "plugin_node_not_found": "Node.js not found. Please make sure Node.js is installed and added to the PATH environment variable",
         "plugin_js_timeout": "JavaScript plugin execution timed out",
-        "plugin_unsupported_type": "Unsupported plugin type: {ext}"
+        "plugin_unsupported_type": "Unsupported plugin type: {ext}",
+        "match_index_status": "Match {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "All Supported Formats (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

@@ -103,7 +103,7 @@ pip install -r requirements.txt
 
 1. 克隆仓库
 ```bash
-git clone https://github.com/LCMLCMLCMLCM/yunmo_note_.git/ 
+git clone https://gitee.com/liu-chimo/yunmonote.git
 cd yunmo_note_
 python -m venv venv
 pip install -r requirements.txt
@@ -115,7 +115,7 @@ python3 main.py
 我们不提供Mac安装包
 
 ```bash
-git clone https://github.com/LCMLCMLCMLCM/yunmo_note_.git/
+git clone https://gitee.com/liu-chimo/yunmonote.git
 cd yunmo_note_
 python -m venv venv
 pip install -r requirements.txt

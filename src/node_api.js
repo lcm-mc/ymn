@@ -1,5 +1,6 @@
 /*
- * node_api.js — 云墨笔记 Node.js 插件桥接运行时（Node preload）。
+ * node_api.js —  Node.js 插件桥接运行时（Node preload）。
+ *
  *
  * 该文件通过 `node -r node_api.js <插件.js>` 预加载到每个插件进程中。
  * 预加载后，插件可访问全局对象 `globalThis.yunmo`，通过它与 Python 主进程
@@ -19,6 +20,8 @@
  *         { "__py_handle__": <int>, "__py_name__": "..." }   （对象/可调用 -> 代理）
  *         <裸值>                                             （标量/字符串 -> 直接返回）
  */
+
+//Copyright (C) LCM_MC 2026
 'use strict';
 
 const readline = require('readline');
@@ -60,7 +63,7 @@ rl.on('line', (line) => {
     if (bridge._events && Array.isArray(bridge._events[msg.name])) {
       for (const h of bridge._events[msg.name]) {
         try {
-          h(msg.data);
+          h(msg.data);      //为啥他们要我穿女装女装：(
         } catch (e) {
           bridge.log('event handler error: ' + e.message);
         }

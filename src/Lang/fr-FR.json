@@ -111,7 +111,9 @@
         "whole_word": "Mot entier",
         "regex": "Expression régulière",
         "select_plugin_first": "Veuillez d'abord sélectionner un plugin à supprimer",
-        "confirm_delete_plugin": "Voulez-vous vraiment supprimer le plugin {plugin} ?"
+        "confirm_delete_plugin": "Voulez-vous vraiment supprimer le plugin {plugin} ?",
+        "find_previous": "Précédent",
+        "highlight_all": "Surligner tout"
     },
     "messages": {
         "confirm_register_assoc": "Voulez-vous vraiment enregistrer les associations de fichiers ? Cela fera de Cloud Ink Notes l'une des applications par défaut pour les types de fichiers pris en charge.\n\nTypes de fichiers pris en charge : .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js n'est pas installé ou indisponible",
         "plugin_node_not_found": "Node.js introuvable. Veuillez vous assurer que Node.js est installé et ajouté à la variable d'environnement PATH",
         "plugin_js_timeout": "Délai dépassé lors de l'exécution du plugin JavaScript",
-        "plugin_unsupported_type": "Type de plugin non pris en charge : {ext}"
+        "plugin_unsupported_type": "Type de plugin non pris en charge : {ext}",
+        "match_index_status": "Occurrence {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "Tous formats pris en charge (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

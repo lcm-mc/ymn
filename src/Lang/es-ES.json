@@ -111,7 +111,9 @@
         "whole_word": "Palabra completa",
         "regex": "Expresión regular",
         "select_plugin_first": "Seleccione primero un complemento para eliminar",
-        "confirm_delete_plugin": "¿Está seguro de que desea eliminar el complemento {plugin}?"
+        "confirm_delete_plugin": "¿Está seguro de que desea eliminar el complemento {plugin}?",
+        "find_previous": "Buscar anterior",
+        "highlight_all": "Resaltar todo"
     },
     "messages": {
         "confirm_register_assoc": "¿Está seguro de que desea registrar las asociaciones de archivos? Esto hará que Cloud Ink Notes sea una de las aplicaciones predeterminadas para los tipos de archivos admitidos.\n\nTipos de archivos admitidos: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -178,7 +180,8 @@
         "plugin_node_missing": "Node.js no está instalado o no está disponible",
         "plugin_node_not_found": "No se encontró Node.js. Asegúrese de que Node.js esté instalado y añadido a la variable de entorno PATH",
         "plugin_js_timeout": "Tiempo de espera agotado al ejecutar el complemento JavaScript",
-        "plugin_unsupported_type": "Tipo de complemento no compatible: {ext}"
+        "plugin_unsupported_type": "Tipo de complemento no compatible: {ext}",
+        "match_index_status": "Coincidencia {cur}/{total}"
     },
     "file_filters": {
         "all_supported": "Todos los formatos admitidos (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

@@ -1,2 +1,7 @@
 2026-08-20 21:30:51,176 - DEBUG - lib_1.logger 已初始化，日志文件: E:\yunmonote\src\lib_1\..\log\latest.log
 2026-08-20 21:31:07,017 - DEBUG - 可用插件数量: 1
+2026-08-22 20:05:23,758 - DEBUG - lib_1.logger 已初始化，日志文件: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\lib_1\..\log\latest.log
+2026-08-22 20:05:44,059 - DEBUG - lib_1.logger 已初始化，日志文件: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\lib_1\..\log\latest.log
+2026-08-22 20:05:59,030 - DEBUG - lib_1.logger 已初始化，日志文件: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\lib_1\..\log\latest.log
+2026-08-22 20:05:59,350 - DEBUG - lib_1.logger 已初始化，日志文件: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\lib_1\..\log\latest.log
+2026-08-22 20:05:59,351 - DEBUG - 可用插件数量: 1

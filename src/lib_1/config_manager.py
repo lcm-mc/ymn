@@ -19,6 +19,8 @@ SOFTWARE.
 import json
 import os
 import logging
+import tempfile
+import threading
 from typing import Dict, Any
 
 
@@ -28,6 +30,7 @@ class ConfigManager:
     """
     def __init__(self, config_file_path: str = "config.json"):
         self.config_file_path = config_file_path
+        self._lock = threading.RLock()
         self.default_config = {
             "theme": "default",
             "font_family": "Microsoft YaHei",
@@ -74,56 +77,70 @@ class ConfigManager:
     
     def save_config(self, config: Dict[str, Any] = None) -> bool:
         """
-        保存配置到文件
+        保存配置到文件。加锁并采用“写临时文件再替换”的原子写入，
+        避免多线程（例如后台插件加载线程与主线程）并发写同一 JSON 导致文件损坏。
         """
-        config_to_save = config if config is not None else self.config
-        try:
-            with open(self.config_file_path, 'w', encoding='utf-8') as f:
-                json.dump(config_to_save, f, indent=4, ensure_ascii=False)
-            logging.debug("配置已保存: %s", self.config_file_path)
-            return True
-        except IOError as e:
-            print(f"无法保存配置文件: {e}")
-            logging.error("保存配置失败: %s", e)
-            return False
-    
+        with self._lock:
+            config_to_save = config if config is not None else self.config
+            try:
+                directory = os.path.dirname(os.path.abspath(self.config_file_path)) or '.'
+                fd, tmp_path = tempfile.mkstemp(dir=directory, suffix='.tmp')
+                try:
+                    with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                        json.dump(config_to_save, f, indent=4, ensure_ascii=False)
+                    os.replace(tmp_path, self.config_file_path)
+                except BaseException:
+                    try:
+                        os.remove(tmp_path)
+                    except OSError:
+                        pass
+                    raise
+                logging.debug("配置已保存: %s", self.config_file_path)
+                return True
+            except IOError as e:
+                print(f"无法保存配置文件: {e}")
+                logging.error("保存配置失败: %s", e)
+                return False
+
     def get(self, key: str, default=None):
         """
         获取配置值
         """
-        return self.config.get(key, default)
+        with self._lock:
+            return self.config.get(key, default)
     
     def set(self, key: str, value: Any) -> bool:
         """
         设置配置值
         """
-        self.config[key] = value
-        logging.debug("配置更新: %s = %r", key, value)
-        return self.save_config()
+        with self._lock:
+            self.config[key] = value
+            logging.debug("配置更新: %s = %r", key, value)
+            return self.save_config()
     
     def update_recent_files(self, file_path: str):
         """
         更新最近打开的文件列表
         """
-        recent_files = self.config.get("recent_files", [])
-        # 移除已存在的路径（避免重复）
-        if file_path in recent_files:
-            recent_files.remove(file_path)
-        # 添加到列表开头
-        recent_files.insert(0, file_path)
-        # 限制列表长度为10
-        # 但是为什么要限制(ο´･д･)??
-        # 算了，反正别人是这么写的awa
-        recent_files = recent_files[:10]
-        self.config["recent_files"] = recent_files
-        self.save_config()
-        logging.debug("最近打开的文件列表已更新（共 %d 项）", len(recent_files))
+        with self._lock:
+            recent_files = self.config.get("recent_files", [])
+            # 移除已存在的路径（避免重复）
+            if file_path in recent_files:
+                recent_files.remove(file_path)
+            # 添加到列表开头
+            recent_files.insert(0, file_path)
+            # 限制列表长度为10
+            recent_files = recent_files[:10]
+            self.config["recent_files"] = recent_files
+            self.save_config()
+            logging.debug("最近打开的文件列表已更新（共 %d 项）", len(recent_files))
     
     def get_recent_files(self):
         """
         获取最近打开的文件列表
         """
-        return self.config.get("recent_files", [])
+        with self._lock:
+            return self.config.get("recent_files", [])
 
 
 # 创建全局配置实例

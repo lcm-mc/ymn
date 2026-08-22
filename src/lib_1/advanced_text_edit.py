@@ -156,6 +156,26 @@ class AdvancedTextEdit(QPlainTextEdit):
     # 用于将任意可调用调度到主线程执行（线程安全）
     run_in_main_signal = pyqtSignal(object)
 
+    def _run_in_main(self, func):
+        """把任意可调用安全地调度到主线程执行；若已身处主线程则直接执行。
+
+        Qt GUI 调用（QMessageBox、控件修改等）必须发生在主线程，否则在
+        Windows 上会触发 RPC_E_WRONG_THREAD 崩溃。
+        """
+        if threading.current_thread() is threading.main_thread():
+            try:
+                func()
+            except Exception:
+                logging.exception('主线程调用执行失败')
+            return
+        try:
+            self.run_in_main_signal.emit(func)
+        except Exception:
+            try:
+                func()
+            except Exception:
+                logging.exception('主线程调用执行失败')
+
     """
     增强型文本编辑器，支持语法高亮和语法检查
     """
@@ -169,11 +189,13 @@ class AdvancedTextEdit(QPlainTextEdit):
         self._raw_content = None   # 软分段加载时的磁盘原始内容（用于无损保存）
         #关注我关注我关注我关注我关注我关注我
         self.highlighter = None
+        # 增量高亮是否已在运行（防止每次击键都重启后台分块链条）
+        self._highlighting_in_progress = False
         
         # 启用语法检查定时器
         self.syntax_check_timer = QTimer(self)
         self.syntax_check_timer.setSingleShot(True)  # 单次触发
-        self.syntax_check_timer.timeout.connect(self._delayed_syntax_check)
+        self.syntax_check_timer.timeout.connect(self._coalesce_highlight)
         
         # 自动补全器（按文件类型启用）
         self.completer = QCompleter()
@@ -203,17 +225,37 @@ class AdvancedTextEdit(QPlainTextEdit):
             self.syntax_check_timer.stop()
         self.syntax_check_timer.start(self.update_delay)
     
+    def _coalesce_highlight(self):
+        """合并待高亮：如果已有增量高亮在跑，则不重复启动新链条。
+
+        只有 _delayed_syntax_check 返回 False（这趟高亮已同步完成，未安排异步分块链）
+        时才复位 flag；如果进入了异步分块链，flag 交由链的末尾复位。
+        """
+        if self._highlighting_in_progress:
+            return
+        self._highlighting_in_progress = True
+        try:
+            async_armed = self._delayed_syntax_check()
+        except Exception:
+            # 异常时也要复位，避免锁死后续高亮
+            async_armed = False
+            logging.exception('增量高亮执行异常')
+        if not async_armed:
+            self._highlighting_in_progress = False
+    
     def _delayed_syntax_check(self):
         """
         延迟执行的语法检查（在文本停止变化后执行）
         尝试增量高亮：优先高亮可见区域，后台分批高亮其他区域，避免阻塞主线程。
+
+        返回 True 表示已安排异步分块链（flag 由链末尾复位），False 表示同步完成/退出。
         """
-        if not self.highlighter:
-            return
+        if not self.highlighter or not self.highlighter.document():
+            return False
         try:
             total_blocks = self.document().blockCount()
         except Exception:
-            total_blocks = 0
+            return False
         # 计算可见区域范围
         try:
             first_block = self.firstVisibleBlock().blockNumber()
@@ -231,12 +273,16 @@ class AdvancedTextEdit(QPlainTextEdit):
                 # 退回到全量高亮作为容错
                 self.highlighter.rehighlight()
             except Exception:
-                pass
+                logging.exception('高亮容错失败')
+            return False
         # 如果仍有大量未高亮的块，安排后台分批高亮（使用 QTimer 允许事件循环响应）
         remaining_start = last_block + 1
         chunk = 500
+        from PyQt6.QtCore import QTimer
+
         def schedule_chunk(start):
             if start >= total_blocks:
+                self._highlighting_in_progress = False
                 return
             end = min(total_blocks - 1, start + chunk - 1)
             try:
@@ -244,11 +290,13 @@ class AdvancedTextEdit(QPlainTextEdit):
             except Exception:
                 pass
             # 继续安排下一批
-            from PyQt6.QtCore import QTimer
             QTimer.singleShot(10, lambda: schedule_chunk(end + 1))
+
         if remaining_start < total_blocks:
-            from PyQt6.QtCore import QTimer
             QTimer.singleShot(50, lambda: schedule_chunk(remaining_start))
+            return True
+        # 全部在可见范围内，同步完成
+        return False
     
     def _apply_loaded_content(self, file_path, content):
         """在主线程设置编辑器文本、应用语法高亮并保存快照（线程安全）。"""
@@ -358,7 +406,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                         content = bf.read().decode('utf-8', errors='replace')
                 return self._apply_loaded_content(file_path, content)
             except Exception as e:
-                QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
+                self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}')))
                 return False
 
         # 小于 1MB 同步读取以避免异步调度问题
@@ -368,7 +416,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                     content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
                 return self._apply_loaded_content(file_path, content)
             except Exception as e:
-                QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}'))
+                self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}')))
                 return False
 
         # 大文件处理：如果非常大则以流方式分块加载，避免在内存中一次性创建超大字符串
@@ -402,12 +450,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                         pieces.append(tail)
                 except Exception as e:
                     err = str(e)
-                    def _show(err=err):
-                        QMessageBox.critical(None, _ui_t('messages','error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}'))
-                    try:
-                        self.run_in_main_signal.emit(_show)
-                    except Exception:
-                        _show()
+                    self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages','error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}')))
                     return
                 content = ''.join(pieces)
                 logging.info(f"大文件已读取: {file_path} (size={size}) — 使用固定大小切片写入 ({WRITE_SLICE_SIZE} B)")
@@ -423,12 +466,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                     content = file.read()
             except Exception as e:
                 err = str(e)
-                def _show_err(err=err):
-                    QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}'))
-                try:
-                    self.run_in_main_signal.emit(_show_err)
-                except Exception:
-                    _show_err()
+                self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}')))
                 return
             self._apply_loaded_content(file_path, content)
 
@@ -460,8 +498,12 @@ class AdvancedTextEdit(QPlainTextEdit):
             return True
         except Exception as e:
             logging.exception("保存文件失败: %s", save_path)
-            QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_save_failed_detail', error=str(e), default=f'无法保存文件: {str(e)}'))   #捷克人我Chovy Mud IDE卖那么贵
-                                                                         #虽然确实很好用
+            # 错误弹窗必须等到主线程再弹出（save_file 可能由后台线程触发）
+            self._run_in_main(lambda: QMessageBox.critical(
+                None,
+                _ui_t('messages', 'error', default='错误'),
+                _ui_t('messages', 'file_save_failed_detail', error=str(e), default=f'无法保存文件: {str(e)}')
+            ))
             return False
     
     def set_syntax_highlighting_for_file(self, file_path, content=None):

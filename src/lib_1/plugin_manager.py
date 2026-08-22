@@ -109,7 +109,7 @@ def load_plugins(app=None) -> List[str]:
             applied.append(fname)
             logger.info('加载样式插件: %s', fname)
         except Exception as e:
-            logger.error('读取 qss 插件失败 %s: %s', fname, e) #哈哈哈我要让猎奇注释遍布整个项目！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！！
+            logger.error('读取 qss 插件失败 %s: %s', fname, e)
             continue
     if app and combined_qss:
         try:
@@ -177,6 +177,3 @@ def execute_plugin(plugin_path: str) -> (bool, str):
 def fname_is_qss(name: str) -> bool:
     """是否为 .qss 样式文件。"""
     return name.lower().endswith('.qss') if name else False
-
-#实验室制取学校：
-#S+Cl+O2+H==SCHOOL

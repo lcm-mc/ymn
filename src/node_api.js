@@ -14,6 +14,10 @@
  *   主进程 -> 插件 : {"type":"response","id":<n>,"ok":true,"result":...}
  *                     {"type":"response","id":<n>,"ok":false,"error":"..."}
  *   主进程 -> 插件 : {"type":"event","name":"...","data":...}  （主动推送事件）
+ *   Python 库桥特殊约定：
+ *     - pyImport / pyGetAttr / pyCall 的“结果”可能是：
+ *         { "__py_handle__": <int>, "__py_name__": "..." }   （对象/可调用 -> 代理）
+ *         <裸值>                                             （标量/字符串 -> 直接返回）
  */
 'use strict';
 
@@ -98,6 +102,17 @@ const bridge = (globalThis.yunmo = {
     bridge._events[name].push(handler);
     return rpc('subscribeEvent', { name }).then(() => undefined);
   },
+  // 移除某个事件监听（可选：注册时的 handler 引用）
+  off: (name, handler) => {
+    const arr = bridge._events[name];
+    if (!arr) return;
+    if (typeof handler === 'function') {
+      const i = arr.indexOf(handler);
+      if (i >= 0) arr.splice(i, 1);
+    } else {
+      delete bridge._events[name];
+    }
+  },
 
   // ---- 控件（widget）管理 ----
   // 创建控件，返回控件句柄（数字 id）。type 为 PyQt6 控件类名（如 QLabel、QPushButton、QLineEdit）。
@@ -118,6 +133,9 @@ const bridge = (globalThis.yunmo = {
   setCurrentIndex: (handle, index) => rpc('setWidgetCurrentIndex', { handle, index }),
   // 读取当前选中的条目文本
   getCurrentItemText: (handle) => rpc('getWidgetCurrentItemText', { handle }),
+  // 复选框：读取 / 设置选中状态
+  setWidgetChecked: (handle, checked) => rpc('setWidgetChecked', { handle, checked: !!checked }),
+  getWidgetChecked: (handle) => rpc('getWidgetChecked', { handle }),
 
   // ---- 消息框 ----
   // level: 'info' | 'warning' | 'question' | 'critical'
@@ -127,15 +145,21 @@ const bridge = (globalThis.yunmo = {
   getWindowTitle: () => rpc('getWindowTitle', {}),
   setWindowTitle: (title) => rpc('setWindowTitle', { title: String(title) }),
 
+  // ---- 系统 / 插件环境信息 ----
+  getSystemInfo: () => rpc('getSystemInfo', {}),
+  getPluginInfo: () => rpc('getPluginInfo', {}),
+  getLanguage: () => rpc('getLanguage', {}),
+
   // ---- 文件读写（经由主进程，跨平台） ----
   readFile: (path) => rpc('readFile', { path: String(path) }),
   writeFile: (path, content) => rpc('writeFile', { path: String(path), content: String(content) }),
   // ---- 外部 Python 库支持 ----
-  // 导入 Python 模块，返回代理对象。可通过 .attr(name) 取属性，.call(...) 调用可调用对象。
-  pyImport: (moduleName) => rpc('pyImport', { module: String(moduleName) }).then((handle) =>
-      makePyProxy(handle)),
+  // 导入 Python 模块，返回代理对象。可通过 obj.attr 取属性、obj(...) 调用。
+  pyImport: (moduleName) => rpc('pyImport', { module: String(moduleName) }).then(unwrapPyResult),
   // 直接在插件中调用一个已导入的 Python 对象（句柄）
-  pyCall: (handle, args) => rpc('pyCall', { handle, args: args || [] }),
+  pyCall: (handle, args) => rpc('pyCall', { handle, args: args || [] }).then(unwrapPyResult),
+  // 释放之前 pyImport / 取属性得到但不再使用的 Python 对象句柄
+  pyRelease: (handle) => rpc('pyRelease', { handle }),
   // 执行任意 Python 代码，返回 repr 字符串
   pyExecute: (code) => rpc('pyExecute', { code: String(code) }),
 
@@ -143,26 +167,91 @@ const bridge = (globalThis.yunmo = {
   finish: (result) => rpc('pluginFinish', { result }).then(() => process.exit(0)),
 });
 
-// Python 对象代理：将 .attr / () 调用转成桥接调用
-function makePyProxy(handle) {
+// Python 对象代理（惰性链式访问）。
+// 一个代理 = 根句柄 handle + 属性路径 path。
+//   - 属性访问：proxy.attr -> 返回一个「成员代理」makePyProxy(handle, path+[attr])
+//   - 方法调用：await proxy.method(args)  -> 沿 path 解析后调用
+//   - 属性取值：await proxy.attr         -> 走 thenable，沿 path 解析取值
+//   - 直接调用：proxy(args)（path 为空）   -> 调用对象本身
+function makePyProxy(handle, path) {
+  path = path || [];
   const proxy = new Proxy(function pyCallable() {
-    const args = Array.prototype.slice.call(arguments);
-    return bridge.pyCall(handle, args);
+    const args = sanitizePyArgs(Array.prototype.slice.call(arguments));
+    if (path.length === 0) {
+      // 调用对象本身
+      return bridge.pyCall(handle, args).then(unwrapPyResult);
+    }
+    return rpc('pyResolvePathCall', { handle, path, args }).then(unwrapPyResult);
   }, {
     get(t, name) {
-      if (name === 'then') return undefined; // 防止被当作 thenable
       if (name === '_handle') return handle;
-      if (name === 'call') return (...args) => bridge.pyCall(handle, args);
-      return rpc('pyGetAttr', { handle, name: String(name) }).then((h) => makePyProxy(h));
+      if (name === '_path') return path.slice();
+      if (name === 'then') {
+        // 根代理（path 为空）不可被当作 thenable，避免 Promise 决议时对它做
+        // then 吸收（assimilate）而出错。成员代理（path 非空）作为 thenable，
+        // 支持 `await proxy.attr` 解析属性值。
+        if (path.length === 0) return undefined;
+        return function then(resolve, reject) {
+          rpc('pyResolvePath', { handle, path })
+            .then((r) => resolve(unwrapPyResult(r)), (e) => reject(e));
+        };
+      }
+      if (name === 'call') {
+        // 显式方法调用：proxy.call(name, args) 等价 proxy.name(args)
+        return (attrName, args) =>
+          makePyProxy(handle, path.concat(String(attrName)))(...(args || []));
+      }
+      return makePyProxy(handle, path.concat(String(name)));
     },
     apply(target, thisArg, args) {
-      return bridge.pyCall(handle, Array.prototype.slice.call(args));
+      return target.apply(this, args);
     },
   });
   return proxy;
 }
 
-// 防止未处理拒绝导致进程无声退出
+// 把传给 Python 的参数序列化为可 JSON 直传的形式：
+// 直接 python 代理（根句柄 path 为空）-> { '__py_handle__': ... }；其余原样返回。
+function sanitizePyArgs(args) {
+  return args.map((a) => {
+    if (typeof a === 'function' && a &&
+        typeof a._handle === 'number' &&
+        Array.isArray(a._path) && a._path.length === 0) {
+      return { __py_handle__: a._handle };
+    }
+    return a;
+  });
+}
+
+// 统一解析 Python 桥结果：
+//   形如 {"__py_obj__": true, "__py_handle__": n, "__py_name__": "..."}  -> 返回 makePyProxy(n)
+//   其它裸值（普通 dict / 标量）-> 原样返回
+function unwrapPyResult(res) {
+  if (res && typeof res === 'object' && res.__py_obj__ === true &&
+      typeof res.__py_handle__ === 'number') {
+    return makePyProxy(res.__py_handle__);
+  }
+  return res;
+}
+
+// 把一条日志直接写入协议流（fire-and-forget，不等响应）。
+function rawLog(text) {
+  try {
+    process.stdout.write(JSON.stringify({ type: 'request', id: nextId++, method: 'log', params: { text: String(text) } }) + '\n');
+  } catch (_) {/* stdout 关闭时忽略 */}
+}
+
+// 同步未捕获异常：进程已进入不可恢复状态，报告给主进程后以退出码 1 结束，
+// 让插件开发者看到明确错误而不是“莫名其妙退出”。
+process.on('uncaughtException', (err) => {
+  const detail = err && err.stack ? err.stack : String(err);
+  try { rawLog('[Node插件未捕获异常] ' + detail); } catch (_) {/* noop */}
+  process.exit(1);
+});
+
+// 未处理的 Promise 拒绝可能是插件内部可恢复的问题（例如某个按钮处理分支出错），
+// 仅记录而不退出，避免因单个拒绝杀死整个插件。
 process.on('unhandledRejection', (err) => {
-  bridge.log('unhandledRejection: ' + (err && err.stack ? err.stack : String(err)));
+  const detail = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+  rawLog('[Node插件未处理的Promise拒绝] ' + detail);
 });

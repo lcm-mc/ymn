@@ -87,6 +87,21 @@ class _PyObjRegistry:
     def get(self, handle):
         return self._objs.get(handle)
 
+    def release(self, handle):
+        """释放由 handle 引用的对象。返回 True 表示该句柄原本存在。"""
+        try:
+            del self._objs[handle]
+            return True
+        except KeyError:
+            return False
+
+    def clear(self):
+        """清空所有已注册的对象。"""
+        self._objs.clear()
+
+    def __len__(self):
+        return len(self._objs)
+
 
 class NodePluginHost(QObject):
     """一个 Node.js 插件的宿主。通过 QProcess 驱动 node。"""
@@ -104,14 +119,13 @@ class NodePluginHost(QObject):
         self.controller = controller
         self.plugin_path = os.path.abspath(plugin_path)
         self.proc = QProcess(self)
-        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
         self.proc.readyReadStandardOutput.connect(self._on_stdout)
+        self.proc.readyReadStandardError.connect(self._on_stderr)
         self.proc.finished.connect(self._on_finished)
         self.proc.errorOccurred.connect(self._on_error)
-        self.proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
         self._line_buffer = b''
         self._widgets = {}          # handle(int) -> Qt widget
-        self._widget_events = {}    # widget handle -> event name
         self._py = _PyObjRegistry()
         self._on_finish_cb = None
         self._finish_reported = False
@@ -145,7 +159,7 @@ class NodePluginHost(QObject):
             self._fail('Node.js 启动失败（超时）。')
 
     def stop(self):
-        """停止插件进程。"""
+        """停止插件进程并释放桥接资源。"""
         try:
             if self.proc.state() != QProcess.ProcessState.NotRunning:
                 self.proc.terminate()
@@ -153,6 +167,10 @@ class NodePluginHost(QObject):
                     self.proc.kill()
         except Exception as e:
             logger.exception("停止 Node 插件失败: %s", e)
+        finally:
+            # 释放已注册的 Python 对象引用，回收内存
+            self._py.clear()
+            self._widgets.clear()
 
     def is_running(self):
         return self.proc.state() != QProcess.ProcessState.NotRunning
@@ -184,12 +202,23 @@ class NodePluginHost(QObject):
                 continue
             self._dispatch(msg)
 
-    def _send(self, msg):
-        """向 node 写一行 JSON 响应。"""
+    def _on_stderr(self):
+        """排空 node 的 stderr，避免缓冲区填满导致插件阻塞；内容记入日志。"""
         try:
+            data = bytes(self.proc.readAllStandardError())
+            text = data.decode('utf-8', 'replace').strip()
+            if text:
+                logger.info("[Node插件 stderr] %s", text)
+        except Exception as e:
+            logger.exception("读取 Node stderr 失败: %s", e)
+
+    def _send(self, msg):
+        """向 node 写一行 JSON 响应（QProcess 自带写缓冲，无需阻塞等待）。"""
+        try:
+            if self.proc.state() == QProcess.ProcessState.NotRunning:
+                return
             payload = (json.dumps(msg, ensure_ascii=False) + '\n').encode('utf-8')
             self.proc.write(payload)
-            self.proc.waitForBytesWritten(200)
         except Exception as e:
             logger.exception("写入 Node 响应失败: %s", e)
 
@@ -216,14 +245,27 @@ class NodePluginHost(QObject):
             self._reply(req_id, False, error='%s: %s' % (type(e).__name__, e))
 
     @staticmethod
-    def _sanitize(value):
+    def _sanitize(value, depth=0):
         """将返回值转换为可 JSON 序列化的形式。"""
+        if depth > 5:
+            return str(value)
+        # numpy 等库的标量（np.int64 / np.float32 / np.bool_ 等）
+        item = getattr(value, 'item', None)
+        if item is not None and not isinstance(value, (list, tuple, dict)):
+            try:
+                inner = item()
+                if isinstance(inner, (str, int, float, bool)) or inner is None:
+                    return inner
+            except Exception:
+                pass
         if value is None or isinstance(value, (str, int, float, bool)):
+            if isinstance(value, float) and value != value:  # NaN
+                return None
             return value
         if isinstance(value, (list, tuple)):
-            return [NodePluginHost._sanitize(v) for v in value]
+            return [NodePluginHost._sanitize(v, depth + 1) for v in value]
         if isinstance(value, dict):
-            return {str(k): NodePluginHost._sanitize(v) for k, v in value.items()}
+            return {str(k): NodePluginHost._sanitize(v, depth + 1) for k, v in value.items()}
         return str(value)
 
     # -- 方法实现 ----------------------------------------------------------
@@ -322,13 +364,22 @@ class NodePluginHost(QObject):
         props = params.get('props') or {}
         widget = cls()
         self._apply_widget_props(widget, props)
+
+        # 绑定常见交互信号转发为事件：
+        #   QPushButton / QCheckBox -> clicked;  QCheckBox 还可 toggled;
+        #   QComboBox / QListWidget -> currentIndexChanged;  QLineEdit / QTextEdit 等 -> textChanged
+        base = id(widget)
         if wtype in ('QPushButton', 'QCheckBox'):
-            event_name = 'click_' + str(id(widget))
-            self._connect_widget_event(widget, 'clicked', event_name)
-            self._widget_events[id(widget)] = event_name
-        handle = id(widget)
-        self._widgets[handle] = widget
-        return handle
+            self._bind_widget_event(widget, 'clicked', 'click_' + str(base))
+        if wtype == 'QCheckBox':
+            self._bind_widget_event(widget, 'toggled', 'toggled_' + str(base))
+        if wtype in ('QComboBox', 'QListWidget'):
+            self._bind_widget_event(widget, 'currentIndexChanged', 'switch_' + str(base))
+        if wtype in ('QLineEdit', 'QListWidget'):
+            self._bind_widget_event(widget, 'textChanged', 'change_' + str(base))
+
+        self._widgets[base] = widget
+        return base
 
     def _apply_widget_props(self, widget, props):
         # 仅白名单：text / placeholder / checked
@@ -348,11 +399,11 @@ class NodePluginHost(QObject):
             except Exception:
                 pass
 
-    def _connect_widget_event(self, widget, qt_signal, event_name):
+    def _bind_widget_event(self, widget, qt_signal, event_name):
         """把控件的 Qt 信号转发为发送给 Node 的桥事件。"""
         try:
-            getattr(widget, qt_signal).connect(
-                lambda *a, **k: self._emit_event(event_name))
+            signal = getattr(widget, qt_signal)
+            signal.connect(lambda *a, **k: self._emit_event(event_name))
         except Exception as e:
             logger.exception("绑定控件事件失败: %s", e)
 
@@ -391,13 +442,34 @@ class NodePluginHost(QObject):
             w.setVisible(bool(value))
         elif prop == 'tooltip':
             w.setToolTip(str(value))
+        elif prop == 'checkable':
+            setter = getattr(w, 'setCheckable', None)
+            if callable(setter):
+                setter(bool(value))
+            else:
+                raise ValueError('该控件不支持 checkable')
         else:
             setter = getattr(w, 'set' + prop.capitalize(), None)
             if callable(setter):
-                setter(value)
+                setter(self._coerce_prop_value(setter, value))
             else:
                 raise ValueError('不支持的属性: %s' % prop)
         return True
+
+    @staticmethod
+    def _coerce_prop_value(setter, value):
+        """根据 setter 签名对值做粗略类型转换，避免 QSpinBox.setValue 期待 int 等情况。"""
+        try:
+            import inspect
+            pname = next((n for n in setter.__doc__.split() if n in ('bool', 'int', 'str')), None) \
+                if setter.__doc__ else None
+        except Exception:
+            pname = None
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return value
+        return str(value)
 
     def _m_addToLayout(self, params):
         w = self._widgets.get(params.get('handle'))
@@ -481,7 +553,66 @@ class NodePluginHost(QObject):
             return getter
         raise ValueError('不支持的属性: %s' % prop)
 
+    def _m_setWidgetChecked(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        from PyQt6.QtWidgets import QCheckBox
+        if not isinstance(w, QCheckBox):
+            raise ValueError('该控件不支持选中状态')
+        w.setChecked(bool(params.get('checked')))
+        return True
+
+    def _m_getWidgetChecked(self, params):
+        w = self._widgets.get(params.get('handle'))
+        if w is None:
+            raise ValueError('无效控件句柄')
+        from PyQt6.QtWidgets import QCheckBox
+        if not isinstance(w, QCheckBox):
+            return False
+        return w.isChecked()
+
+    # -- 系统 / 插件环境信息 -------------------------------------------------
+    def _m_getSystemInfo(self, params):
+        import platform
+        info = {
+            'platform': platform.system(),
+            'release': platform.release(),
+            'version': platform.version(),
+            'machine': platform.machine(),
+            'python_version': platform.python_version(),
+            'arch': platform.machine(),
+            'cwd': os.getcwd(),
+        }
+        pid = getattr(self.proc, 'processId', None)
+        try:
+            info['node_pid'] = self.proc.processId() if self.proc.state() != QProcess.ProcessState.NotRunning else None
+        except Exception:
+            info['node_pid'] = None
+        return info
+
+    def _m_getPluginInfo(self, params):
+        return {
+            'plugin_path': self.plugin_path,
+            'plugin_name': os.path.basename(self.plugin_path),
+            'plugin_dir': os.path.dirname(self.plugin_path),
+            'node_api': os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'node_api.js')),
+        }
+
+    def _m_getLanguage(self, params):
+        """返回当前 UI 语言代码（若控制器可提供）。"""
+        fn = getattr(self.controller, 'get_language_code', None)
+        if fn is None:
+            return getattr(self.controller, 'lang_code', '') or ''
+        return fn()
+
     # -- Python 库桥 -------------------------------------------------------
+    @staticmethod
+    def _py_handle_result(handle, name=None):
+        """包装一个 Python 对象句柄的返回结果，让 Node 侧识别为“对象”并生成代理。
+        使用独立标记键 __py_obj__ 以避免与普通 dict 结果混淆。"""
+        return {'__py_obj__': True, '__py_handle__': handle, '__py_name__': name}
+
     def _m_pyImport(self, params):
         import importlib
         module_name = params.get('module')
@@ -489,7 +620,7 @@ class NodePluginHost(QObject):
             mod = importlib.import_module(module_name)
         except Exception as e:
             raise RuntimeError('无法导入 Python 库 %s: %s' % (module_name, e))
-        return self._py.store(mod)
+        return self._py_handle_result(self._py.store(mod), module_name)
 
     def _m_pyGetAttr(self, params):
         import builtins
@@ -501,7 +632,7 @@ class NodePluginHost(QObject):
             attr = builtins.__import__ if name == '__import__' else getattr(obj, name)
         except AttributeError:
             raise AttributeError('Python 对象无属性 %s' % name)
-        return self._py.store(attr)
+        return self._py_handle_result(self._py.store(attr), name)
 
     def _m_pyCall(self, params):
         obj = self._py.get(params.get('handle'))
@@ -516,8 +647,62 @@ class NodePluginHost(QObject):
                 resolved.append(a)
         result = obj(*resolved)
         if callable(result):
-            return self._py.store(result)
+            # 可调用对象：返回句柄，Node 侧生成代理以便继续取属性 / 调用
+            return self._py_handle_result(self._py.store(result))
         return result
+
+    def _m_pyRelease(self, params):
+        handle = params.get('handle')
+        if handle is None:
+            raise ValueError('缺少句柄')
+        return self._py.release(handle)
+
+    def _resolve_py_path(self, handle, path):
+        """沿 path（属性名列表）从 handle 对象逐级取属性，返回末级对象。
+        支持 __import__ 以便动态导入。"""
+        import builtins
+        obj = self._py.get(handle)
+        if obj is None:
+            raise ValueError('无效 Python 句柄')
+        for name in (path or []):
+            if not name:
+                continue
+            try:
+                obj = builtins.__import__ if name == '__import__' else getattr(obj, name)
+            except AttributeError:
+                raise AttributeError('Python 对象无属性 %s' % name)
+        return obj
+
+    def _m_pyGetAttrPath(self, params):
+        """从句柄沿 path 逐级取属性，保留末级为对象的句柄。供 JS 端惰性链使用。"""
+        obj = self._resolve_py_path(params.get('handle'), params.get('path') or [])
+        return self._py_handle_result(self._py.store(obj))
+
+    def _m_pyResolvePath(self, params):
+        """从句柄沿 path 解析属性（不调用），返回值或对象句柄。
+        供 `await math.pi` 这类属性取值。"""
+        obj = self._resolve_py_path(params.get('handle'), params.get('path') or [])
+        if callable(obj):
+            return self._py_handle_result(self._py.store(obj))
+        return obj
+
+    def _m_pyResolvePathCall(self, params):
+        """从句柄沿 path 解析属性后调用（适用于 `math.sqrt(16)` 的方法调用）。"""
+        obj = self._resolve_py_path(params.get('handle'), params.get('path') or [])
+        if not callable(obj):
+            raise TypeError('Python 对象不可调用')
+        args = params.get('args') or []
+        resolved = []
+        for a in args:
+            if isinstance(a, dict) and a.get('__py_handle__') is not None:
+                resolved.append(self._py.get(a['__py_handle__']))
+            else:
+                resolved.append(a)
+        result = obj(*resolved)
+        if callable(result):
+            return self._py_handle_result(self._py.store(result))
+        return result
+
 
     def _m_pyExecute(self, params):
         code = params.get('code', '')

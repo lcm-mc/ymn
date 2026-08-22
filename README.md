@@ -199,13 +199,21 @@ main();
 async function main() {
   // 导入外部 Python 库（已安装即可）
   const np = await yunmo.pyImport('numpy');
-  const arr = np.array([1, 2, 3, 4, 5]);     // 通过代理调用
+
+  // 方法调用：await obj.method(...)
+  const arr = await np.array([1, 2, 3, 4, 5]);
   const mean = await arr.mean();
   yunmo.log('numpy mean = ' + mean);
+
+  // 属性取值：await obj.attr
+  const np_version = await np.__version__;
+  yunmo.log('numpy version = ' + np_version);
 }
 ```
 
-`pyImport` 返回一个代理对象，可对其取属性（`obj.attr`) 或作为函数调用（`obj(args)`）。
+`pyImport` 返回一个**惰性链式代理**：`await obj.attr` 取属性、`await obj.method(args)` 调用方法；
+需要把某个代理对象当作参数传给另一个 Python 调用时，直接传该代理即可。
+不再使用对象时可用 `yunmo.pyRelease(obj._handle)` 释放句柄。
 
 #### yunmo API 一览
 
@@ -224,15 +232,20 @@ async function main() {
 | `setWidgetItems(handle, items)` | 为 QComboBox / QListWidget 设置条目 |
 | `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | 读取 / 设置当前选中索引 |
 | `getCurrentItemText(handle)` | 读取当前选中条目文本 |
+| `setWidgetChecked(handle, checked)` / `getWidgetChecked(handle)` | 读取 / 设置 QCheckBox 选中状态 |
 | `addToLayout(handle, index?)` | 把控件放入插件面板 |
 | `clearPluginPanel()` | 清空插件面板中的控件 |
-| `on(name, handler)` | 监听主进程事件（如控件点击 `click_<handle>`） |
+| `on(name, handler)` / `off(name, handler?)` | 监听 / 移除主进程事件（如控件点击 `click_<handle>`、切换 `switch_<handle>`、文本变更 `change_<handle>`、勾选 `toggled_<handle>`） |
 | `showMessage(level, title, text)` | 弹出消息框（level: info / warning / question / critical） |
 | `getWindowTitle()` / `setWindowTitle(title)` | 读取 / 设置主窗口标题 |
+| `getSystemInfo()` | 获取系统 / Python / Node 环境信息 |
+| `getPluginInfo()` | 获取当前插件路径、名称等元信息 |
+| `getLanguage()` | 获取当前 UI 语言代码 |
 | `readFile(path)` / `writeFile(path, content)` | 经主进程读写文件（跨平台） |
 | `pyImport(moduleName)` | 导入外部 Python 库，返回代理对象 |
-| `pyCall(handle, args)` | 调用已导入的 Python 对象 |
+| `pyCall(handle, args)` | 调用已导入的 Python 对象，返回裸值或对象代理 |
 | `pyExecute(code)` | 执行任意 Python 代码，返回 `repr` |
+| `pyRelease(handle)` | 释放不再使用的 Python 对象句柄（回收内存） |
 | `finish(result)` | 结束插件并返回结果 |
 
 #### 插件安装和使用

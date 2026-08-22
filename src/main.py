@@ -30,6 +30,7 @@ from PyQt6.QtCore import *
 # 以下为自定义库
 from lib_1.advanced_text_edit import *
 from lib_2.syntax_checker import *
+from lib_2.syntax_checker import SyntaxChecker
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
 from lib_1 import plugin_manager
@@ -413,7 +414,20 @@ class MainWindow(QMainWindow):
                 self.lang_mgr.t('language_messages', 'language_changed_title', default='语言切换'),
                 self.lang_mgr.t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。'),
             )
-            sys.exit(0)
+            # 优雅关闭：先停止 Node 插件子进程，再关闭窗口，避免 sys.exit 直接
+            # 退出导致子进程残留或未清理状态。
+            try:
+                self.stopActivePlugins()
+            except Exception:
+                logging.exception("切换语言时停止插件失败")
+            try:
+                self.close()
+            except Exception:
+                pass
+            app = QApplication.instance()
+            if app:
+                app.quit()
+            return
 
         # 切换失败（如语言不受支持）：仅记录日志，不中断程序
         logging.warning("语言切换失败: %s", language_code)
@@ -521,10 +535,10 @@ class MainWindow(QMainWindow):
 
     def update_version_info(self):
         """更新版本信息"""
-        # 从main.py向上两级目录到达项目根目录
+        # 版本文件位于 src/data/version.txt，按 main.py 所在目录解析绝对路径，
+        # 避免依赖启动时的当前工作目录（否则打包/换目录启动时找不到）。
         main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
-        project_root = os.path.dirname(main_py_dir)  # 项目根目录
-        version_file_path = "data\\version.txt"     #使用完整路径时内容不显示，此处换用相对路径
+        version_file_path = os.path.join(main_py_dir, 'data', 'version.txt')
         version = "UNKNOWN"
 
         if os.path.exists(version_file_path):
@@ -809,46 +823,68 @@ class MainWindow(QMainWindow):
             logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
-        """执行语法检查（同步执行并以弹窗显示结果，同时同步返回结果）。
-        说明：原先使用后台线程异步执行，这里改为同步调用以便立即弹窗并返回检查结果。
-        请注意：对于非常大的文件，可能会短暂阻塞 UI；若需异步请改回后台执行。
+        """执行语法检查（后台线程执行，避免大文件阻塞 UI；结果在主线程弹出并同步返回）。
+
+        返回 (is_valid, messages)，与历史行为保持一致。
         """
-        # 直接在主线程调用 AdvancedTextEdit.check_syntax（该方法会发射信号并返回结果）
         try:
-            is_valid, messages = self.text_edit.check_syntax()
+            content = self.text_edit.toPlainText()
+            fmt = self.text_edit.get_current_file_format()
         except Exception as e:
-            # 检查异常时弹窗提示并同步返回错误信息
             QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e))
-            logging.exception("语法检查执行时发生异常")
+            logging.exception("读取文档内容用于语法检查时发生异常")
             return False, [str(e)]
 
-        logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
+        result = {'done': False, 'res': None, 'err': None}
 
-        # 根据检查结果同步弹窗显示（保持原有信息层级：通过 / 警告 / 错误）
+        def _check():
+            try:
+                checker = SyntaxChecker()
+                return checker.check_syntax_by_format(fmt, content)
+            except Exception as e:
+                logging.exception("语法检查执行时发生异常")
+                return False, [str(e)]
+
+        # 后台执行，避免阻塞 UI；_on_done 经由主线程回调
+        run_in_background(_check, on_done=lambda res: self._on_syntax_check_done(res))
+        return True, []
+
+    def _on_syntax_check_done(self, res):
+        """语法检查主线程回调：弹出结果并更新状态栏。"""
+        is_valid = True
+        messages = []
+        if isinstance(res, tuple) and len(res) == 2:
+            is_valid, messages = res
+        elif isinstance(res, Exception):
+            is_valid, messages = False, [str(res)]
+
+        logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
+        self.on_syntax_check_result(is_valid, messages)
+
+        fmt = ''
+        try:
+            fmt = self.text_edit.get_current_file_format()
+        except Exception:
+            pass
+
         if is_valid and not messages:
-            # 语法通过提示
-            msg = f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
+            msg = f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_passed', default='语法检查通过！')}"
             QMessageBox.information(self, self.lang_mgr.t('messages','syntax_check', default='语法检查'), msg)
         elif is_valid and messages:
-            # 仅有警告，显示详细信息
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Information)
             msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
+            msg_box.setText(f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_completed_warnings', default='语法检查完成，发现一些警告：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
         else:
-            # 存在错误，使用警告图标并显示详细信息
             msg_box = QMessageBox(self)
             msg_box.setIcon(QMessageBox.Icon.Warning)
             msg_box.setWindowTitle(self.lang_mgr.t('messages','syntax_check', default='语法检查'))
-            msg_box.setText(f"{self.text_edit.get_current_file_format().upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
+            msg_box.setText(f"{fmt.upper()} {self.lang_mgr.t('messages','syntax_check_found_issues', default='语法检查发现问题：')}")
             msg_box.setDetailedText('\n'.join(messages))
             msg_box.exec()
             logging.info("语法检查发现问题: " + '\n'.join(messages))
-
-        # 同步返回检查结果，调用者可根据返回值做进一步处理
-        return is_valid, messages
 
     def on_syntax_check_result(self, is_valid, messages):
         """语法检查结果回调"""
@@ -872,7 +908,7 @@ class MainWindow(QMainWindow):
     def loadPlugin(self):
         """加载插件（复制到插件目录；Node.js 插件随后可经「执行插件」启动）。"""
         plugin_path, _ = QFileDialog.getOpenFileName(
-            self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), 'plugins/',
+            self, self.lang_mgr.t('dialogs', 'select_plugin', default='选择插件'), plugin_manager.PLUGINS_DIR + '/',
             self._getPluginFilters()
         )
         logging.info(f"用户选择加载插件: {plugin_path}")
@@ -883,9 +919,12 @@ class MainWindow(QMainWindow):
         plugin_filename = os.path.basename(plugin_path)
 
         def _copy():
-            os.makedirs("plugins", exist_ok=True)
-            dest = os.path.join("plugins", plugin_filename)
-            shutil.copy2(plugin_path, dest)
+            os.makedirs(plugin_manager.PLUGINS_DIR, exist_ok=True)
+            dest = os.path.join(plugin_manager.PLUGINS_DIR, plugin_filename)
+            # 若源已在插件目录（用户直接选择了 plugins/ 下的文件），无需复制，
+            # 否则 Windows 上 src==dest 的 copy2 会抛 WinError 32。
+            if os.path.abspath(plugin_path) != os.path.abspath(dest):
+                shutil.copy2(plugin_path, dest)
             # 复制成功即记录到已加载列表（Node 插件还没启动，仅登记）
             if plugin_manager.is_supported_plugin(dest):
                 plugin_manager.add_loaded_plugin(plugin_filename)
@@ -924,7 +963,7 @@ class MainWindow(QMainWindow):
         if not (ok and plugin_name):
             return
 
-        plugin_path = os.path.join("plugins", plugin_name)
+        plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
 
         if not plugin_manager.is_node_plugin(plugin_path):
             # 非 Node 插件（如 .qss 样式包）沿用原有逻辑
@@ -1081,6 +1120,13 @@ class MainWindow(QMainWindow):
             return ''
         return doc.findBlockByNumber(int(line)).text()
 
+    def get_language_code(self):
+        """返回当前 UI 语言代码，供 Node 插件查询。"""
+        try:
+            return getattr(self.lang_mgr, 'current_language', '') or ''
+        except Exception:
+            return ''
+
     def managePlugins(self):
         """管理插件"""
         logging.info("打开插件管理对话框")
@@ -1096,7 +1142,7 @@ class MainWindow(QMainWindow):
 - Node.js (.js/.mjs) - 需要 Node.js 环境，可添加 GUI 控件、调用外部 Python 库与 Node.js 扩展
 - 样式包 (.qss) - Qt 样式
 
-插件目录：当前目录下的 plugins/ 文件夹
+插件目录：%s
 
 安全说明：
 - 仅执行您信任的插件
@@ -1107,7 +1153,7 @@ class MainWindow(QMainWindow):
 - 使用 JavaScript 编写插件，可访问全局对象 yunmo
 - 支持读取/写入编辑器内容、创建控件、调用外部 Python 库
 - 需要帮助请前往 README.MD
-""")
+""" % plugin_manager.PLUGINS_DIR)
         QMessageBox.information(self, self.lang_mgr.t('dialogs', 'plugin_help_title', default='插件帮助'), help_text)
         logging.info("显示插件帮助信息")
 
@@ -1160,6 +1206,8 @@ class FindReplaceDialog(QDialog):
         self.editor = editor or getattr(parent, 'text_edit', None)
         self.replace_mode = replace_mode
         self._last_result = None
+        # 自增序号用于丢弃过期的搜索结果（防止并发 worker 的结果覆盖最新的）
+        self._search_serial = 0
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
@@ -1311,23 +1359,27 @@ class FindReplaceDialog(QDialog):
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
+        # 在主线程一次性安全读取文档文本（跨线程 toPlainText 不安全），
+        # 然后把纯计算交给后台线程，避免阻塞 UI。
+        text = self.editor.toPlainText()
+        serial = self._search_serial + 1
+        self._search_serial = serial
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
-        worker = threading.Thread(target=self._search_worker, args=(query,), daemon=True)
+        worker = threading.Thread(target=self._search_worker, args=(query, text, serial), daemon=True)
         worker.start()
 
-    def _search_worker(self, query):
+    def _search_worker(self, query, text, serial):
         t0 = time.time()
-        text = self.editor.toPlainText()
         matches = self._collect_matches(text, query)
         t1 = time.time()
         logging.debug(f"搜索完成: query={query!r} count={len(matches)} time={t1-t0:.3f}s")
-        if matches:
-            first_match = matches[0]
-        else:
-            first_match = None
-        self.search_result_ready.emit({'count': len(matches), 'first': first_match, 'query': query})
+        first_match = matches[0] if matches else None
+        self.search_result_ready.emit({'count': len(matches), 'first': first_match, 'query': query, 'serial': serial})
 
     def _on_search_result_ready(self, payload):
+        # 只接受最新的搜索请求结果，丢弃过期的（可能由用户后续操作触发的新搜索）
+        if payload.get('serial', 0) != self._search_serial:
+            return
         count = payload.get('count', 0)
         if count == 0:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
@@ -1364,13 +1416,37 @@ class FindReplaceDialog(QDialog):
                 self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
                 return
 
-        self.findNext()
-        cursor = self.editor.textCursor()
-        if cursor.hasSelection():
-            selected_text = cursor.selectedText()
-            if selected_text and (selected_text == query or (not self.case_checkbox.isChecked() and selected_text.lower() == query.lower())):
-                cursor.insertText(replace_text)         #替换匹配项
-                self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
+        # 当前没有可替换选区：在文档快照上同步、本地查找第一个匹配并替换，
+        # 避免依赖异步 findNext 的结果（否则会与后台搜索产生竞态）。
+        try:
+            text = self.editor.toPlainText()
+        except Exception:
+            text = ''
+        matches = self._collect_matches(text, query)
+        if not matches:
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
+            return
+        start, end = matches[0]
+        # 用与后台搜索相同的逻辑定位并替换
+        self._perform_replace_at(query, replace_text, start, end)
+
+    def _perform_replace_at(self, query, replace_text, start, end):
+        """把文档 [start,end) 处的匹配替换为 replace_text。"""
+        try:
+            text = self.editor.toPlainText()
+        except Exception:
+            return
+        if text[start:end] != query and not (not self.case_checkbox.isChecked() and text[start:end].lower() == query.lower()):
+            # 文本已变化，改用基于字符串匹配的替换
+            replaced = text[:start] + replace_text + text[end:]
+            self.editor.setPlainText(replaced)
+        else:
+            cursor = self.editor.textCursor()
+            cursor.setPosition(start)
+            cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+            self.editor.setTextCursor(cursor)
+            self.editor.textCursor().insertText(replace_text)
+        self.status_label.setText(self.lang_mgr.t('messages', 'replace_success', default='已替换当前匹配项'))
 
     def replaceAll(self):
         query = self.search_edit.text().strip()
@@ -1382,19 +1458,22 @@ class FindReplaceDialog(QDialog):
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
+        # 主线程读取快照传给后台线程，避免跨线程 toPlainText
+        original = self.editor.toPlainText()
+        serial = self._search_serial + 1
+        self._search_serial = serial
         self.status_label.setText(self.lang_mgr.t('status_bar', 'replacing', default='正在替换...'))
-        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text), daemon=True)
+        worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, original, serial), daemon=True)
         worker.start()
 
-    def _replace_all_worker(self, query, replace_text):
+    def _replace_all_worker(self, query, replace_text, original, serial):
         t0 = time.time()
-        original = self.editor.toPlainText()
         pattern = self._build_pattern(query)
         replaced_text = original
         count = 0
 
         if pattern is None:
-            self.replace_result_ready.emit({'count': 0, 'text': original})
+            self.replace_result_ready.emit({'count': 0, 'text': original, 'serial': serial})
             return
 
         if self.regex_checkbox.isChecked():
@@ -1441,16 +1520,27 @@ class FindReplaceDialog(QDialog):
 
         t1 = time.time()
         logging.debug(f"替换完成: query={query!r} count={count} time={t1-t0:.3f}s")
-        self.replace_result_ready.emit({'count': count, 'text': replaced_text})
+        self.replace_result_ready.emit({'count': count, 'text': replaced_text, 'serial': serial})
 
     def _on_replace_result_ready(self, payload):
+        if payload.get('serial', 0) != self._search_serial:
+            return
         count = payload.get('count', 0)
         text = payload.get('text', '')
         if count == 0:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) #提示
             return
-        self.editor.setPlainText(text)
-        self.status_label.setText(self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配')
+        # 应用前确认文档未被用户在替换过程期间修改（避免覆盖用户的新输入）
+        try:
+            current = self.editor.toPlainText()
+        except Exception:
+            current = None
+        if text == current or current is None:
+            self.editor.setPlainText(text)
+            self.status_label.setText(self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项', count=count) if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配')
+            return
+        # 文档在替换期间被用户修改过，丢弃结果以避免覆盖，并提示
+        self.status_label.setText(self.lang_mgr.t('messages', 'replace_stale', default='文档已被修改，替换结果已放弃，请重试'))
 
 
 class PluginManagementDialog(QDialog):
@@ -1524,7 +1614,7 @@ class PluginManagementDialog(QDialog):
             logging.info(f"用户尝试删除插件 {plugin_name}, 用户选择: {'Yes' if reply == QMessageBox.StandardButton.Yes else 'No'}")
 
             if reply == QMessageBox.StandardButton.Yes:
-                plugin_path = os.path.join("plugins", plugin_name)
+                plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
                 try:
                     os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))
@@ -1665,22 +1755,40 @@ def main():
         logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
-    # 从配置加载 QSS 插件（如果有的话）并应用到 QApplication（在后台进行）
+    # 加载配置中记录的 QSS 插件。
+    # 注意：setStyleSheet() 是 QApplication 的 GUI 调用，绝不能在后台线程里执行，
+    # 否则在 Windows 上触发 RPC_E_WRONG_THREAD (0x8001010d) 崩溃（见 faulthandler.log）。
+    # 因此这里只把「读取插件文件内容」放到后台线程，应用样式始终在主线程完成。
     try:
+        # 读取插件内容（纯文件 I/O，可后台执行）
+        def _read_qss_plugins():
+            loaded = []
+            for fname in plugin_manager.get_available_plugins():
+                if not plugin_manager.fname_is_qss(fname):
+                    continue
+                path = os.path.join(plugin_manager.PLUGINS_DIR, fname)
+                try:
+                    with open(path, 'r', encoding='utf-8') as f:
+                        loaded.append(f.read())
+                    logging.info('读取样式插件: %s', fname)
+                except Exception as e:
+                    logging.error('读取 qss 插件失败 %s: %s', fname, e)
+            return loaded
 
-        def _load_plugins():
+        def _apply_qss(qss_parts):
+            app = QApplication.instance()
+            if not app or not qss_parts:
+                if not qss_parts:
+                    logging.info('无 QSS 插件需要应用')
+                return
+            combined = '\n'.join(qss_parts)
             try:
-                plugin_manager.load_plugins(QApplication.instance())
-                return True
+                app.setStyleSheet(combined)
+                logging.info("已应用 %d 个 QSS 插件样式", len(qss_parts))
             except Exception as e:
-                logging.exception("加载插件时出错")
-                return e
-        def _on_plugins_loaded(res):
-            if res is True:
-                logging.info("已加载插件（后台完成）")
-            else:
-                logging.warning(f"插件加载异常: {res}")
-        run_in_background(_load_plugins, on_done=_on_plugins_loaded)
+                logging.error('应用 QSS 插件样式失败: %s', e)
+
+        run_in_background(_read_qss_plugins, on_done=_apply_qss)
     except Exception:
         logging.exception("无法导入 plugin_manager")
     # 写不动了

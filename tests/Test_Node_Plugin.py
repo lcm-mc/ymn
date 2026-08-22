@@ -82,6 +82,9 @@ def test_host_dispatch():
         check('导入 NodePluginHost', False, '（PyQt6 不可用即可跳过）%s' % e)
         return
 
+    from PyQt6.QtWidgets import QApplication as _QApp
+    _app_ = _QApp.instance() or _QApp(sys.argv)
+
     class FakeController:
         def __init__(self):
             self._text = 'hello 世界'
@@ -133,9 +136,33 @@ def test_host_dispatch():
 
     # Python 库桥：import math -> attr sqrt -> call 16
     h_math = host._m_pyImport({'module': 'math'})
-    h_sqrt = host._m_pyGetAttr({'handle': h_math, 'name': 'sqrt'})
-    got = host._m_pyCall({'handle': h_sqrt, 'args': [16]})
+    math_handle = h_math['__py_handle__'] if isinstance(h_math, dict) else h_math
+    h_sqrt = host._m_pyGetAttr({'handle': math_handle, 'name': 'sqrt'})
+    sqrt_handle = h_sqrt['__py_handle__'] if isinstance(h_sqrt, dict) else h_sqrt
+    got = host._m_pyCall({'handle': sqrt_handle, 'args': [16]})
     check('pyImport+pyGetAttr+pyCall(math.sqrt)', got == 4.0, 'got=%r' % got)
+
+    # pyRelease 释放句柄后再次使用应报错
+    host._m_pyRelease({'handle': sqrt_handle})
+    try:
+        host._m_pyCall({'handle': sqrt_handle, 'args': [25]})
+        check('pyRelease 后句柄失效', False)
+    except ValueError:
+        check('pyRelease 后句柄失效', True)
+
+    # 新增 API：setWidgetChecked / getWidgetChecked / getSystemInfo / getPluginInfo
+    from PyQt6.QtWidgets import QCheckBox
+    cb = QCheckBox()
+    cb_handle = id(cb)
+    host._widgets[cb_handle] = cb
+    host._m_setWidgetChecked({'handle': cb_handle, 'checked': True})
+    check('setWidgetChecked+getWidgetChecked', host._m_getWidgetChecked({'handle': cb_handle}) is True)
+    cb.deleteLater()
+
+    si = host._m_getSystemInfo({})
+    check('getSystemInfo 提供关键字段', isinstance(si, dict) and 'platform' in si and 'python_version' in si, repr(si))
+    pi = host._m_getPluginInfo({})
+    check('getPluginInfo 提供插件路径', isinstance(pi, dict) and pi.get('plugin_path', '').endswith('fake.js'), repr(pi))
 
     # numpy 若可用则测（未安装则为跳过，不计失败）
     try:
@@ -145,10 +172,14 @@ def test_host_dispatch():
     else:
         try:
             h_np = host._m_pyImport({'module': 'numpy'})
-            h_arr = host._m_pyGetAttr({'handle': h_np, 'name': 'array'})
-            h_list = host._m_pyCall({'handle': h_arr, 'args': [[1, 2, 3]]})
-            h_sum = host._m_pyGetAttr({'handle': h_list, 'name': 'sum'})
-            sres = host._m_pyCall({'handle': h_sum, 'args': []})
+            np_handle = h_np['__py_handle__'] if isinstance(h_np, dict) else h_np
+            h_arr = host._m_pyGetAttr({'handle': np_handle, 'name': 'array'})
+            arr_handle = h_arr['__py_handle__'] if isinstance(h_arr, dict) else h_arr
+            h_list = host._m_pyCall({'handle': arr_handle, 'args': [[1, 2, 3]]})
+            list_handle = h_list.get('__py_handle__', h_list) if isinstance(h_list, dict) else h_list
+            h_sum = host._m_pyGetAttr({'handle': list_handle, 'name': 'sum'})
+            sum_handle = h_sum['__py_handle__'] if isinstance(h_sum, dict) else h_sum
+            sres = host._m_pyCall({'handle': sum_handle, 'args': []})
             check('pyCall numpy 非可调用标量', sres == 6, 'sum=%r' % sres)
         except Exception as e:
             check('pyCall numpy', False, str(e))
@@ -212,6 +243,178 @@ def test_end_to_end_stdio():
           (p.stderr or b'').decode('utf-8', 'replace')[-140:])
 
 
+def test_end_to_end_py_bridge():
+    print('== 4) 端到端 Python 库桥（结构化结果 / uncaughtException 报告） ==')
+    node = shutil_which_node()
+    if not node:
+        check('node 可执行文件', False, '（未安装 node，跳过）')
+        return
+
+    # 4a) 使用结构化的 Python 桥结果：pyImport('math') -> .sqrt(16)
+    api = os.path.join(SRC, 'node_api.js')
+    math_env = dict(os.environ, YUNMO_PLUGIN_PATH='x', NODE_PATH=SRC)
+
+    # 4a) 真实集成：用真实 NodePluginHost.py 驱动真实的 node 子进程，
+    #     验证惰性链式 Python 代理（math.sqrt 调用 / math.pi 取属性）全链路可用。
+    _ok, _detail = run_real_bridge_check(node)
+    check('真实 py 桥（math.sqrt(16)==4, math.pi≈3.14）', _ok, _detail)
+
+    # 4b) 非对象方法（getSystemInfo）直接回裸对象
+    resp1b = (
+        json.dumps({'type': 'response', 'id': 1, 'ok': True,
+                    'result': {'platform': 'test', 'python_version': '3.14'}}) + '\n'
+    ).encode('utf-8')
+    script_info = r"""
+'use strict';
+(async () => {
+  try {
+    const info = await yunmo.getSystemInfo();
+    console.error('PYRSP info=' + JSON.stringify(info));
+  } catch (e) {
+    console.error('PYERR2 ' + e.message);
+  }
+  setTimeout(() => process.exit(0), 200);
+})();
+"""
+    p2 = subprocess.run([node, '-r', api, '-e', script_info],
+                        input=resp1b, capture_output=True, timeout=15, env=math_env)
+    out2 = (p2.stdout or b'').decode('utf-8', 'replace') + (p2.stderr or b'').decode('utf-8', 'replace')
+    check('getSystemInfo 裸对象直接返回', 'PYRSP info=' in out2 and '"platform":"test"' in out2, out2[-160:])
+
+    # 4c) 同步未捕获异常会报告并退出
+    script = r"""
+'use strict';
+(function boom() { throw new Error('sync boom'); })();
+setTimeout(() => process.exit(0), 200);
+"""
+    p2 = subprocess.run([node, '-r', api, '-e', script],
+                        capture_output=True, timeout=15, env=math_env)
+    out2 = (p2.stdout or b'').decode('utf-8', 'replace') + (p2.stderr or b'').decode('utf-8', 'replace')
+    # stdout 最后一行将是 rawLog 输出的“未捕获异常”请求信息
+    check('uncaughtException 被报告', 'sync boom' in out2, out2[-200:])
+
+
+def run_real_bridge_check(node):
+    """用真实的 NodePluginHost + 真实的 node 子进程跑通 Python 惰性代理桥：
+    pyImport('math') -> await math.sqrt(16)=4, await math.pi≈3.14, await math.sqrt(25)=5。"""
+    import threading
+    try:
+        os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+        from lib_1.node_plugin_host import NodePluginHost
+
+        class FakeController:
+            def get_editor_text(self):
+                return ''
+            def set_editor_text(self, text):
+                pass
+            def get_selected_text(self):
+                return ''
+            def replace_selected_text(self, text):
+                pass
+            def insert_text(self, text):
+                pass
+            def get_editor_path(self):
+                return ''
+            def add_plugin_widget(self, w):
+                pass
+            def clear_plugin_panel(self):
+                pass
+            def get_parent_widget(self):
+                return None
+            def get_cursor_position(self):
+                return 0, 0
+            def set_cursor_position(self, b, c):
+                pass
+            def get_block_count(self):
+                return 0
+            def get_line_text(self, line):
+                return ''
+
+        host = NodePluginHost(FakeController(), 'bridge_test.js')
+        api = os.path.join(SRC, 'node_api.js')
+        plugin = r"""
+'use strict';
+(async () => {
+  try {
+    const math = await yunmo.pyImport('math');
+    const isCallable = (typeof math === 'function');
+    const s16 = await math.sqrt(16);
+    const s25 = await math.sqrt(25);
+    const pi = await math.pi;
+    console.error('BRIDGE isCallable=' + isCallable + ' s16=' + s16 + ' s25=' + s25 + ' pi=' + pi);
+  } catch (e) {
+    console.error('BRIDGEERR ' + (e && e.stack ? e.stack : e));
+  }
+  setTimeout(() => process.exit(0), 500);
+})();
+"""
+        env = dict(os.environ, YUNMO_PLUGIN_PATH='x', NODE_PATH=SRC)
+        import subprocess
+        proc = subprocess.Popen(
+            [node, '-r', api, '-e', plugin],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, env=env,
+        )
+
+        result = {'output': '', 'done': False, 'exc': None}
+
+        def _read_loop():
+            try:
+                while True:
+                    line = proc.stdout.readline()
+                    if not line:
+                        break
+                    text = line.decode('utf-8', 'replace').strip()
+                    if not text:
+                        continue
+                    if text.startswith('BRIDGE'):
+                        result['output'] += text + '\n'
+                        continue
+                    # 插件发来的 request，交给宿主分发，宿主 _send 回写到 node 的 stdin
+                    try:
+                        msg = json.loads(text)
+                    except Exception:
+                        continue
+                    if msg.get('type') == 'request':
+                        host._dispatch(msg)
+            except Exception as e:
+                result['exc'] = e
+            finally:
+                result['done'] = True
+
+        got = {'count': 0}
+
+        # 让宿主把响应写到 node 的 stdin
+        def _send(msg):
+            try:
+                payload = (json.dumps(msg, ensure_ascii=False) + '\n').encode('utf-8')
+                if proc.poll() is None:
+                    proc.stdin.write(payload)
+                    proc.stdin.flush()
+                    got['count'] += 1
+            except Exception:
+                pass
+
+        host._send = _send
+        t = threading.Thread(target=_read_loop, daemon=True)
+        t.start()
+        t.join(timeout=12)
+
+        try:
+            proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+        out = result['output']
+        return ('BRIDGE isCallable=true s16=4 s25=5' in out and 'pi=3.14' in out), out[:400]
+    except Exception as e:
+        return False, '集成测试异常: %s' % e
+
+
 def shutil_which_node():
     import shutil
     n = shutil.which('node')
@@ -230,6 +433,7 @@ if __name__ == '__main__':
     test_node_api_preload()
     test_host_dispatch()
     test_end_to_end_stdio()
+    test_end_to_end_py_bridge()
     print('-' * 60)
     print('结果: %d 通过, %d 失败' % (_PASS_CTR, _FAIL_CTR))
     sys.exit(1 if _FAIL_CTR else 0)

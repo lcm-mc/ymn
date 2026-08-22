@@ -32,6 +32,7 @@ import json
 import logging
 import os
 import shutil
+import sys
 
 from PyQt6.QtCore import QObject, QProcess, QProcessEnvironment
 from PyQt6.QtWidgets import (
@@ -54,6 +55,92 @@ WIDGET_TYPES = {
     'QSpinBox': QSpinBox,
     'QListWidget': QListWidget,
 }
+
+
+# ---------------------------------------------------------------------------
+# 权限模型（声明式授权）
+# ---------------------------------------------------------------------------
+# 受支持的权限名。插件必须在文件头部用 `@permission <name>` 声明所需权限，
+# 未声明的受保护方法会被拒绝（返回明确错误），其余基础方法无需任何权限。
+VALID_PERMISSIONS = {
+    'config',      # 读取 / 写入应用配置、会话信息
+    'clipboard',   # 读写系统剪贴板
+    'open',        # 打开外部文件 / URL
+    'env',         # 读取环境变量
+    'exec',        # 执行外部命令（高风险）
+    'filesystem',  # 文件系统增强（列目录、二进制读写、追加写等）
+    'ui',          # 集成对话框（文件打开/保存/输入）与状态栏消息
+}
+
+# 每个受保护方法 -> 所需权限 的映射。
+# 不在映射里的方法（编辑器基础读写、控件管理、pyImport 等）对任何插件开放，
+# 保持与现有 README「只执行可信插件」的定位一致，同时让真正的高权限操作需要显式授权。
+_METHOD_PERMISSIONS = {
+    # 会话 / 配置
+    'getConfig': 'config',
+    'setConfig': 'config',
+    'getRecentFiles': 'config',
+    'getCurrentFileFormat': None,  # 只读、无害信息，无需独立权限
+    'getAppTitle': None,
+    # 编辑器增强（无需额外权限，视为基础编辑能力）
+    'setSelection': None,
+    'getSelection': None,
+    'insertTextAt': None,
+    'getCharacterCount': None,
+    'getDocumentModified': None,
+    'setDocumentModified': None,
+    # 系统能力
+    'clipboardRead': 'clipboard',
+    'clipboardWrite': 'clipboard',
+    'openUrl': 'open',
+    'openFile': 'open',
+    'getEnv': 'env',
+    'execCommand': 'exec',
+    # 文件系统增强
+    'listDir': 'filesystem',
+    'pathExists': 'filesystem',
+    'appendFile': 'filesystem',
+    'readFileBinary': 'filesystem',
+    'writeFileBinary': 'filesystem',
+    'moveFile': 'filesystem',
+    'removeFile': 'filesystem',
+    # UI 增强
+    'openFileDialog': 'ui',
+    'saveFileDialog': 'ui',
+    'inputDialog': 'ui',
+    'showStatusMessage': 'ui',
+    'showAlert': 'ui',
+}
+
+
+def parse_permissions(plugin_path):
+    """解析插件文件头部的 `@permission <name>` 声明。
+
+    要求各权限以 `@permission` 开头且后面紧跟一个受支持的权限名，
+    例如：
+        // @permission clipboard
+        // @permission exec
+    未知或拼写错误的权限名会被忽略并给出 warning。
+    返回已授权的权限集合（set of str）。
+    """
+    granted = set()
+    try:
+        with open(plugin_path, 'r', encoding='utf-8', errors='replace') as f:
+            head = f.read(8192)  # 只读文件头部，足够覆盖声明
+    except Exception as e:
+        logger.warning('读取插件权限声明失败 %s: %s', plugin_path, e)
+        return granted
+
+    import re as _re
+    for m in _re.finditer(r'@permission\s+([A-Za-z_][\w]*)', head):
+        name = m.group(1)
+        if name in VALID_PERMISSIONS:
+            granted.add(name)
+        else:
+            logger.warning('插件声明了未支持的权限，已忽略: %s (%s)', name, plugin_path)
+    if granted:
+        logger.info('插件已声明权限: %s (%s)', sorted(granted), plugin_path)
+    return granted
 
 
 def _locate_node():
@@ -132,6 +219,8 @@ class NodePluginHost(QObject):
         # 是否为「主动关闭」（stop/close 触发）：若是，忽略随后的 Crashed/Killed
         # 错误信号，避免日志里出现误导性的「Node 进程错误」。
         self._stopping = False
+        # 授权权限集：从插件文件头部的 @permission 声明解析而来。
+        self._permissions = parse_permissions(self.plugin_path)
 
     # -- 启动 / 停止 -------------------------------------------------------
     def start(self):
@@ -261,6 +350,13 @@ class NodePluginHost(QObject):
         method = msg.get('method')
         params = msg.get('params') or {}
         req_id = msg.get('id')
+        # 权限校验：受保护的方法必须先由插件在头部声明对应权限
+        required = _METHOD_PERMISSIONS.get(method)
+        if required is not None and required not in self._permissions:
+            logging.warning("插件方法 %s 需要权限 '%s'，但插件未声明（%s）",
+                            method, required, self.plugin_path)
+            self._reply(req_id, False, error='missing permission: %s (插件需在文件头部声明 @permission %s)' % (method, required))
+            return
         handler = getattr(self, '_m_' + method, None)
         if handler is None:
             self._reply(req_id, False, error='unknown method: %s' % method)
@@ -382,6 +478,78 @@ class NodePluginHost(QObject):
         if fn is None:
             return ''
         return fn(params.get('line', 0))
+
+    # -- 编辑器增强 --------------------------------------------------------
+    def _m_setSelection(self, params):
+        """把 [start, end) 设为选区。"""
+        fn = getattr(self.controller, 'set_selection', None)
+        if fn is None:
+            return False
+        fn(int(params.get('start', 0)), int(params.get('end', 0)))
+        return True
+
+    def _m_getSelection(self, params):
+        """返回当前选区 {start, end, text}。"""
+        fn = getattr(self.controller, 'get_selection', None)
+        if fn is None:
+            return {'start': 0, 'end': 0, 'text': ''}
+        start, end, text = fn()
+        return {'start': start, 'end': end, 'text': text}
+
+    def _m_insertTextAt(self, params):
+        fn = getattr(self.controller, 'insert_text_at', None)
+        if fn is None:
+            return False
+        fn(int(params.get('position', -1)), params.get('text', ''))
+        return True
+
+    def _m_getCharacterCount(self, params):
+        fn = getattr(self.controller, 'get_character_count', None)
+        if fn is None:
+            return 0
+        return fn()
+
+    def _m_getDocumentModified(self, params):
+        fn = getattr(self.controller, 'get_document_modified', None)
+        if fn is None:
+            return False
+        return fn()
+
+    def _m_setDocumentModified(self, params):
+        fn = getattr(self.controller, 'set_document_modified', None)
+        if fn is None:
+            return False
+        return fn(bool(params.get('modified', False)))
+
+    # -- 会话 / 配置 -------------------------------------------------------
+    def _m_getConfig(self, params):
+        from .config_manager import config_manager
+        key = params.get('key')
+        if not key:
+            return dict(config_manager.config) if hasattr(config_manager, 'config') else {}
+        return config_manager.get(str(key))
+
+    def _m_setConfig(self, params):
+        from .config_manager import config_manager
+        key = params.get('key')
+        if not key:
+            raise ValueError('缺少配置键')
+        return config_manager.set(str(key), params.get('value'))
+
+    def _m_getRecentFiles(self, params):
+        from .config_manager import config_manager
+        return config_manager.get_recent_files()
+
+    def _m_getCurrentFileFormat(self, params):
+        fn = getattr(self.controller, 'get_current_file_format', None)
+        if fn is None:
+            return ''
+        return fn()
+
+    def _m_getAppTitle(self, params):
+        w = self._get_main_window()
+        from PyQt6.QtWidgets import QWidget
+        return w.windowTitle() if isinstance(w, QWidget) else ''
 
     # -- 控件桥 ------------------------------------------------------------
     def _m_createWidget(self, params):
@@ -633,6 +801,207 @@ class NodePluginHost(QObject):
         if fn is None:
             return getattr(self.controller, 'lang_code', '') or ''
         return fn()
+
+    # -- 系统能力（受权限保护） ---------------------------------------------
+    def _m_clipboardRead(self, params):
+        from PyQt6.QtWidgets import QApplication
+        cb = QApplication.clipboard()
+        return cb.text() if cb else ''
+
+    def _m_clipboardWrite(self, params):
+        from PyQt6.QtWidgets import QApplication
+        cb = QApplication.clipboard()
+        if cb:
+            cb.setText(str(params.get('text', '')))
+        return True
+
+    def _m_openUrl(self, params):
+        import webbrowser
+        url = params.get('url', '')
+        if not url:
+            raise ValueError('缺少 url')
+        webbrowser.open(url)
+        return True
+
+    def _m_openFile(self, params):
+        """用系统默认程序打开文件 / 目录；也可用 params.app 指定程序。"""
+        import subprocess
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少 path')
+        if not os.path.exists(path):
+            raise FileNotFoundError('路径不存在: %s' % path)
+        app = params.get('app')
+        if app:
+            subprocess.Popen([str(app), path], close_fds=True)
+        else:
+            if sys.platform.startswith('win'):
+                os.startfile(path)  # noqa
+            elif sys.platform == 'darwin':
+                subprocess.Popen(['open', path], close_fds=True)
+            else:
+                subprocess.Popen(['xdg-open', path], close_fds=True)
+        return True
+
+    def _m_getEnv(self, params):
+        name = params.get('name')
+        if name is None:
+            return dict(os.environ)
+        return os.environ.get(str(name))
+
+    def _m_execCommand(self, params):
+        """执行外部命令并返回 {code, stdout, stderr}。
+        支持 params.args（list）或 params.cmd（字符串，经 shell 执行）。
+        """
+        import subprocess
+        args = params.get('args') or []
+        cmd = params.get('cmd')
+        timeout = params.get('timeout', 30)
+        capture = bool(params.get('capture', True))
+        try:
+            if cmd:
+                p = subprocess.run(cmd, shell=True, capture_output=capture,
+                                   text=True, timeout=timeout, close_fds=True)
+            else:
+                if not args:
+                    raise ValueError('缺少 args 或 cmd')
+                p = subprocess.run([str(a) for a in args], capture_output=capture,
+                                   text=True, timeout=timeout, close_fds=True)
+            return {
+                'code': p.returncode,
+                'stdout': p.stdout if capture else '',
+                'stderr': p.stderr if capture else '',
+            }
+        except subprocess.TimeoutExpired as e:
+            raise TimeoutError('命令执行超时: %s' % e)
+
+    # -- 文件系统增强（受权限保护） -----------------------------------------
+    def _m_listDir(self, params):
+        path = params.get('path', '.')
+        if not os.path.isdir(path):
+            raise FileNotFoundError('目录不存在: %s' % path)
+        entries = []
+        for name in os.listdir(path):
+            full = os.path.join(path, name)
+            entries.append({
+                'name': name,
+                'path': full,
+                'is_dir': os.path.isdir(full),
+                'size': os.path.getsize(full) if os.path.isfile(full) else None,
+            })
+        return entries
+
+    def _m_pathExists(self, params):
+        return os.path.exists(str(params.get('path', '')))
+
+    def _m_appendFile(self, params):
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少 path')
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write(params.get('content', ''))
+        return True
+
+    def _m_readFileBinary(self, params):
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少 path')
+        with open(path, 'rb') as f:
+            data = f.read()
+        import base64
+        return {'base64': base64.b64encode(data).decode('ascii')}
+
+    def _m_writeFileBinary(self, params):
+        import base64
+        path = params.get('path', '')
+        data = params.get('base64') or params.get('content')
+        if not path:
+            raise ValueError('缺少 path')
+        if data is None:
+            raise ValueError('缺少 base64 内容')
+        try:
+            raw = base64.b64decode(str(data))
+        except Exception as e:
+            raise ValueError('base64 解码失败: %s' % e)
+        with open(path, 'wb') as f:
+            f.write(raw)
+        return True
+
+    def _m_moveFile(self, params):
+        src = params.get('src')
+        dst = params.get('dst')
+        if not src or not dst:
+            raise ValueError('缺少 src/dst')
+        import shutil
+        shutil.move(src, dst)
+        return True
+
+    def _m_removeFile(self, params):
+        path = params.get('path', '')
+        if not path:
+            raise ValueError('缺少 path')
+        if os.path.isdir(path):
+            import shutil
+            shutil.rmtree(path, ignore_errors=True)
+        elif os.path.exists(path):
+            os.remove(path)
+        return True
+
+    # -- UI 增强（受权限保护） ---------------------------------------------
+    def _m_openFileDialog(self, params):
+        from PyQt6.QtWidgets import QFileDialog
+        parent = self._get_main_window()
+        kwargs = {}
+        if params.get('filter'):
+            kwargs['filter'] = str(params['filter'])
+        if params.get('dir'):
+            kwargs['dir'] = str(params['dir'])
+        path, _ = QFileDialog.getOpenFileName(parent,
+                                              str(params.get('title', '选择文件')),
+                                              str(params.get('dir', '') or ''),
+                                              str(params.get('filter', '')))
+        return path or ''
+
+    def _m_saveFileDialog(self, params):
+        from PyQt6.QtWidgets import QFileDialog
+        parent = self._get_main_window()
+        path, _ = QFileDialog.getSaveFileName(parent,
+                                              str(params.get('title', '保存文件')),
+                                              str(params.get('dir', '') or ''),
+                                              str(params.get('filter', '')))
+        return path or ''
+
+    def _m_inputDialog(self, params):
+        from PyQt6.QtWidgets import QInputDialog
+        parent = self._get_main_window()
+        label = str(params.get('label', '输入:'))
+        title = str(params.get('title', '输入'))
+        default = str(params.get('default', ''))
+        value, ok = QInputDialog.getText(parent, title, label, text=default)
+        return {'ok': ok, 'text': value}
+
+    def _m_showStatusMessage(self, params):
+        fn = getattr(self.controller, 'show_status_message', None)
+        if fn is None:
+            return False
+        fn(str(params.get('text', '')), int(params.get('timeout', 0)))
+        return True
+
+    def _m_showAlert(self, params):
+        from PyQt6.QtWidgets import QMessageBox
+        parent = self._get_main_window()
+        level = params.get('level', 'info')
+        icon = {
+            'info': QMessageBox.Icon.Information,
+            'warning': QMessageBox.Icon.Warning,
+            'critical': QMessageBox.Icon.Critical,
+            'question': QMessageBox.Icon.Question,
+        }.get(level, QMessageBox.Icon.Information)
+        box = QMessageBox(parent)
+        box.setIcon(icon)
+        box.setWindowTitle(str(params.get('title', 'Yunmo Note')))
+        box.setText(str(params.get('text', '')))
+        return box.exec()
 
     # -- Python 库桥 -------------------------------------------------------
     @staticmethod

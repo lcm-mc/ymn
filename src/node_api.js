@@ -111,6 +111,25 @@ const bridge = (globalThis.yunmo = {
   // 读取指定行内容（行号从 0 开始）
   getLineText: (line) => rpc('getLineText', { line }),
 
+  // ---- 编辑器增强 ----
+  // 设置选区 [start, end)；获取选区的 {start, end, text}
+  setSelection: (start, end) => rpc('setSelection', { start, end }),
+  getSelection: () => rpc('getSelection', {}),
+  // 在指定文档位置插入文本
+  insertTextAt: (position, text) => rpc('insertTextAt', { position, text }),
+  // 文档总字符数
+  getCharacterCount: () => rpc('getCharacterCount', {}),
+  // 文档是否有未保存修改（读取 / 设置）
+  getDocumentModified: () => rpc('getDocumentModified', {}),
+  setDocumentModified: (modified) => rpc('setDocumentModified', { modified: !!modified }),
+
+  // ---- 会话 / 配置（需 @permission config） ----
+  getConfig: (key) => rpc('getConfig', { key: key == null ? null : String(key) }),
+  setConfig: (key, value) => rpc('setConfig', { key: String(key), value }),
+  getRecentFiles: () => rpc('getRecentFiles', {}),
+  getCurrentFileFormat: () => rpc('getCurrentFileFormat', {}),
+  getAppTitle: () => rpc('getAppTitle', {}),
+
   // ---- 事件监听（主进程主动推送，例如控件点击） ----
   on: (name, handler) => {
     bridge._events[name] = bridge._events[name] || [];
@@ -168,6 +187,36 @@ const bridge = (globalThis.yunmo = {
   // ---- 文件读写（经由主进程，跨平台） ----
   readFile: (path) => rpc('readFile', { path: String(path) }),
   writeFile: (path, content) => rpc('writeFile', { path: String(path), content: String(content) }),
+
+  // ---- 系统能力（需对应 @permission） ----
+  // 剪贴板读写（@permission clipboard）
+  clipboardRead: () => rpc('clipboardRead', {}),
+  clipboardWrite: (text) => rpc('clipboardWrite', { text: String(text) }),
+  // 用系统默认程序打开 URL / 文件（@permission open）
+  openUrl: (url) => rpc('openUrl', { url: String(url) }),
+  openFile: (args) => rpc('openFile', args || {}),   // { path, app? }
+  // 读取环境变量（@permission env）；name 省略时返回全部环境变量
+  getEnv: (name) => rpc('getEnv', { name: name == null ? null : String(name) }),
+  // 执行外部命令（@permission exec）。{ args: [...], timeout? } 或 { cmd: 'shell 命令', timeout? }
+  execCommand: (opts) => rpc('execCommand', opts || {}),
+
+  // ---- 文件系统增强（@permission filesystem） ----
+  listDir: (path) => rpc('listDir', { path: String(path == null ? '.' : path) }),
+  pathExists: (path) => rpc('pathExists', { path: String(path) }),
+  appendFile: (path, content) => rpc('appendFile', { path: String(path), content: String(content) }),
+  // 二进制读写：readFileBinary 返回 { base64 }；writeFileBinary 接收 base64
+  readFileBinary: (path) => rpc('readFileBinary', { path: String(path) }),
+  writeFileBinary: (opts) => rpc('writeFileBinary', opts || {}),  // { path, base64 }
+  moveFile: (src, dst) => rpc('moveFile', { src: String(src), dst: String(dst) }),
+  removeFile: (path) => rpc('removeFile', { path: String(path) }),
+
+  // ---- UI 增强（@permission ui） ----
+  openFileDialog: (opts) => rpc('openFileDialog', opts || {}),   // { title?, dir?, filter? } -> path
+  saveFileDialog: (opts) => rpc('saveFileDialog', opts || {}),   // { title?, dir?, filter? } -> path
+  inputDialog: (opts) => rpc('inputDialog', opts || {}),         // { title?, label?, default? } -> { ok, text }
+  showStatusMessage: (text, timeout) => rpc('showStatusMessage', { text: String(text), timeout: Number(timeout) || 0 }),
+  showAlert: (opts) => rpc('showAlert', opts || {}),             // { level, title, text } -> 返回按钮枚举
+
   // ---- 外部 Python 库支持 ----
   // 导入 Python 模块，返回代理对象。可通过 obj.attr 取属性、obj(...) 调用。
   pyImport: (moduleName) => rpc('pyImport', { module: String(moduleName) }).then(unwrapPyResult),

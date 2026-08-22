@@ -1130,6 +1130,61 @@ class MainWindow(QMainWindow):
             return ''
         return doc.findBlockByNumber(int(line)).text()
 
+    # ---- 编辑器增强（供插件桥调用） --------------------------------------
+    def set_selection(self, start, end):
+        """把 [start, end) 设为选区。"""
+        if not self.text_edit:
+            return
+        cursor = self.text_edit.textCursor()
+        cursor.setPosition(max(0, int(start)))
+        cursor.setPosition(max(0, int(end)), QTextCursor.MoveMode.KeepAnchor)
+        self.text_edit.setTextCursor(cursor)
+
+    def get_selection(self):
+        """返回 (start, end, text)。"""
+        if not self.text_edit:
+            return 0, 0, ''
+        cursor = self.text_edit.textCursor()
+        start = cursor.selectionStart()
+        end = cursor.selectionEnd()
+        return start, end, cursor.selectedText()
+
+    def insert_text_at(self, position, text):
+        """在指定文档位置插入文本。"""
+        if not self.text_edit:
+            return
+        cursor = self.text_edit.textCursor()
+        cursor.setPosition(int(position))
+        cursor.insertText(str(text))
+
+    def get_character_count(self):
+        if not self.text_edit:
+            return 0
+        return len(self.text_edit.toPlainText())
+
+    def get_document_modified(self):
+        if not self.text_edit:
+            return False
+        return self.text_edit.document().isModified()
+
+    def set_document_modified(self, modified):
+        if not self.text_edit:
+            return False
+        self.text_edit.document().setModified(bool(modified))
+        return True
+
+    def get_current_file_format(self):
+        try:
+            return self.text_edit.get_current_file_format()
+        except Exception:
+            return ''
+
+    def show_status_message(self, text, timeout=0):
+        """在状态栏显示临时消息。"""
+        if not hasattr(self, 'status_bar') or self.status_bar is None:
+            return
+        self.status_bar.showMessage(str(text), int(timeout))
+
     def managePlugins(self):
         """管理插件"""
         logging.info("打开插件管理对话框")

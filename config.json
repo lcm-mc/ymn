@@ -26,5 +26,6 @@
         "dat",
         "txt",
         "py"
-    ]
+    ],
+    "test_plugin_temp": null
 }

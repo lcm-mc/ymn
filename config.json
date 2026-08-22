@@ -27,5 +27,6 @@
         "txt",
         "py"
     ],
-    "test_plugin_temp": null
+    "test_plugin_temp": null,
+    "e2e_toggle": null
 }

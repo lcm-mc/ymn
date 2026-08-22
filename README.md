@@ -131,15 +131,46 @@ Node.js 插件使用 JavaScript 编写，在独立的 `node` 子进程中运行�
 `yunmo` 与主程序桥接，可以：
 
 - 创建并操控 **GUI 控件**（添加到主窗口右侧的插件面板）
-- 读取 / 写入当前**编辑器内容**
+- 读取 / 写入当前**编辑器内容**，以及更细粒度的选区 / 光标 / 行操作
 - 调用**外部 Python 库**（numpy、openpyxl、requests……）
 - 使用 **Node.js 扩展**（原生 `require`：fs、path、http、npm 模块……）
+- 访问**会话 / 配置**、**系统能力**（剪贴板、环境变量、执行命令、打开文件与 URL）、
+  **文件系统增强**与**集成 UI 对话框**（需在插件头部声明对应权限）
 
 #### 插件环境
 
 - 需要已安装 Node.js 并加入 PATH。
 - 插件文件放入当前目录的 `plugins/` 文件夹，扩展名为 `.js` 或 `.mjs`。
 - 插件运行时 `globalThis.yunmo` 已就绪。
+
+#### 权限模型（声明式授权）
+
+基础能力（编辑器读写、控件管理、`pyImport` 等）默认对所有插件开放。**高权限能力**
+（配置读写、剪贴板、环境变量、执行命令、文件系统增强、打开文件/URL、集成 UI 对话框）
+需要你在插件文件头部用 `@permission <名称>` 声明，主进程才会放行；未声明会被拒绝并
+返回 `missing permission` 错误。
+
+```javascript
+/**
+ * 权限声明示例：把用到的权限逐个注释在文件头部即可
+ * @permission config
+ * @permission clipboard
+ * @permission exec
+ * @permission filesystem
+ */
+```
+
+| 权限名 | 放行的 API |
+| --- | --- |
+| `config` | `getConfig()` / `setConfig()` / `getRecentFiles()` |
+| `clipboard` | `clipboardRead()` / `clipboardWrite(text)` |
+| `env` | `getEnv(name?)` |
+| `exec` | `execCommand({...})`（执行外部命令） |
+| `filesystem` | `listDir()` / `readFileBinary()` / `writeFileBinary()` / `appendFile()` / `moveFile()` / `removeFile()` / `pathExists()` |
+| `open` | `openUrl(url)` / `openFile({path, app?})` |
+| `ui` | `openFileDialog()` / `saveFileDialog()` / `inputDialog()` / `showStatusMessage()` / `showAlert()` |
+
+> 一个功能完整、覆盖全部新 API 与权限声明的示例见 `src/plugins/example_advanced.js`。
 
 #### 示例：基本的 Node.js 插件
 
@@ -215,7 +246,49 @@ async function main() {
 需要把某个代理对象当作参数传给另一个 Python 调用时，直接传该代理即可。
 不再使用对象时可用 `yunmo.pyRelease(obj._handle)` 释放句柄。
 
+#### 示例：新增 API 与权限声明
+
+高权限 API 需先在文件头部声明权限；下面列子展示编辑器增强、配置、剪贴板、文件系统
+等新增能力的用法（完整示例见 `src/plugins/example_advanced.js`）：
+
+```javascript
+// power-demo.js
+// @permission config
+// @permission clipboard
+// @permission filesystem
+
+async function main() {
+  // 编辑器增强（无需权限）
+  const chars = await yunmo.getCharacterCount();
+  const text = await yunmo.getEditorText();
+  await yunmo.setSelection(0, text.length);
+  await yunmo.replaceSelectedText('替换后的文本');
+
+  // 会话 / 配置（@permission config）
+  await yunmo.setConfig('my_toggle', true);
+  const t = await yunmo.getConfig('my_toggle');
+  const recent = await yunmo.getRecentFiles();
+  yunmo.log('toggle=' + t + ' recent=' + recent.length);
+
+  // 剪贴板（@permission clipboard）
+  await yunmo.clipboardWrite('来自插件');
+  yunmo.log('clipboard=' + await yunmo.clipboardRead());
+
+  // 文件系统（@permission filesystem）
+  const info = await yunmo.getPluginInfo();
+  const entries = await yunmo.listDir(info.plugin_dir);
+  yunmo.log('插件目录条目: ' + entries.length);
+
+  // 执行外部命令 / 环境变量（需分别声明 @permission exec / env）
+  // const r = await yunmo.execCommand({ args: ['echo', 'hi'] });
+  // const path = await yunmo.getEnv('PATH');
+}
+main();
+```
+
 #### yunmo API 一览
+
+**基础（无需权限）**
 
 | 方法 | 说明 |
 | --- | --- |
@@ -226,6 +299,10 @@ async function main() {
 | `getBlockCount()` | 文档总行（块）数 |
 | `getLineText(line)` | 读取指定行内容 |
 | `getEditorPath()` | 当前文件路径 |
+| `getCharacterCount()` | 文档总字符数 |
+| `getSelection()` / `setSelection(start, end)` | 读取 / 设置选区（{start, end, text}） |
+| `insertTextAt(position, text)` | 在指定文档位置插入文本 |
+| `getDocumentModified()` / `setDocumentModified(bool)` | 读取 / 设置文档「未保存」标记 |
 | `createWidget(type, props)` | 创建控件，返回句柄（props 支持 text / placeholder / checked） |
 | `setText(handle, text)` / `getText(handle)` | 读取 / 设置控件文本 |
 | `setWidgetProperty(handle, prop, value)` / `getWidgetProperty(handle, prop)` | 设置 / 读取控件属性（enabled / visible / tooltip 等） |
@@ -241,12 +318,40 @@ async function main() {
 | `getSystemInfo()` | 获取系统 / Python / Node 环境信息 |
 | `getPluginInfo()` | 获取当前插件路径、名称等元信息 |
 | `getLanguage()` | 获取当前 UI 语言代码 |
+| `getCurrentFileFormat()` | 当前文档格式（json / md / html …） |
+| `getAppTitle()` | 主窗口标题 |
 | `readFile(path)` / `writeFile(path, content)` | 经主进程读写文件（跨平台） |
 | `pyImport(moduleName)` | 导入外部 Python 库，返回代理对象 |
 | `pyCall(handle, args)` | 调用已导入的 Python 对象，返回裸值或对象代理 |
 | `pyExecute(code)` | 执行任意 Python 代码，返回 `repr` |
 | `pyRelease(handle)` | 释放不再使用的 Python 对象句柄（回收内存） |
 | `finish(result)` | 结束插件并返回结果 |
+
+**需声明权限（见上方权限模型）**
+
+| 方法 | 所需权限 | 说明 |
+| --- | --- | --- |
+| `getConfig(key?)` / `setConfig(key, value)` | `config` | 读取 / 写入应用配置（key 省略时返回全部） |
+| `getRecentFiles()` | `config` | 最近打开文件列表 |
+| `clipboardRead()` | `clipboard` | 读取系统剪贴板 |
+| `clipboardWrite(text)` | `clipboard` | 写入系统剪贴板 |
+| `getEnv(name?)` | `env` | 读取环境变量（name 省略时返回全部） |
+| `execCommand({args \| cmd, timeout?, capture?})` | `exec` | 执行外部命令，返回 `{code, stdout, stderr}` |
+| `listDir(path)` | `filesystem` | 列目录，返回条目数组（含 is_dir / size） |
+| `pathExists(path)` | `filesystem` | 判断路径是否存在 |
+| `readFileBinary(path)` / `writeFileBinary({path, base64})` | `filesystem` | 二进制读写（base64） |
+| `appendFile(path, content)` | `filesystem` | 追加写入文本 |
+| `moveFile(src, dst)` | `filesystem` | 移动 / 重命名 |
+| `removeFile(path)` | `filesystem` | 删除文件或目录 |
+| `openUrl(url)` | `open` | 用系统默认浏览器打开 URL |
+| `openFile({path, app?})` | `open` | 用系统默认程序（或指定 app）打开文件 |
+| `openFileDialog({title?, dir?, filter?})` | `ui` | 打开文件对话框，返回路径（取消返回空串） |
+| `saveFileDialog({title?, dir?, filter?})` | `ui` | 保存文件对话框，返回路径 |
+| `inputDialog({title?, label?, default?})` | `ui` | 输入框，返回 `{ok, text}` |
+| `showStatusMessage(text, timeout?)` | `ui` | 在底部状态栏显示临时消息 |
+| `showAlert({level, title, text})` | `ui` | 弹出消息框（level: info / warning / critical / question） |
+
+> 权限未声明时，以上受保护方法会 Promise `reject`，错误信息含 `missing permission`。
 
 #### 插件安装和使用
 
@@ -269,7 +374,10 @@ async function main() {
 
 1. **只执行可信插件**：插件可以访问你的文件系统和网络
 2. **检查源代码**：在执行前务必检查插件的源代码
-3. **权限控制**：插件具有运行它的用户的系统权限
+3. **权限控制**：插件在文件头部声明后才会获得对应的高权限能力
+   （`config` / `exec` / `filesystem` / `clipboard` 等）；基础能力默认开放。
+   安装未知来源插件前，请先确认其 `@permission` 声明是否符合预期。
+   尽管有声明式授权，插件仍以运行该程序的用户的系统权限执行，请勿执行来路不明的插件。
 4. **沙箱限制**：某些系统可能对脚本执行有额外的安全限制
 
 ## 许可证

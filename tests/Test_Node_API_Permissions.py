@@ -23,16 +23,27 @@ from PyQt6.QtWidgets import QApplication
 
 _PASS = 0
 _FAIL = 0
+_RESULTS = []
 
 
 def check(name, cond, detail=''):
-    global _PASS, _FAIL
-    if cond:
-        _PASS += 1
-        print('  [PASS] %s %s' % (name, detail))
-    else:
+    global _PASS, _FAIL, _RESULTS
+    marker = 'PASS' if cond else 'FAIL'
+    if not cond:
         _FAIL += 1
-        print('  [FAIL] %s %s' % (name, detail))
+    else:
+        _PASS += 1
+    line = '  [%s] %s %s' % (marker, name, detail)
+    print(line, flush=True)
+    _RESULTS.append(line)
+
+
+def write_results():
+    """把结果写盘，便于在 stdout 被包装器干扰时仍可验证。"""
+    path = os.path.join(tempfile.gettempdir(), 'ym_perm_results.txt')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(_RESULTS))
+        f.write('\n%d passed, %d failed\n' % (_PASS, _FAIL))
 
 
 def make_plugin_file(declarations, body=''):
@@ -82,11 +93,7 @@ def test_host__dispatch_permissions():
     host = NodePluginHost(w, no_perm)
     check('无声明 -> permissions 为空', host._permissions == set())
 
-    # 模拟 Node 发送一条需要 clipboard 权限的请求 -> 应被拒绝
-    rejected = {}
-    host._dispatch({'type': 'request', 'id': 1, 'method': 'clipboardRead', 'params': {}})
-    # 通过 msg 目标为 host.proc 写入? 这里直接调用内部回复是不可行的，
-    # 改用 monkeypatch 抓取 _reply 输出：
+    # 抓取 _reply 输出以断言拒绝 / 通过
     captured = {}
     def fake_reply(req_id, ok, result=None, error=None):
         captured.update({'id': req_id, 'ok': ok, 'result': result, 'error': error})
@@ -173,6 +180,8 @@ def test_new_apis_direct():
     check('clipboardWrite/Read', call('clipboardRead') == 'clip-hello')
 
     os.remove(p)
+    # 插件修改过文档：清掉未保存标记，避免 w.close() 触发模态保存对话框卡死
+    call('setDocumentModified', {'modified': False})
     w.close()
 
 
@@ -232,6 +241,7 @@ if __name__ == '__main__':
     test_host__dispatch_permissions()
     test_new_apis_direct()
     test_end_to_end_node()
+    write_results()
     app.exit()
-    print('\n%d passed, %d failed' % (_PASS, _FAIL))
+    print('\n%d passed, %d failed' % (_PASS, _FAIL), flush=True)
     sys.exit(1 if _FAIL else 0)

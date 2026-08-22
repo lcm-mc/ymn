@@ -777,6 +777,7 @@ class NodePluginHost(QObject):
             'version': platform.version(),
             'machine': platform.machine(),
             'python_version': platform.python_version(),
+            'python_exe': sys.executable or '',
             'arch': platform.machine(),
             'cwd': os.getcwd(),
         }

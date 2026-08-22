@@ -129,6 +129,9 @@ class NodePluginHost(QObject):
         self._py = _PyObjRegistry()
         self._on_finish_cb = None
         self._finish_reported = False
+        # 是否为「主动关闭」（stop/close 触发）：若是，忽略随后的 Crashed/Killed
+        # 错误信号，避免日志里出现误导性的「Node 进程错误」。
+        self._stopping = False
 
     # -- 启动 / 停止 -------------------------------------------------------
     def start(self):
@@ -159,18 +162,43 @@ class NodePluginHost(QObject):
             self._fail('Node.js 启动失败（超时）。')           #qwq
                                                            #awa
     def stop(self):
-        """停止插件进程并释放桥接资源。"""
+        """停止插件进程并释放桥接资源。
+
+        优先请求 Node 侧优雅退出（写一条 shutdown 控制消息），若进程没有在
+        短时间内正常结束，再退回 terminate()/kill()，避免直接强杀触发
+        ProcessError.Crashed。
+        """
+        if self._stopping:
+            return
+        self._stopping = True
         try:
             if self.proc.state() != QProcess.ProcessState.NotRunning:
-                self.proc.terminate()
-                if not self.proc.waitForFinished(2000):
-                    self.proc.kill()
+                # 先请 Node 侧正常退出（node_api.js 已支持 shutdown 消息）
+                try:
+                    self._send_control({'type': 'shutdown', 'id': 0})
+                except Exception:
+                    logger.exception("发送优雅关闭消息失败")
+                # 给 Node 一点时间在 stdout 排空后自行 exit(0)
+                if not self.proc.waitForFinished(1500):
+                    self.proc.terminate()
+                    if not self.proc.waitForFinished(2000):
+                        self.proc.kill()
         except Exception as e:
             logger.exception("停止 Node 插件失败: %s", e)
         finally:
             # 释放已注册的 Python 对象引用，回收内存
             self._py.clear()
             self._widgets.clear()
+
+    def _send_control(self, msg):
+        """向 node 写一条不经过 rpc 请求/响应的控制消息。"""
+        try:
+            if self.proc.state() == QProcess.ProcessState.NotRunning:
+                return
+            payload = (json.dumps(msg, ensure_ascii=False) + '\n').encode('utf-8')
+            self.proc.write(payload)
+        except Exception as e:
+            logger.debug("写入控制消息失败: %s", e)
 
     def is_running(self):
         return self.proc.state() != QProcess.ProcessState.NotRunning
@@ -749,11 +777,23 @@ class NodePluginHost(QObject):
 
     # -- 结束 --------------------------------------------------------------
     def _on_finished(self, exit_code, exit_status):
+        # 主动关闭（stop/close）引起的结束不当作插件结果上报，避免在关闭
+        # 流程中弹出“插件执行成功/失败”的回调或消息框。
+        if self._stopping:
+            return
         if not self._finish_reported and self._on_finish_cb:
             self._finish_reported = True
             self._on_finish_cb(True, '插件进程退出，code=%s' % exit_code)
 
     def _on_error(self, error):
+        # 主动关闭导致的 Crashed / Killed / CantLaunch 等是预期的，作为信息记录，
+        # 避免在正常退出时刷出误导性的 ERROR。
+        if self._stopping and error in (
+            QProcess.ProcessError.Crashed,
+            QProcess.ProcessError.FailedToStart,
+        ):
+            logger.info("Node 进程在关闭期间按预期结束: %s", error)
+            return
         logger.error("Node 进程错误: %s", error)
         if not self._finish_reported and self._on_finish_cb:
             self._finish_reported = True

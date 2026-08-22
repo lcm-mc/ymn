@@ -82,3 +82,112 @@ PermissionError: [WinError 32] 另一个程序正在使用此文件，进程无�
 2026-08-20 21:31:19,554 INFO root 窗口尺寸已保存: 800x600
 2026-08-20 21:31:19,554 INFO root 检查文档是否有未保存的更改
 2026-08-20 21:31:19,564 ERROR lib_1.node_plugin_host Node 进程错误: ProcessError.Crashed
+2026-08-22 20:14:21,802 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-22 20:14:21,810 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-22 20:14:21,810 INFO root 运行环境: Python 3.14.0, Windows 11 (AMD64)
+2026-08-22 20:14:21,811 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-22 20:14:21,840 INFO root 正在启动
+2026-08-22 20:14:21,840 INFO root 加载配置文件
+2026-08-22 20:14:21,840 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-22 20:14:21,840 INFO root 不要试图让作者女装!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+2026-08-22 20:14:21,840 INFO root 来看日志是遇到什么问题了吗？去提个Issues吧awa~
+2026-08-22 20:14:21,840 DEBUG root :)欢迎加入作者的小群: 246030172
+2026-08-22 20:14:21,840 DEBUG root ：)
+2026-08-22 20:14:21,840 DEBUG root 要Pycharm高级订阅吗？就不给你
+2026-08-22 20:14:21,841 INFO root 已加载语言: zh-CN
+2026-08-22 20:14:21,841 DEBUG root 初始化语言管理器: zh-CN
+2026-08-22 20:14:21,841 INFO root 检查命令行参数
+2026-08-22 20:14:21,844 INFO root 正在初始化主窗口
+2026-08-22 20:14:21,844 DEBUG root 设置窗口标题: 云墨笔记 - Yunmo Note
+2026-08-22 20:14:21,844 DEBUG yunmo 可用插件数量: 1
+2026-08-22 20:14:21,844 DEBUG root 窗口大小设置为: 800x600
+2026-08-22 20:14:21,877 DEBUG root 已创建中央文本编辑区域与插件面板
+2026-08-22 20:14:21,879 DEBUG root 字体设置: Microsoft YaHei 10pt
+2026-08-22 20:14:21,879 DEBUG root 开始创建菜单栏
+2026-08-22 20:14:21,881 DEBUG root 菜单栏创建完成
+2026-08-22 20:14:21,882 DEBUG root 开始创建工具栏
+2026-08-22 20:14:21,883 DEBUG root 工具栏创建完成
+2026-08-22 20:14:21,883 DEBUG root 开始创建状态栏
+2026-08-22 20:14:21,885 DEBUG root 版本信息: 16.6
+2026-08-22 20:14:21,893 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-22 20:14:21,893 DEBUG root 状态栏创建完成
+2026-08-22 20:14:21,908 DEBUG root 窗口图标已设置
+2026-08-22 20:14:21,909 DEBUG root 已应用全局 QSS 样式: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\style.qss
+2026-08-22 20:14:21,910 INFO root 主窗口初始化完成
+2026-08-22 20:14:22,084 INFO root 主窗口显示
+2026-08-22 20:14:22,085 INFO root 无 QSS 插件需要应用
+2026-08-22 20:14:25,711 INFO root 用户选择打开文件路径: C:/Users/lcm_m/PycharmProjects/yunmo-note/src/main.py
+2026-08-22 20:14:25,733 DEBUG root 设置语法高亮格式: md
+2026-08-22 20:14:25,784 INFO root 文件已加载: C:/Users/lcm_m/PycharmProjects/yunmo-note/src/main.py
+2026-08-22 20:14:25,786 DEBUG root 配置已保存: config.json
+2026-08-22 20:14:25,786 DEBUG root 最近打开的文件列表已更新（共 1 项）
+2026-08-22 20:14:30,410 INFO root 用户选择打开文件路径: C:/Users/lcm_m/PycharmProjects/yunmo-note/src/config.json
+2026-08-22 20:14:30,414 DEBUG root 设置语法高亮格式: json
+2026-08-22 20:14:30,461 INFO root 文件已加载: C:/Users/lcm_m/PycharmProjects/yunmo-note/src/config.json
+2026-08-22 20:14:30,462 DEBUG root 配置已保存: config.json
+2026-08-22 20:14:30,463 DEBUG root 最近打开的文件列表已更新（共 2 项）
+2026-08-22 20:14:33,346 INFO root 用户选择新建文件
+2026-08-22 20:14:40,065 DEBUG yunmo 可用插件数量: 1
+2026-08-22 20:14:41,207 INFO root 用户选择执行插件: example_demo.js, 确认: True
+2026-08-22 20:14:41,221 INFO lib_1.node_plugin_host 启动 Node 插件: node '-r' 'C:\\Users\\lcm_m\\PycharmProjects\\yunmo-note\\src\\node_api.js' 'C:\\Users\\lcm_m\\PycharmProjects\\yunmo-note\\src\\plugins\\example_demo.js'
+2026-08-22 20:14:41,304 INFO lib_1.node_plugin_host [Node插件] [demo] 插件已启动, platform=win32
+2026-08-22 20:14:41,305 INFO lib_1.node_plugin_host [Node插件] [demo] 当前编辑器字符数: 0
+2026-08-22 20:14:42,913 INFO lib_1.node_plugin_host [Node插件] [demo] 按钮被点击，调用 Python 库…
+2026-08-22 20:14:42,913 INFO lib_1.node_plugin_host [Node插件] [demo] Python math.sqrt(16) = [object Promise]
+2026-08-22 20:15:00,830 INFO root 用户选择加载插件: 
+2026-08-22 20:15:02,603 INFO root 语法检查结果: is_valid=False, messages_count=1
+2026-08-22 20:15:02,603 DEBUG root 语法检查结果回调: is_valid=False, messages_count=1
+2026-08-22 20:15:05,020 INFO root 语法检查发现问题: JSON解析错误: 第1行，第1列 - Expecting value
+2026-08-22 20:15:11,585 INFO root 用户选择打开文件路径: 
+2026-08-22 20:15:14,538 INFO root 停止系统监控定时器
+2026-08-22 20:15:14,538 INFO root 系统监控已停止
+2026-08-22 20:15:16,552 DEBUG root 配置更新: window_width = 866
+2026-08-22 20:15:16,555 DEBUG root 配置已保存: config.json
+2026-08-22 20:15:16,555 DEBUG root 配置更新: window_height = 600
+2026-08-22 20:15:16,558 DEBUG root 配置已保存: config.json
+2026-08-22 20:15:16,558 INFO root 窗口尺寸已保存: 866x600
+2026-08-22 20:15:16,558 INFO root 检查文档是否有未保存的更改
+2026-08-22 20:15:16,570 ERROR lib_1.node_plugin_host Node 进程错误: ProcessError.Crashed
+2026-08-22 20:18:27,181 INFO root 日志已初始化: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\yunmo.log
+2026-08-22 20:18:27,182 DEBUG root 日志级别: DEBUG 已启用（包含 INFO/WARNING/ERROR）
+2026-08-22 20:18:27,182 INFO root 运行环境: Python 3.14.0, Windows 11 (AMD64)
+2026-08-22 20:18:27,182 INFO root faulthandler 已启用，路径: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\log\faulthandler.log
+2026-08-22 20:18:27,216 INFO root 正在启动
+2026-08-22 20:18:27,216 INFO root 加载配置文件
+2026-08-22 20:18:27,216 INFO root 当前语言设置: zh-CN, 正在初始化语言管理器
+2026-08-22 20:18:27,216 INFO root 不要试图让作者女装!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+2026-08-22 20:18:27,216 INFO root 来看日志是遇到什么问题了吗？去提个Issues吧awa~
+2026-08-22 20:18:27,217 DEBUG root :)欢迎加入作者的小群: 246030172
+2026-08-22 20:18:27,217 DEBUG root ：)
+2026-08-22 20:18:27,217 DEBUG root 要Pycharm高级订阅吗？就不给你
+2026-08-22 20:18:27,217 INFO root 已加载语言: zh-CN
+2026-08-22 20:18:27,217 DEBUG root 初始化语言管理器: zh-CN
+2026-08-22 20:18:27,217 INFO root 检查命令行参数
+2026-08-22 20:18:27,219 INFO root 正在初始化主窗口
+2026-08-22 20:18:27,219 DEBUG root 设置窗口标题: 云墨笔记 - Yunmo Note
+2026-08-22 20:18:27,219 DEBUG yunmo 可用插件数量: 1
+2026-08-22 20:18:27,219 DEBUG root 窗口大小设置为: 866x600
+2026-08-22 20:18:27,342 DEBUG root 已创建中央文本编辑区域与插件面板
+2026-08-22 20:18:27,343 DEBUG root 字体设置: Microsoft YaHei 10pt
+2026-08-22 20:18:27,343 DEBUG root 开始创建菜单栏
+2026-08-22 20:18:27,345 DEBUG root 菜单栏创建完成
+2026-08-22 20:18:27,345 DEBUG root 开始创建工具栏
+2026-08-22 20:18:27,347 DEBUG root 工具栏创建完成
+2026-08-22 20:18:27,347 DEBUG root 开始创建状态栏
+2026-08-22 20:18:27,348 DEBUG root 版本信息: 16.6
+2026-08-22 20:18:27,358 INFO root 启动系统监控定时器 (interval=2000ms)
+2026-08-22 20:18:27,358 DEBUG root 状态栏创建完成
+2026-08-22 20:18:27,372 DEBUG root 窗口图标已设置
+2026-08-22 20:18:27,374 DEBUG root 已应用全局 QSS 样式: C:\Users\lcm_m\PycharmProjects\yunmo-note\src\style.qss
+2026-08-22 20:18:27,375 INFO root 主窗口初始化完成
+2026-08-22 20:18:27,536 INFO root 主窗口显示
+2026-08-22 20:18:27,537 INFO root 无 QSS 插件需要应用
+2026-08-22 20:18:29,163 INFO root 停止系统监控定时器
+2026-08-22 20:18:29,163 INFO root 系统监控已停止
+2026-08-22 20:18:29,163 DEBUG root 配置更新: window_width = 866
+2026-08-22 20:18:29,165 DEBUG root 配置已保存: config.json
+2026-08-22 20:18:29,165 DEBUG root 配置更新: window_height = 600
+2026-08-22 20:18:29,166 DEBUG root 配置已保存: config.json
+2026-08-22 20:18:29,167 INFO root 窗口尺寸已保存: 866x600
+2026-08-22 20:18:29,167 INFO root 检查文档是否有未保存的更改
+2026-08-22 20:18:29,177 INFO root 应用程序退出，退出码: 0

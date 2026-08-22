@@ -69,6 +69,18 @@ rl.on('line', (line) => {
         }
       }
     }
+  } else if (msg && msg.type === 'shutdown') {
+    // 主进程要求优雅关闭：排空 stdout 后正常退出，避免被 TerminateProcess
+    // 强杀而触发 ProcessError.Crashed / 残留子进程。
+    try {
+      process.stdout.write(JSON.stringify({
+        type: 'response', id: (msg && msg.id) || (nextId++), ok: true, result: 'bye'
+      }) + '\n', () => process.exit(0));
+      // 若写入回调不被触发，兜底强制退出
+      setTimeout(() => process.exit(0), 200);
+    } catch (_) {
+      process.exit(0);
+    }
   }
 });
 

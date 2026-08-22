@@ -37,7 +37,8 @@ async function main() {
 
     // 3) 外部 Python 库（标准库 math）
     const math = await yunmo.pyImport('math');
-    const sqrt = math.sqrt(16);
+    // 注意：math 是惰性链式代理，方法调用返回 Promise，必须 await 才能拿到数值
+    const sqrt = await math.sqrt(16);
     yunmo.log('[demo] Python math.sqrt(16) = ' + sqrt);
   });
 }

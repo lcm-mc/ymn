@@ -836,6 +836,17 @@ class MainWindow(QMainWindow):
             logging.exception("读取文档内容用于语法检查时发生异常")
             return False, [str(e)]
 
+        # 空前缀（新建/清空文档）无须跑语法检查，避免误报“Expecting value”等解析错误
+        if not content.strip():
+            _conf = self.lang_mgr.t('messages', 'syntax_check_passed', default='语法检查通过！')
+            QMessageBox.information(
+                self,
+                self.lang_mgr.t('messages', 'syntax_check', default='语法检查'),
+                f"{fmt.upper()} {_conf}（空文档）",
+            )
+            self.on_syntax_check_result(True, [])
+            return True, []
+
         def _check():
             try:
                 checker = SyntaxChecker()

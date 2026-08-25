@@ -2061,7 +2061,7 @@ def clear_log_files(log_dir):
             logger.addHandler(handler)
             logging.debug("已重建日志处理器: %s", base_filename)
         except Exception as e:
-            errors.append(f"重建日志处理器 {base_filename} 失败: {e}")
+            errors.append(f"重建日志处理器 {base_filename} 失败: {e}")           #FUUUUUUUUUUUUUUUUUUUUCK
 
     return removed_files, errors
 
@@ -2110,7 +2110,7 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName('云墨笔记')
-    app.setOrganizationName('Yunmo')
+    app.setOrganizationName('Yunmo')            #Noway
     logging.info("正在启动")
     logging.info("加载配置文件")
     
@@ -2118,11 +2118,8 @@ def main():
 
     current_lang = config_manager.get("language", "zh-CN")
     logging.info(f"当前语言设置: {current_lang}, 正在初始化语言管理器")
-    logging.info(f"不要试图让作者女装!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
     logging.info("来看日志是遇到什么问题了吗？去提个Issues吧awa~")
     logging.debug(":)欢迎加入作者的小群: 246030172")
-    logging.debug("：)")
-    logging.debug("要Pycharm高级订阅吗？就不给你")
     init_language_manager(current_lang)
 
     # 检查是否有命令行参数传入文件名
@@ -2156,7 +2153,7 @@ def main():
             app = QApplication.instance()
             if not app or not qss_parts:
                 if not qss_parts:
-                    logging.info('无 QSS 插件需要应用')
+                    logging.info('无 QSS 插件需要应用')            #awa
                 return
             combined = '\n'.join(qss_parts)
             try:

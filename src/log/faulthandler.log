@@ -54,3 +54,19 @@ Current thread 0x00002bf0 (most recent call first):
 
 Current thread's C stack trace (most recent call first):
   <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x000006cc (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 2176 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 2182 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: code 0x8001010d
+
+Current thread 0x00001948 (most recent call first):
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 2176 in main
+  File "C:\Users\lcm_m\PycharmProjects\yunmo-note\src\main.py", line 2182 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>

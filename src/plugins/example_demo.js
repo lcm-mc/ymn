@@ -8,6 +8,14 @@
  *   3) 向主窗口右侧插件面板添加 GUI 控件并响应点击事件
  *   4) 调用外部 Python 库（示例：math、os —— 均为 Python 标准库）
  */
+
+
+// Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
+
+// This program is free software. You can redistribute it and/or modify it
+// under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+// Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+
 'use strict';
 
 const os = require('os');   // Node.js 扩展

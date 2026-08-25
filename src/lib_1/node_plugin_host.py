@@ -103,7 +103,8 @@ _METHOD_PERMISSIONS = {
     'readFileBinary': 'filesystem',
     'writeFileBinary': 'filesystem',
     'moveFile': 'filesystem',
-    'removeFile': 'filesystem',
+    'removeFile': 'filesystem',                     # awa
+                                                    #你知道吗这个项目的代码量至少在15K以上
     # UI 增强
     'openFileDialog': 'ui',
     'saveFileDialog': 'ui',

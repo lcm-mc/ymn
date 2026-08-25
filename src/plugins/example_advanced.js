@@ -16,6 +16,15 @@
  * 注意：控制台 / 编辑器里的中文输出用 yunmo.log 查看，控件上的文本会直接显示。
  */
 
+/*
+* Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
+*
+* This program is free software. You can redistribute it and/or modify it
+* under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+* Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+*/
+
+
 /* ---------- 权限声明区：把你要用的权限逐个列出 ----------
    编辑器基础 API 与 pyImport 等默认开放，无需声明。
    以下权限按需声明（不声明则对应 API 会被主进程拒绝）：

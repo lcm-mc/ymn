@@ -11,6 +11,9 @@
 用法： python tests/Test_Node_API_Permissions.py
 需要可用的 PyQt6（headless 使用 QT_QPA_PLATFORM=offscreen）与 node。
 """
+
+# Copyright LCM_MC 2026
+
 import os
 import sys
 import tempfile
@@ -21,7 +24,7 @@ sys.path.insert(0, SRC)
 
 from PyQt6.QtWidgets import QApplication
 
-_PASS = 0
+_PASS = 0               #Noway 我不要去上学！
 _FAIL = 0
 _RESULTS = []
 

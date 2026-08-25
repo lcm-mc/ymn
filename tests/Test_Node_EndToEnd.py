@@ -7,6 +7,15 @@
   2) 已声明权限的插件可成功调用配置、文件系统、剪贴板等新 API。
   3) 逐项断言宿主端实际生效（读回编辑器 / 配置 / 文件 / 剪贴板）。
 """
+
+"""
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
+
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+"""
+
 import os
 import sys
 import time

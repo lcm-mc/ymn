@@ -2098,7 +2098,7 @@ def main():
         fh_file = open(fh_path, 'a', buffering=1, encoding='utf-8')
         faulthandler.enable(file=fh_file)
         try:
-            # 尝试注册 SIGSEGV/SIGFPE 等信号的处理（Windows 上可能受限）
+            # 尝试注册 SIGSEGV/SIGFPE 等信号的处理
             faulthandler.register(signal.SIGSEGV, file=fh_file, all_threads=True)
             faulthandler.register(signal.SIGFPE, file=fh_file, all_threads=True)
         except Exception:
@@ -2129,10 +2129,12 @@ def main():
         logging.info(f"命令行参数传入文件: {sys.argv[1]}")
         file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
     #这官方魔怔了，是个魔方
+
+
     # 加载配置中记录的 QSS 插件。
-    # 注意：setStyleSheet() 是 QApplication 的 GUI 调用，绝不能在后台线程里执行，
-    # 否则在 Windows 上触发 RPC_E_WRONG_THREAD (0x8001010d) 崩溃（见 faulthandler.log）。
-    # 因此这里只把「读取插件文件内容」放到后台线程，应用样式始终在主线程完成。
+    # 注意：setStyleSheet() 是 QApplication 的 GUI 调用，不能在后台线程里执行，
+    # 否则在 Windows 上触发 RPC_E_WRONG_THREAD (0x8001010d) 崩溃
+    # 因此这里只把「读取插件文件内容」放到后台线程，应用样式始终在主线程完成
     try:
         # 读取插件内容（纯文件 I/O，可后台执行）
         def _read_qss_plugins():

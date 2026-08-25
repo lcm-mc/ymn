@@ -5,6 +5,10 @@
 
 子进程将创建自己的 QApplication 和窗口，主进程只需写入 html_file_path 的内容来更新预览。
 """
+
+# Copyright LCM_MC 2026
+
+
 import sys
 import os
 import time

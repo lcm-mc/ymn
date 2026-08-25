@@ -1,13 +1,13 @@
 pyqt6-sip
-PyQt6>=6.4.0
-PyYAML>=6.0
-cssutils>=2.6.0
-psutil>=5.8.0
-PyQtWebEngine>=5.15.7
-requests>=2.31.0
-lxml>=4.9.3
-Pygments>=2.16.1
-PyYAML>=6.0
+PyQt6>
+PyYAML
+cssutils
+psutil
+PyQtWebEngine
+requests
+lxml
+Pygments
+PyYAML
 markdown
 tree-sitter
 

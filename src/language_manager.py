@@ -43,7 +43,8 @@ class LanguageManager:
         'ko-KR': '한국어',
         'fi-FI': 'Suomi',
         'pl-PL': 'Polski',
-        'la':'Lingua Latina'
+        'la':'Lingua Latina',
+        'bo':'བོད་སྐད།'
     }
     
     def __init__(self, default_language='zh-CN'):

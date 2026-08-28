@@ -39,11 +39,11 @@ def check(name, cond, detail=''):
 
 
 def make(path, text=None):
-    import main
+    from find_replace_dialog import FindReplaceDialog
     ed = QPlainTextEdit()
     if text is not None:
         ed.setPlainText(text)
-    return main.FindReplaceDialog(None, ed)
+    return FindReplaceDialog(None, ed)
 
 
 def test_match_logic():

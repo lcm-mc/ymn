@@ -8,6 +8,9 @@
 
 ## 更新日志
  -2026/8/28
+拆分 main.py 到独立模块，改进项目代码结构：新增 main_window.py / find_replace_dialog.py / plugin_management_dialog.py / app_utils.py，main.py 由 2000+ 行瘦身为入口，全部使用普通 import 无动态导入
+
+ -2026/8/28
 进行了一次 Bug 审查修复与性能优化、代码整理：优化多语言拼写检查的行号计算（大文本多命中提速约72倍），减少大文件软分段的重复切分，清理查找/替换对话框中的无用代码
 
  -2026/8/17

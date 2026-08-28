@@ -7,7 +7,6 @@ PyQtWebEngine
 requests
 lxml
 Pygments
-PyYAML
 markdown
 tree-sitter
 

@@ -1,5 +1,5 @@
 pyqt6-sip
-PyQt6>
+PyQt6
 PyYAML
 cssutils
 psutil

@@ -42,7 +42,8 @@ class LanguageManager:
         'ja-JP': '日本語',
         'ko-KR': '한국어',
         'fi-FI': 'Suomi',
-        'pl-PL': 'Polski'
+        'pl-PL': 'Polski',
+        'la':'Lingua Latina'
     }
     
     def __init__(self, default_language='zh-CN'):

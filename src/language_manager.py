@@ -49,7 +49,8 @@ class LanguageManager:
         'eo':"Esperanto",
         'mnc': 'Manju gisun (满文)',
         'mww': 'Hmoob Dawb (白苗语)',
-        'za': 'Vahcuengh (壮语)'
+        'za': 'Vahcuengh (壮语)',
+        'zu': 'isiZulu (祖鲁语)'
     }
     
     def __init__(self, default_language='zh-CN'):

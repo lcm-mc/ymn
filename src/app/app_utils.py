@@ -29,7 +29,7 @@ def run_in_background(func, on_done=None, on_error=None):
     """
     result = {'res': None, 'err': None}
 
-    def _worker():
+    def _worker():              #何意味
         try:
             result['res'] = func()
         except Exception as e:

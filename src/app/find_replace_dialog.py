@@ -70,7 +70,7 @@ class FindReplaceDialog(QDialog):
         if self._text_dirty or self._cached_text is None:
             self._cached_text = self.editor.toPlainText()
             self._text_dirty = False
-        return self._cached_text
+        return self._cached_text        #awa
 
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'find_replace', default='查找和替换'))

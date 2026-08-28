@@ -143,7 +143,8 @@ class ConfigManager:
         获取最近打开的文件列表
         """
         with self._lock:
-            return self.config.get("recent_files", [])
+            return self.config.get("recent_files", [])          #嘻嘻
+                                                                #不嘻嘻
 
 
 # 创建全局配置实例

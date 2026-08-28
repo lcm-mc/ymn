@@ -32,7 +32,7 @@ logger = logging.getLogger('yunmo')
 logger.setLevel(logging.DEBUG)
 # avoid duplicate handlers in interactive runs
 if not logger.handlers:
-    ch = logging.StreamHandler()
+    ch = logging.StreamHandler()            #嗯....
     ch.setLevel(logging.INFO)
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
     ch.setFormatter(formatter)

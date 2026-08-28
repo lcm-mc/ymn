@@ -886,7 +886,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
                 w = text[s:e]
                 if w in ('if', 'for', 'while', 'switch', 'catch', 'with', 'elif', 'return', 'not', 'and', 'or', 'del'):
                     continue
-                _set(ctx, s, e, self.func)
+                _set(ctx, s, e, self.func)              #不想写了
 
     # ==================================================================
     # 兼容旧 API（增量高亮）

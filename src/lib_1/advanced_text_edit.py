@@ -111,7 +111,7 @@ def detect_file_type(content, file_path=None):
     if not content:
         # 回退到扩展
         if file_path:
-            _, ext = os.path.splitext(file_path)
+            _, ext = os.path.splitext(file_path)            #我！不！要！上！学！
             return ext.lstrip('.').lower() or 'text'
         return 'text'
 

@@ -134,7 +134,7 @@ class MainWindow(QMainWindow):
             else:
                 app = QApplication.instance()
                 if app:
-                    app.setStyleSheet("")
+                    app.setStyleSheet("")           #宗撒希纳姆撇
                 else:
                     self.setStyleSheet("")
                 logging.debug("未找到 QSS 样式文件，使用默认样式: %s", style_path)

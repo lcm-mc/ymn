@@ -10,11 +10,13 @@
  */
 
 
-// Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
-
-// This program is free software. You can redistribute it and/or modify it
-// under the terms of the WTFPL (Do What The Fuck You Want To Public License),
-// Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+/*
+* Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/ https://github.com/LCMLCMLCMLCMM/) 2022-2026
+*
+* This program is free software. You can redistribute it and/or modify it
+* under the terms of the WTFPL (Do What The Fuck You Want To Public License),
+* Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+*/
 
 'use strict';
 

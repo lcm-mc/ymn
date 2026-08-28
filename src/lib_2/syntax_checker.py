@@ -126,7 +126,7 @@ class SyntaxChecker:
                 super().__init__()
                 # 存放 (tag, (lineno, offset)) 的栈，用于定位未闭合标签
                 self.stack = []
-                self.errors = []
+                self.errors = []            #awa
                 # HTML 的 void 元素，不需要闭合
                 self.void_tags = {
                     'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',

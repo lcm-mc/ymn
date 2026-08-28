@@ -76,7 +76,7 @@ def add_loaded_plugin(filename: str) -> None:
     if filename not in loaded:
         loaded.append(filename)
         config_manager.set('loaded_plugins', loaded)
-        logger.info('已将插件添加到已加载列表: %s', filename)
+        logger.info('已将插件添加到已加载列表: %s', filename)       #有人一直叫我妈妈怎么办qaq别搞我才初三
 
 
 def remove_loaded_plugin(filename: str) -> None:

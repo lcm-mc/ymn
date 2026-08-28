@@ -81,7 +81,7 @@ _METHOD_PERMISSIONS = {
     'setConfig': 'config',
     'getRecentFiles': 'config',
     'getCurrentFileFormat': None,  # 只读、无害信息，无需独立权限
-    'getAppTitle': None,
+    'getAppTitle': None,                #别吵我在思考
     # 编辑器增强（无需额外权限，视为基础编辑能力）
     'setSelection': None,
     'getSelection': None,
@@ -185,7 +185,7 @@ class _PyObjRegistry:
 
     def clear(self):
         """清空所有已注册的对象。"""
-        self._objs.clear()
+        self._objs.clear()      #何意味
 
     def __len__(self):
         return len(self._objs)
@@ -1169,3 +1169,7 @@ class NodePluginHost(QObject):
         if not self._finish_reported and self._on_finish_cb:
             self._finish_reported = True
             self._on_finish_cb(False, 'Node 进程错误: %s' % error)
+
+
+
+#明明都尽量拆开了这个文件还是好长

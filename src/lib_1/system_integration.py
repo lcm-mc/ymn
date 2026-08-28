@@ -245,7 +245,7 @@ StartupNotify=true
             
             # 写入.desktop文件
             with open(desktop_file_path, 'w', encoding='utf-8') as f:
-                f.write(desktop_content)
+                f.write(desktop_content)            #作业好多...
             
             # 设置可执行权限
             os.chmod(desktop_file_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)

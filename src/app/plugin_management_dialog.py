@@ -43,7 +43,8 @@ class PluginManagementDialog(QDialog):
         # 插件列表
         self.plugin_list = QListWidget()
         self.refreshPluginList()
-        layout.addWidget(self.plugin_list)
+        layout.addWidget(self.plugin_list)#你的胆子真是肥嘟嘟的
+
 
         # 按钮布局
         button_layout = QHBoxLayout()

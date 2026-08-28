@@ -44,7 +44,8 @@ class LanguageManager:
         'fi-FI': 'Suomi',
         'pl-PL': 'Polski',
         'la':'Lingua Latina',
-        'bo':'བོད་སྐད།'
+        'bo':'བོད་སྐད།',
+        'ar-SA':"العربية (السعودية)"
     }
     
     def __init__(self, default_language='zh-CN'):

@@ -45,8 +45,10 @@ class ConfigManager:
             "backup_enabled": True,
             "loaded_plugins": [],
             "supported_formats": [
-                "json", "yaml", "yml", "xml", "html", "css", "qss", 
-                "md", "markdown", "ini", "log", "dat", "txt", "py"
+                "json", "yaml", "yml", "xml", "html", "css", "qss",
+                "md", "markdown", "ini", "log", "dat", "txt", "py",
+                "js", "javascript", "mjs", "vbs", "vbscript", "bat", "cmd",
+                "zh-cn", "zh", "cn"
             ]
         }
         self.config = self.load_config()

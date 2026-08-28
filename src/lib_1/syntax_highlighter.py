@@ -130,6 +130,38 @@ BASH_KEYWORDS = re.compile(
     r'touch|cat|grep|sed|awk|find|chmod|chown|sudo|tar|gzip|kill|ps|top|df|du|'
     r'which|whereis|yum|apt|pip)\b')
 
+VBS_KEYWORDS = re.compile(
+    r'\b(?:Dim|Set|If|Then|Else|ElseIf|End|For|Each|Next|While|Wend|Do|Loop|'
+    r'Until|Select|Case|Function|Sub|Call|Exit|On|Error|Resume|Const|ReDim|'
+    r'Erase|Class|Property|Get|Let|With|Is|Not|And|Or|Xor|Mod|New|Option|'
+    r'Explicit|Public|Private|Global|ByRef|ByVal|Default|To|Step|As|Type|'
+    r'Rem|Randomize|Preserve|Nothing|Empty|Null|True|False)\b',
+    re.IGNORECASE)
+VBS_FUNCS = re.compile(
+    r'\b(?:WScript|MsgBox|InputBox|CreateObject|TypeName|UBound|LBound|Array|'
+    r'Join|Split|Replace|Left|Right|Mid|Len|Trim|LCase|UCase|Abs|Int|Fix|Rnd|'
+    r'Sqr|Sin|Cos|Tan|Atn|Exp|Log|Now|Date|Time|FormatNumber|FormatDateTime|'
+    r'IsNull|IsEmpty|IsArray|IsDate|IsNumeric|CStr|CInt|CLng|CSng|CDbl|CBool|'
+    r'CCur|Chr|Asc|InStr|InStrRev|StrComp|String|Space|Round|Year|Month|Day|'
+    r'Hour|Minute|Second|Weekday|DateAdd|DateDiff|DatePart|DateSerial|'
+    r'TimeSerial|DateValue|TimeValue|Eval|Execute|ExecuteGlobal|GetRef|'
+    r'ScriptEngine|CreateObject|GetObject|IsObject|VarType|Hex|Oct|Fix|'
+    r'Filter|Join|Split|Replace)\b',
+    re.IGNORECASE)
+VBS_CONST = re.compile(r'\b(?:vbCrLf|vbTab|vbNewLine|vbNullString|vbOKOnly|'
+                       r'vbOKCancel|vbYesNo|vbInformation|vbExclamation|'
+                       r'vbCritical|vbQuestion|vbYes|vbNo|vbOK|vbCancel|'
+                       r'vbAbort|vbRetry|vbIgnore)\b', re.IGNORECASE)
+
+BAT_KEYWORDS = re.compile(
+    r'\b(?:echo|off|on|if|else|for|in|do|goto|call|set|setlocal|endlocal|rem|'
+    r'exit|pause|start|title|color|mode|choice|errorlevel|shift|pushd|popd|'
+    r'md|mkdir|rd|rmdir|del|erase|copy|xcopy|move|ren|rename|type|find|'
+    r'findstr|sort|more|attrib|dir|cls|ver|date|time|path|prompt|assoc|ftype|'
+    r'where|tree|fc|comp|replace|vol|label|format|reg|sc|tasklist|taskkill|'
+    r'mshta|powershell|cscript|wscript|defined|exist|not|equ|neq|lss|leq|'
+    r'gtr|geq|goto|eof)\b', re.IGNORECASE)
+
 
 # ---------------------------------------------------------------------------
 # 预编译正则（模块级只编译一次，避免在每次 highlightBlock 中重复 re.compile）
@@ -189,6 +221,36 @@ _RE_MD_BOLD = re.compile(r'\*\*[^*]+\*\*|__[^_]+__')
 _RE_MD_ITALIC = re.compile(r'(?<![\*\w])\*[^*\n]+\*(?![\*\w])')
 _RE_MD_QUOTE = re.compile(r'^\s*>[^\n]*')
 _RE_MD_LIST = re.compile(r'^\s{0,3}([-+*]|\d+[.)])\s')
+
+# 中文文本高亮
+_RE_ZH_QUOTE = re.compile(r'“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|《[^》]*》')
+_RE_ZH_URL = re.compile(r'https?://[^\s，。；、！？）】」』》]+|www\.[^\s，。；、！？）】」』》]+')
+_RE_ZH_NUMBER = re.compile(r'\b\d[\d,\.]*(?:万|亿|％|%|元|年|月|日|时|分|秒)?\b')
+_RE_ZH_EMAIL = re.compile(r'[\w.\-]+@[\w\-]+(?:\.[\w\-]+)+')
+
+# 简体中文常见错别字规则表：(错误写法, 正确写法)。用于拼写检查与高亮标红。
+ZH_MISSPELL_RULES = [
+    ("在次", "再次"), ("因该", "应该"), ("兰天", "蓝天"), ("以经", "已经"),
+    ("其待", "期待"), ("鼓厉", "鼓励"), ("抱谦", "抱歉"), ("时侯", "时候"),
+    ("知到", "知道"), ("在说", "再说"), ("竟争", "竞争"), ("分亨", "分享"),
+    ("既使", "即使"), ("即然", "既然"), ("按装", "安装"), ("布署", "部署"),
+    ("形像", "形象"), ("决对", "绝对"), ("不防", "不妨"), ("冲气", "充气"),
+    ("登陆", "登录"), ("再接再励", "再接再厉"), ("变本加利", "变本加厉"),
+    ("一愁莫展", "一筹莫展"), ("迫不急待", "迫不及待"), ("一如继往", "一如既往"),
+    ("甘败下风", "甘拜下风"), ("自抱自弃", "自暴自弃"),
+    ("穿流不息", "川流不息"), ("走头无路", "走投无路"), ("言简意骇", "言简意赅"),
+    ("默守成规", "墨守成规"), ("凭添", "平添"), ("渲泄", "宣泄"),
+    ("打报不平", "打抱不平"), ("出奇不意", "出其不意"),
+    ("精精计较", "斤斤计较"), ("人情事故", "人情世故"), ("声名雀起", "声名鹊起"),
+    ("鸠占雀巢", "鸠占鹊巢"), ("做为一个", "作为一个"),
+]
+# 编译为(正则, 错误, 正确)列表：直接连续匹配（错别字嵌于中文句中，前后常为汉字，不加边界）
+_ZH_MISSPELL_PATTERNS = []
+for _err, _ok in ZH_MISSPELL_RULES:
+    try:
+        _ZH_MISSPELL_PATTERNS.append((re.compile(re.escape(_err)), _err, _ok))
+    except re.error:
+        pass
 
 
 
@@ -265,6 +327,11 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self.code = _fmt(C_NUMBER, bg="#101418")
         self.italic = _fmt(C_PROP, italic=True)
         self.bold = _fmt(C_NUMBER, bold=True)
+        # 拼写错误/错别字：红色 + 波浪下划线
+        self.misspell = QTextCharFormat()
+        self.misspell.setForeground(QColor("#E53935"))
+        self.misspell.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+        self.misspell.setUnderlineColor(QColor("#E53935"))
 
     # ==================================================================
     # 公共虚函数：QSyntaxHighlighter 主入口
@@ -572,6 +639,54 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         if fmt in ('c', 'cpp', 'cxx', 'java', 'csharp', 'cs', 'javascript', 'js') and text.startswith('//', i):
             _set(ctx, i, n, self.comment)
             return n
+        # ---- VBScript 专用 ----
+        if fmt in ('vbs', 'vbscript'):
+            if ch == "'":
+                _set(ctx, i, n, self.comment)
+                return n
+            if ch == '"':
+                # VBS 字符串："" 为转义引号
+                e = i + 1
+                while e < n:
+                    if text[e] == '"':
+                        if e + 1 < n and text[e + 1] == '"':
+                            e += 2
+                            continue
+                        break
+                    e += 1
+                if e < n:
+                    _set(ctx, i, e + 1, self.string)
+                    return e + 1
+                _set(ctx, i, n, self.string)
+                ctx.i = n
+                return n
+            return 0
+        # ---- 批处理 (bat/cmd) 专用 ----
+        if fmt in ('bat', 'cmd'):
+            # 行首注释：rem 或 ::
+            if i == 0:
+                if text.lstrip().startswith('::'):
+                    _set(ctx, 0, n, self.comment)
+                    return n
+                if re.match(r'\s*rem\b', text, re.IGNORECASE):
+                    _set(ctx, 0, n, self.comment)
+                    return n
+            if ch == '%':
+                # %var% 变量
+                end = text.find('%', i + 1)
+                if end > i + 1:
+                    _set(ctx, i, end + 1, self.const)
+                    return end + 1
+                return i + 1
+            if ch == '"':
+                end = text.find('"', i + 1)
+                if end >= 0:
+                    _set(ctx, i, end + 1, self.string)
+                    return end + 1
+                _set(ctx, i, n, self.string)
+                ctx.i = n
+                return n
+            return 0
         if fmt == 'sh' and text[i] == '#':
             _set(ctx, i, n, self.comment)
             return n
@@ -685,6 +800,16 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass(ctx, [CSHARP_KEYWORDS], self.keyword)
             self._kw_pass(ctx, [CSHARP_TYPES], self.type)
             self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
+        elif fmt in ('vbs', 'vbscript'):
+            self._kw_pass(ctx, [VBS_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [VBS_FUNCS], self.func)
+            self._kw_pass(ctx, [VBS_CONST], self.const)
+            self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
+        elif fmt in ('bat', 'cmd'):
+            self._kw_pass(ctx, [BAT_KEYWORDS], self.keyword)
+            self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
+        elif fmt in ('zh-cn', 'zh', 'cn'):
+            self._zh_pass(ctx)
         else:
             pass
 
@@ -721,6 +846,22 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     def _kw_pass_abs(self, ctx, s, e, fmt):
         if all(ctx.fmt[k] is None for k in range(s, min(e, ctx.n))):
             _set(ctx, s, e, fmt)
+
+    def _zh_pass(self, ctx):
+        """中文文本增强高亮：引号/书名号、URL、数字，以及错别字标红（拼写检查联动）。"""
+        text = ctx.text
+        for m in _RE_ZH_QUOTE.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.string)
+        for m in _RE_ZH_URL.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
+        for m in _RE_ZH_EMAIL.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
+        for m in _RE_ZH_NUMBER.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.number)
+        # 错别字 → 红色波浪线（与中文拼写检查共用规则表）
+        for pat, _err, _ok in _ZH_MISSPELL_PATTERNS:
+            for m in pat.finditer(text):
+                self._kw_pass_abs(ctx, m.start(), m.end(), self.misspell)
 
     def _apply_python_functions(self, ctx):
         """给函数定义名与函数调用名着色为紫色（仅作用于未被注释/字符串占用的区间）。"""

@@ -201,7 +201,9 @@
         "all_files": "所有文件 (*)",
         "plugin_files": "插件文件 (*.js *.mjs *.qss)",
         "javascript": "JavaScript 文件 (*.js *.mjs)",
-        "qt_style": "Qt 样式文件 (*.qss)"
+        "qt_style": "Qt 样式文件 (*.qss)",
+        "vbs": "VBScript 文件 (*.vbs)",
+        "bat": "批处理文件 (*.bat *.cmd)"
     },
     "window_states": {
         "new_file": "新建文件",
@@ -263,7 +265,15 @@
         "js_check_error": "JavaScript语法错误: {msg}",
         "js_check_no_node": "（Node.js 不可用，仅作基础括号检查）",
         "js_may_pass": "JavaScript 基础括号检查通过（未安装 Node.js，未做完整校验）",
-        "md_unclosed_fence": "Markdown警告: 第{line}行开始的代码围栏未闭合"
+        "md_unclosed_fence": "Markdown警告: 第{line}行开始的代码围栏未闭合",
+        "vbs_bracket": "VBS语法错误: 多余的“{ch}”出现在第{line}行",
+        "vbs_unclosed_bracket": "VBS语法错误: “{ch}”未闭合，起始于第{line}行",
+        "vbs_unclosed_struct": "VBS语法警告: 检测到 {count} 个未闭合的 {struct} 结构",
+        "vbs_extra_struct": "VBS语法警告: 检测到 {count} 个多余的 {struct} 结束关键字",
+        "bat_bracket": "BAT语法错误: 多余的“{ch}”出现在第{line}行",
+        "bat_unclosed_bracket": "BAT语法错误: “{ch}”未闭合，起始于第{line}行",
+        "bat_percent": "BAT语法警告: 第{line}行存在未配对的 % 符号",
+        "zh_misspell": "中文拼写建议: 第{line}行的“{word}”疑为错别字，应为“{correct}”"
     },
     "system": {
         "apple_events_desc": "云墨笔记需要访问Apple Events以实现与其他应用的交互",

@@ -201,7 +201,9 @@
         "all_files": "すべてのファイル (*)",
         "plugin_files": "プラグインファイル (*.js *.mjs *.qss)",
         "javascript": "JavaScript ファイル (*.js *.mjs)",
-        "qt_style": "Qt スタイルファイル (*.qss)"
+        "qt_style": "Qt スタイルファイル (*.qss)",
+        "vbs": "VBScript Files (*.vbs)",
+        "bat": "Batch Files (*.bat *.cmd)"
     },
     "window_states": {
         "new_file": "新しいファイル",
@@ -263,7 +265,15 @@
         "js_check_error": "JavaScript構文エラー: {msg}",
         "js_check_no_node": "（Node.js が利用できません。基本的な括弧チェックのみ）",
         "js_may_pass": "JavaScriptの基本的な括弧チェックに合格しました（Node.js がインストールされていないため完全なチェックは省略）",
-        "md_unclosed_fence": "Markdown警告: {line}行目で始まるコードフェンスが閉じられていません"
+        "md_unclosed_fence": "Markdown警告: {line}行目で始まるコードフェンスが閉じられていません",
+        "vbs_bracket": "VBS syntax error: unexpected '{ch}' on line {line}",
+        "vbs_unclosed_bracket": "VBS syntax error: '{ch}' is not closed (started on line {line})",
+        "vbs_unclosed_struct": "VBS syntax warning: {count} unclosed {struct} structure(s) detected",
+        "vbs_extra_struct": "VBS syntax warning: {count} extra {struct} closing keyword(s) detected",
+        "bat_bracket": "BAT syntax error: unexpected '{ch}' on line {line}",
+        "bat_unclosed_bracket": "BAT syntax error: '{ch}' is not closed (started on line {line})",
+        "bat_percent": "BAT syntax warning: unpaired % symbol on line {line}",
+        "zh_misspell": "Chinese spelling suggestion: '{word}' on line {line} may be a typo, should be '{correct}'"
     },
     "system": {
         "apple_events_desc": "Yunmo Note が他のアプリケーションと連携するには Apple Events へのアクセスが必要です",

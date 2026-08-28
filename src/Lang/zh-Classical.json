@@ -201,7 +201,9 @@
         "all_files": "所有卷帙 (*)",
         "plugin_files": "插件卷帙 (*.js *.mjs *.qss)",
         "javascript": "JavaScript 卷帙 (*.js *.mjs)",
-        "qt_style": "Qt 樣式卷帙 (*.qss)"
+        "qt_style": "Qt 樣式卷帙 (*.qss)",
+        "vbs": "VBScript 卷帙 (*.vbs)",
+        "bat": "批次卷帙 (*.bat *.cmd)"
     },
     "window_states": {
         "new_file": "新建卷帙",
@@ -263,7 +265,15 @@
         "js_check_error": "JavaScript文法之誤: {msg}",
         "js_check_no_node": "（Node.js 不可用，僅作基礎括號之察）",
         "js_may_pass": "JavaScript 基礎括號之察既過（未裝 Node.js，未盡校之）",
-        "md_unclosed_fence": "Markdown之警: 第{line}行起之代碼圍欄未閉"
+        "md_unclosed_fence": "Markdown之警: 第{line}行起之代碼圍欄未閉",
+        "vbs_bracket": "VBS文法之誤: 多餘之「{ch}」在第{line}行",
+        "vbs_unclosed_bracket": "VBS文法之誤: 「{ch}」未閉合，始於第{line}行",
+        "vbs_unclosed_struct": "VBS文法之警: 察有 {count} 處未閉合之 {struct} 構",
+        "vbs_extra_struct": "VBS文法之警: 察有 {count} 處多餘之 {struct} 閉合語",
+        "bat_bracket": "BAT文法之誤: 多餘之「{ch}」在第{line}行",
+        "bat_unclosed_bracket": "BAT文法之誤: 「{ch}」未閉合，始於第{line}行",
+        "bat_percent": "BAT文法之警: 第{line}行有未配對之 % 符號",
+        "zh_misspell": "中文正字之諫: 第{line}行之「{word}」疑為訛字，當作「{correct}」"
     },
     "system": {
         "apple_events_desc": "雲墨劄記需存取Apple Events以與他應用互動",

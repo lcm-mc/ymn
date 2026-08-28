@@ -337,6 +337,165 @@ class SyntaxChecker:
         return True, [note]
 
     @staticmethod
+    def check_vbs_syntax(content):
+        """
+        VBScript 语法检查（启发式）：
+          - 剔除字符串（"" 转义）与 ' 注释后做括号配对；
+          - 结构关键字（If/For/Do/While/Select/Function/Sub/Class/With/Property）
+            与对应结束关键字做数量平衡检查（单行 If...Then 不计入 If）。
+        :param content: VBS 代码字符串
+        :return: (is_valid, errors_list)
+        """
+        problems = []
+
+        # 1) 剥掉注释与字符串，得到仅含代码骨架的行
+        stripped_lines = []
+        for line in content.split('\n'):
+            out = []
+            i, n = 0, len(line)
+            in_str = False
+            while i < n:
+                ch = line[i]
+                if ch == "'" and not in_str:
+                    break
+                if ch == '"':
+                    if in_str and i + 1 < n and line[i + 1] == '"':
+                        out.append('  ')
+                        i += 2
+                        continue
+                    in_str = not in_str
+                    out.append(ch)
+                else:
+                    out.append(ch)
+                i += 1
+            stripped_lines.append(''.join(out))
+        skeleton = '\n'.join(stripped_lines)
+
+        # 2) 括号配对
+        pairs = {'(': ')', '[': ']', '{': '}'}
+        stack = []
+        for lineno, line in enumerate(stripped_lines, 1):
+            for ch in line:
+                if ch in pairs:
+                    stack.append((ch, lineno))
+                elif ch in pairs.values():
+                    if stack and pairs[stack[-1][0]] == ch:
+                        stack.pop()
+                    else:
+                        problems.append(_ui_t('syntax_messages', 'vbs_bracket', ch=ch, line=lineno,
+                                              default=f"VBS语法错误: 多余的 '{ch}' 出现在第{lineno}行"))
+        for ch, lineno in stack:
+            problems.append(_ui_t('syntax_messages', 'vbs_unclosed_bracket', ch=pairs[ch], line=lineno,
+                                  default=f"VBS语法错误: '{pairs[ch]}' 未闭合，起始于第{lineno}行"))
+
+        # 3) 结构关键字数量平衡
+        struct_pairs = [
+            ('If', r'\bIf\b', r'\bEnd\s+If\b'),
+            ('For', r'\bFor\b', r'\bNext\b'),
+            ('Do', r'\bDo\b', r'\bLoop\b'),
+            ('While', r'\bWhile\b', r'\bWend\b'),
+            ('Select', r'\bSelect\s+Case\b', r'\bEnd\s+Select\b'),
+            ('Function', r'\bFunction\b', r'\bEnd\s+Function\b'),
+            ('Sub', r'\bSub\b', r'\bEnd\s+Sub\b'),
+            ('Class', r'\bClass\b', r'\bEnd\s+Class\b'),
+            ('With', r'\bWith\b', r'\bEnd\s+With\b'),
+            ('Property', r'\bProperty\b', r'\bEnd\s+Property\b'),
+        ]
+        for name, open_pat, close_pat in struct_pairs:
+            opens = len(re.findall(open_pat, skeleton, re.IGNORECASE))
+            closes = len(re.findall(close_pat, skeleton, re.IGNORECASE))
+            # "End If" 中的 If 不算开启；单行 "If ... Then"（同行无 End If）不算未闭合
+            if name == 'If':
+                opens -= closes
+            if opens > closes:
+                problems.append(_ui_t('syntax_messages', 'vbs_unclosed_struct', struct=name,
+                                      count=opens - closes,
+                                      default=f"VBS语法警告: 检测到 {opens - closes} 个未闭合的 {name} 结构"))
+            elif closes > opens:
+                problems.append(_ui_t('syntax_messages', 'vbs_extra_struct', struct=name,
+                                      count=closes - opens,
+                                      default=f"VBS语法警告: 检测到 {closes - opens} 个多余的 {name} 结束关键字"))
+
+        return len(problems) == 0, problems
+
+    @staticmethod
+    def check_bat_syntax(content):
+        """
+        批处理 (bat/cmd) 语法检查（启发式）：
+          - 剔除 rem/:: 注释、"" 字符串、%var% 后做括号配对（if(...)/for(...)）；
+          - 检查 % 符号是否成对（%% 与 %var% 视为合法）。
+        :param content: BAT 代码字符串
+        :return: (is_valid, errors_list)
+        """
+        problems = []
+        # 1) 剥掉注释/字符串/变量，保留代码骨架
+        stripped_lines = []
+        for line in content.split('\n'):
+            s = line.strip()
+            if not s:
+                stripped_lines.append('')
+                continue
+            low = s.lower()
+            if low.startswith('rem') or low.startswith('::'):
+                stripped_lines.append('')
+                continue
+            # 去掉字符串与 %var% / %% 变量
+            s = re.sub(r'"[^"]*"', '""', s)
+            s = re.sub(r'%%', '', s)
+            s = re.sub(r'%[^%]*%', '', s)
+            stripped_lines.append(s)
+
+        # 2) 括号配对（% 变量与字符串已剔除）
+        pairs = {'(': ')', '[': ']', '{': '}'}
+        stack = []
+        for lineno, line in enumerate(stripped_lines, 1):
+            for ch in line:
+                if ch in pairs:
+                    stack.append((ch, lineno))
+                elif ch in pairs.values():
+                    if stack and pairs[stack[-1][0]] == ch:
+                        stack.pop()
+                    else:
+                        problems.append(_ui_t('syntax_messages', 'bat_bracket', ch=ch, line=lineno,
+                                              default=f"BAT语法错误: 多余的 '{ch}' 出现在第{lineno}行"))
+        for ch, lineno in stack:
+            problems.append(_ui_t('syntax_messages', 'bat_unclosed_bracket', ch=pairs[ch], line=lineno,
+                                  default=f"BAT语法错误: '{pairs[ch]}' 未闭合，起始于第{lineno}行"))
+
+        # 3) % 符号成对检查（剔除变量后的剩余 % 应为偶数）
+        for lineno, line in enumerate(stripped_lines, 1):
+            if line.count('%') % 2 != 0:
+                problems.append(_ui_t('syntax_messages', 'bat_percent', line=lineno,
+                                      default=f"BAT语法警告: 第{lineno}行存在未配对的 % 符号"))
+
+        return len(problems) == 0, problems
+
+    @staticmethod
+    def check_chinese_syntax(content):
+        """
+        简体中文拼写检查（错别字检测）。
+        基于常见错别字规则表做词级匹配，返回 (True, warnings) —— 提示性质，不阻断。
+        :param content: 中文文本
+        :return: (is_valid, warnings_list)
+        """
+        try:
+            from lib_1.syntax_highlighter import ZH_MISSPELL_RULES
+        except Exception:
+            ZH_MISSPELL_RULES = []
+        warnings = []
+        for err, ok in ZH_MISSPELL_RULES:
+            start = 0
+            while True:
+                idx = content.find(err, start)
+                if idx < 0:
+                    break
+                lineno = content.count('\n', 0, idx) + 1
+                warnings.append(_ui_t('syntax_messages', 'zh_misspell', word=err, correct=ok, line=lineno,
+                                      default=f"中文拼写建议: 第{lineno}行的“{err}”疑为错别字，应为“{ok}”"))
+                start = idx + len(err)
+        return True, warnings
+
+    @staticmethod
     def check_markdown_syntax(content):
         """
         检查Markdown语法（基础检查）
@@ -436,6 +595,12 @@ class SyntaxChecker:
             return checker.check_python_syntax(content)
         elif fmt in ['js', 'javascript', 'mjs']:
             return checker.check_javascript_syntax(content)
+        elif fmt in ['vbs', 'vbscript']:
+            return checker.check_vbs_syntax(content)
+        elif fmt in ['bat', 'cmd']:
+            return checker.check_bat_syntax(content)
+        elif fmt in ['zh-cn', 'zh', 'cn', 'chinese']:
+            return checker.check_chinese_syntax(content)
         else:
             # 对于不支持的格式，返回成功（无语法检查）
             return True, [_ui_t('syntax_messages', 'unsupported_format', file_format=file_format,

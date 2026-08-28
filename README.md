@@ -48,7 +48,11 @@
 - INI
 - LOG
 - DAT
-- 其他存储格式在后续也会提上日程.目前确认编程语言短期内不会去实现.
+- Python (py)
+- JavaScript (js)
+- VBScript (vbs)
+- 批处理 (bat/cmd)
+- 简体中文文本 (zh-cn，含错别字红色波浪线标记)
 
 ### 2. 语法检查功能
 对以下格式提供语法检查：
@@ -60,7 +64,11 @@
 - INI - 检查节和键值对格式
 - Markdown - 检查基本语法
 - htm - 复用HTML
-- py - 比较基础
+- py - 使用 ast.parse 检查语法
+- js - 使用 node --check 检查（无 Node 时回退括号启发式）
+- vbs - 检查括号配对与 If/For/Sub 等结构闭合
+- bat - 检查括号配对与 % 变量配对
+- zh-cn - 简体中文拼写检查（常见错别字提示）
 - qss - 复用css
 
 ### 3. 插件系统

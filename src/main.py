@@ -390,6 +390,9 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'dat') + ';;' +
             self.lang_mgr.t('file_filters', 'text') + ';;' +
             self.lang_mgr.t('file_filters', 'python') + ';;' +
+            self.lang_mgr.t('file_filters', 'javascript') + ';;' +
+            self.lang_mgr.t('file_filters', 'vbs') + ';;' +
+            self.lang_mgr.t('file_filters', 'bat') + ';;' +
             self.lang_mgr.t('file_filters', 'all_files')
         )
             #你为什么要来看我这猎奇代码

@@ -115,10 +115,20 @@ def detect_file_type(content, file_path=None):
 
     if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:    ## Markdown 启发式（以 #、-、>、``` 开头的行）
         return 'md'
-    # 备用：如果有提供扩展，就使用扩展
+    # 简体中文文本识别：.txt/.text/无扩展名且内容含较多汉字时按中文文本处理
+    # （提供中文拼写检查与增强高亮），其它扩展名尊重扩展名本身
     if file_path:
         _, ext = os.path.splitext(file_path)
-        return ext.lstrip('.').lower() or 'text'
+        ext = ext.lstrip('.').lower()
+    else:
+        ext = ''
+    if ext in ('txt', 'text', ''):
+        cjk = re.findall(r'[\u4e00-\u9fff]', content[:4000])
+        if len(cjk) >= 4:
+            return 'zh-cn'
+    # 备用：如果有提供扩展，就使用扩展
+    if file_path:
+        return ext or 'text'
     return 'text'
 
 

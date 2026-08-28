@@ -48,7 +48,8 @@ class LanguageManager:
         'ar-SA':"العربية (السعودية)",
         'eo':"Esperanto",
         'mnc': 'Manju gisun (满文)',
-        'mww': 'Hmoob Dawb (白苗语)'
+        'mww': 'Hmoob Dawb (白苗语)',
+        'za': 'Vahcuengh (壮语)'
     }
     
     def __init__(self, default_language='zh-CN'):

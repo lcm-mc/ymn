@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.js를 찾을 수 없습니다. Node.js가 설치되어 PATH 환경 변수에 추가되었는지 확인하세요",
         "plugin_js_timeout": "JavaScript 플러그인 실행 시간이 초과되었습니다",
         "plugin_unsupported_type": "지원하지 않는 플러그인 유형: {ext}",
-        "match_index_status": "일치 {cur}/{total}"
+        "match_index_status": "일치 {cur}/{total}",
+        "plugin_cscript_not_found": "cscript를 찾을 수 없습니다"
     },
     "file_filters": {
         "all_supported": "모든 지원 형식 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

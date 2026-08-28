@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.js introuvable. Veuillez vous assurer que Node.js est installé et ajouté à la variable d'environnement PATH",
         "plugin_js_timeout": "Délai dépassé lors de l'exécution du plugin JavaScript",
         "plugin_unsupported_type": "Type de plugin non pris en charge : {ext}",
-        "match_index_status": "Occurrence {cur}/{total}"
+        "match_index_status": "Occurrence {cur}/{total}",
+        "plugin_cscript_not_found": "cscript introuvable"
     },
     "file_filters": {
         "all_supported": "Tous formats pris en charge (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

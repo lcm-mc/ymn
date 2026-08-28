@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.js:ää ei löytynyt. Varmista, että Node.js on asennettu ja lisätty PATH-ympäristömuuttujaan",
         "plugin_js_timeout": "JavaScript-liitännäisen suoritus aikakatkaistiin",
         "plugin_unsupported_type": "Tukematon liitännäistyyppi: {ext}",
-        "match_index_status": "Osuma {cur}/{total}"
+        "match_index_status": "Osuma {cur}/{total}",
+        "plugin_cscript_not_found": "cscriptiä ei löytynyt"
     },
     "file_filters": {
         "all_supported": "Kaikki tuetut muodot (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

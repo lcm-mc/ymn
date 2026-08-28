@@ -181,7 +181,8 @@
         "plugin_node_not_found": "No se encontró Node.js. Asegúrese de que Node.js esté instalado y añadido a la variable de entorno PATH",
         "plugin_js_timeout": "Tiempo de espera agotado al ejecutar el complemento JavaScript",
         "plugin_unsupported_type": "Tipo de complemento no compatible: {ext}",
-        "match_index_status": "Coincidencia {cur}/{total}"
+        "match_index_status": "Coincidencia {cur}/{total}",
+        "plugin_cscript_not_found": "No se encontró cscript"
     },
     "file_filters": {
         "all_supported": "Todos los formatos admitidos (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Nie znaleziono Node.js. Upewnij się, że Node.js jest zainstalowany i dodany do zmiennej środowiskowej PATH",
         "plugin_js_timeout": "Przekroczono czas wykonania wtyczki JavaScript",
         "plugin_unsupported_type": "Nieobsługiwany typ wtyczki: {ext}",
-        "match_index_status": "Dopasowanie {cur}/{total}"
+        "match_index_status": "Dopasowanie {cur}/{total}",
+        "plugin_cscript_not_found": "Nie znaleziono cscript"
     },
     "file_filters": {
         "all_supported": "Wszystkie obsługiwane formaty (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

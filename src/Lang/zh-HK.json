@@ -181,7 +181,8 @@
         "plugin_node_not_found": "搵唔到Node.js，請確保已安裝Node.js並加入PATH環境變數",
         "plugin_js_timeout": "JavaScript外掛程式執行超時",
         "plugin_unsupported_type": "唔支援嘅外掛程式類型：{ext}",
-        "match_index_status": "第 {cur}/{total} 處"
+        "match_index_status": "第 {cur}/{total} 處",
+        "plugin_cscript_not_found": "搵唔到cscript"
     },
     "file_filters": {
         "all_supported": "所有支援嘅格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

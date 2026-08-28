@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.js не найден. Убедитесь, что Node.js установлен и добавлен в переменную окружения PATH",
         "plugin_js_timeout": "Превышено время выполнения JavaScript-плагина",
         "plugin_unsupported_type": "Неподдерживаемый тип плагина: {ext}",
-        "match_index_status": "Совпадение {cur}/{total}"
+        "match_index_status": "Совпадение {cur}/{total}",
+        "plugin_cscript_not_found": "cscript не найден"
     },
     "file_filters": {
         "all_supported": "Все поддерживаемые форматы (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

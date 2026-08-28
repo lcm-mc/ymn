@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.js wurde nicht gefunden. Bitte stellen Sie sicher, dass Node.js installiert und zur PATH-Umgebungsvariable hinzugefügt ist",
         "plugin_js_timeout": "Timeout bei der Ausführung des JavaScript-Plugins",
         "plugin_unsupported_type": "Nicht unterstützter Plugin-Typ: {ext}",
-        "match_index_status": "Treffer {cur}/{total}"
+        "match_index_status": "Treffer {cur}/{total}",
+        "plugin_cscript_not_found": "cscript wurde nicht gefunden"
     },
     "file_filters": {
         "all_supported": "Alle unterstützten Formate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

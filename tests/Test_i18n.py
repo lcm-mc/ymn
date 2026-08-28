@@ -20,7 +20,7 @@ import sys
 import os
 
 # 添加 src 目录到路径
-src_dir = os.path.join(os.path.dirname(__file__), 'src')
+src_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, src_dir)
 
 from language_manager import LanguageManager, init_language_manager, get_language_manager, t

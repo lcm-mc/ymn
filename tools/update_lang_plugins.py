@@ -125,6 +125,25 @@ PLUGIN_HELP = {
         "Yunmo Note Plugin System:\n"
         "\n"
         "Supported plugin types:\n"
+        "- Node.js (.js/.mjs) - Requires Node.js; can add GUI widgets, call external Python libraries and Node.js extensions\n"
+        "- Style pack (.qss) - Qt styles\n"
+        "\n"
+        "Plugin Directory: plugins/ folder in the current directory\n"
+        "\n"
+        "Security Notes:\n"
+        "- Only execute plugins you trust\n"
+        "- Plugins may access your file system and network\n"
+        "- It is recommended to inspect plugin source code before execution\n"
+        "\n"
+        "Development Notes:\n"
+        "- Write plugins in JavaScript; the global object yunmo is available\n"
+        "- Read/write editor content, create widgets, call external Python libraries\n"
+        "- See README.MD for details"
+    ),
+    'en-Classical': (
+        "Yunmo Note Plugin System:\n"
+        "\n"
+        "Supported plugin types:\n"
         "- Node.js (.js/.mjs) - Requireth Node.js; canst add GUI widgets, call external Python libraries and Node.js extensions\n"
         "- Style pack (.qss) - Qt styles\n"
         "\n"
@@ -316,7 +335,7 @@ PLUGIN_HELP = {
 # plugin_files（含各语言已有开头文案，仅替换扩展名）
 PLUGIN_FILES_PREFIX = {
     'zh-CN': '插件文件', 'zh-TW': '外掛程式檔案', 'zh-HK': '外掛程式檔案', 'zh-Classical': '插件卷帙',
-    'en-US': 'Plugin Files', 'en-UK': 'Plugin Files',
+    'en-US': 'Plugin Files', 'en-UK': 'Plugin Files', 'en-Classical': 'Plugin Files',
     'de-DE': 'Plugin-Dateien', 'de-AT': 'Plugin-Dateien', 'fr-FR': 'Fichiers plugin',
     'es-ES': 'Archivos de complemento', 'ru-RU': 'Файлы плагинов', 'ja-JP': 'プラグインファイル',
     'ko-KR': '플러그인 파일', 'fi-FI': 'Liitännäistiedostot', 'pl-PL': 'Pliki wtyczek',
@@ -325,7 +344,7 @@ PLUGIN_FILES_PREFIX = {
 # qt_style 过滤器文案
 QT_STYLE = {
     'zh-CN': 'Qt 样式文件 (*.qss)', 'zh-TW': 'Qt 樣式檔 (*.qss)', 'zh-HK': 'Qt 樣式檔 (*.qss)',
-    'zh-Classical': 'Qt 樣式卷帙 (*.qss)', 'en-US': 'Qt Style Files (*.qss)', 'en-UK': 'Qt Style Files (*.qss)',
+    'zh-Classical': 'Qt 樣式卷帙 (*.qss)', 'en-US': 'Qt Style Files (*.qss)', 'en-UK': 'Qt Style Files (*.qss)', 'en-Classical': 'Qt Style Files (*.qss)',
     'de-DE': 'Qt-Stildateien (*.qss)', 'de-AT': 'Qt-Stildateien (*.qss)', 'fr-FR': 'Fichiers de style Qt (*.qss)',
     'es-ES': 'Archivos de estilo Qt (*.qss)', 'ru-RU': 'Файлы стилей Qt (*.qss)',
     'ja-JP': 'Qt スタイルファイル (*.qss)', 'ko-KR': 'Qt 스타일 파일 (*.qss)',

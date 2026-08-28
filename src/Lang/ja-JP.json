@@ -181,7 +181,8 @@
         "plugin_node_not_found": "Node.jsが見つかりません。Node.jsがインストールされ、PATH環境変数に追加されていることを確認してください",
         "plugin_js_timeout": "JavaScriptプラグインの実行がタイムアウトしました",
         "plugin_unsupported_type": "サポートされていないプラグインタイプ：{ext}",
-        "match_index_status": "一致 {cur}/{total}"
+        "match_index_status": "一致 {cur}/{total}",
+        "plugin_cscript_not_found": "cscriptが見つかりません"
     },
     "file_filters": {
         "all_supported": "すべてのサポート形式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",

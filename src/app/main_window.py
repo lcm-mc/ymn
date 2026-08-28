@@ -37,9 +37,9 @@ from lib_1.preview_window import *
 from lib_1.system_integration import *
 from language_manager import *
 from language_manager import get_language_manager
-from app_utils import run_in_background, clear_log_files
-from find_replace_dialog import FindReplaceDialog
-from plugin_management_dialog import PluginManagementDialog
+from app.app_utils import run_in_background, clear_log_files
+from app.find_replace_dialog import FindReplaceDialog
+from app.plugin_management_dialog import PluginManagementDialog
 
 
 class MainWindow(QMainWindow):
@@ -120,7 +120,7 @@ class MainWindow(QMainWindow):
 
         # 从 src/style.qss 加载全局样式（如果不存在则清空样式）
         try:
-            style_path = os.path.join(os.path.dirname(__file__), 'style.qss')
+            style_path = os.path.join(os.path.dirname(__file__), '..', 'style.qss')
             if os.path.exists(style_path):
                 with open(style_path, 'r', encoding='utf-8') as f:
                     qss = f.read()

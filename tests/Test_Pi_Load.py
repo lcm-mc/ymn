@@ -29,7 +29,7 @@ EXPECTED = 100_000_000  # pi.txt 为 1 亿字符
 app = QApplication(sys.argv)
 
 from lib_1.advanced_text_edit import AdvancedTextEdit  # noqa: E402
-from find_replace_dialog import FindReplaceDialog  # noqa: E402
+from app.find_replace_dialog import FindReplaceDialog  # noqa: E402
 
 
 def wait_until(cond, timeout=600, interval=0.05):

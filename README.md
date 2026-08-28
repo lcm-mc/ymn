@@ -8,6 +8,9 @@
 
 ## 更新日志
  -2026/8/28
+使用自定义包 app/ 分类应用层库文件：把 main_window / find_replace_dialog / plugin_management_dialog / app_utils 收进 src/app/ 包
+
+ -2026/8/28
 拆分 main.py 到独立模块，改进项目代码结构：新增 main_window.py / find_replace_dialog.py / plugin_management_dialog.py / app_utils.py，main.py 由 2000+ 行瘦身为入口，全部使用普通 import 无动态导入
 
  -2026/8/28

@@ -24,8 +24,8 @@ from PyQt6.QtWidgets import QApplication
 from lib_1.config_manager import config_manager
 from lib_1 import plugin_manager
 from language_manager import init_language_manager
-from app_utils import run_in_background
-from main_window import MainWindow
+from app.app_utils import run_in_background
+from app.main_window import MainWindow
 
 
 def main():

@@ -39,7 +39,7 @@ def check(name, cond, detail=''):
 
 
 def make(path, text=None):
-    from find_replace_dialog import FindReplaceDialog
+    from app.find_replace_dialog import FindReplaceDialog
     ed = QPlainTextEdit()
     if text is not None:
         ed.setPlainText(text)

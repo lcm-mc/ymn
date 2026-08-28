@@ -45,7 +45,8 @@ class LanguageManager:
         'pl-PL': 'Polski',
         'la':'Lingua Latina',
         'bo':'བོད་སྐད།',
-        'ar-SA':"العربية (السعودية)"
+        'ar-SA':"العربية (السعودية)",
+        'eo':"Esperanto"
     }
     
     def __init__(self, default_language='zh-CN'):

@@ -1897,6 +1897,10 @@ class FindReplaceDialog(QDialog):
         # 记录替换前的光标位置与滚动，尽量保持视口稳定
         before_pos = self.editor.textCursor().position() if self.editor else 0
         self.editor.setPlainText(text)
+        # setPlainText 会重置文档 modified 标志；若不重新置位，
+        # 大文件（软分段加载、_raw_content 存在）保存时会原样写回原始内容，
+        # 导致替换结果静默丢失。
+        self.editor.document().setModified(True)
         # 替换后所有匹配坐标失效，清空匹配列表与高亮
         self._matches = []
         self._match_index = -1

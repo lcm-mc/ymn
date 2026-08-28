@@ -273,7 +273,8 @@
         "bat_bracket": "BAT語法錯誤: 多餘的「{ch}」出現在第{line}行",
         "bat_unclosed_bracket": "BAT語法錯誤: 「{ch}」未閉合，始於第{line}行",
         "bat_percent": "BAT語法警告: 第{line}行存在未配對的 % 符號",
-        "zh_misspell": "中文拼寫建議: 第{line}行的「{word}」疑為錯別字，應為「{correct}」"
+        "zh_misspell": "中文拼寫建議: 第{line}行的「{word}」疑為錯別字，應為「{correct}」",
+        "spell_hint": "拼寫建議: 第{line}行的「{word}」疑有誤，應為「{correct}」"
     },
     "system": {
         "apple_events_desc": "雲墨筆記需要存取Apple Events以實現與其他應用程式的互動",

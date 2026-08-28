@@ -48,7 +48,8 @@ class ConfigManager:
                 "json", "yaml", "yml", "xml", "html", "css", "qss",
                 "md", "markdown", "ini", "log", "dat", "txt", "py",
                 "js", "javascript", "mjs", "vbs", "vbscript", "bat", "cmd",
-                "zh-cn", "zh", "cn"
+                "zh-cn", "zh", "cn", "en-us", "en", "en-uk", "en-gb",
+                "de-de", "de", "es-es", "es", "pl-pl", "pl", "fi-fi", "fi"
             ]
         }
         self.config = self.load_config()

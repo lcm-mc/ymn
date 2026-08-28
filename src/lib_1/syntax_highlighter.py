@@ -12,6 +12,12 @@ import re
 from PyQt6.QtCore import QRegularExpression
 from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
+# 各语言拼写/语法规则表（与 syntax_checker 共用，纯代码无第三方依赖）
+try:
+    from lib_2.spell_rules import COMPILED as _SPELL_COMPILED
+except Exception:
+    _SPELL_COMPILED = {}
+
 # ---------------------------------------------------------------------------
 # 跨块状态常量
 # ---------------------------------------------------------------------------
@@ -227,30 +233,6 @@ _RE_ZH_QUOTE = re.compile(r'“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*
 _RE_ZH_URL = re.compile(r'https?://[^\s，。；、！？）】」』》]+|www\.[^\s，。；、！？）】」』》]+')
 _RE_ZH_NUMBER = re.compile(r'\b\d[\d,\.]*(?:万|亿|％|%|元|年|月|日|时|分|秒)?\b')
 _RE_ZH_EMAIL = re.compile(r'[\w.\-]+@[\w\-]+(?:\.[\w\-]+)+')
-
-# 简体中文常见错别字规则表：(错误写法, 正确写法)。用于拼写检查与高亮标红。
-ZH_MISSPELL_RULES = [
-    ("在次", "再次"), ("因该", "应该"), ("兰天", "蓝天"), ("以经", "已经"),
-    ("其待", "期待"), ("鼓厉", "鼓励"), ("抱谦", "抱歉"), ("时侯", "时候"),
-    ("知到", "知道"), ("在说", "再说"), ("竟争", "竞争"), ("分亨", "分享"),
-    ("既使", "即使"), ("即然", "既然"), ("按装", "安装"), ("布署", "部署"),
-    ("形像", "形象"), ("决对", "绝对"), ("不防", "不妨"), ("冲气", "充气"),
-    ("登陆", "登录"), ("再接再励", "再接再厉"), ("变本加利", "变本加厉"),
-    ("一愁莫展", "一筹莫展"), ("迫不急待", "迫不及待"), ("一如继往", "一如既往"),
-    ("甘败下风", "甘拜下风"), ("自抱自弃", "自暴自弃"),
-    ("穿流不息", "川流不息"), ("走头无路", "走投无路"), ("言简意骇", "言简意赅"),
-    ("默守成规", "墨守成规"), ("凭添", "平添"), ("渲泄", "宣泄"),
-    ("打报不平", "打抱不平"), ("出奇不意", "出其不意"),
-    ("精精计较", "斤斤计较"), ("人情事故", "人情世故"), ("声名雀起", "声名鹊起"),
-    ("鸠占雀巢", "鸠占鹊巢"), ("做为一个", "作为一个"),
-]
-# 编译为(正则, 错误, 正确)列表：直接连续匹配（错别字嵌于中文句中，前后常为汉字，不加边界）
-_ZH_MISSPELL_PATTERNS = []
-for _err, _ok in ZH_MISSPELL_RULES:
-    try:
-        _ZH_MISSPELL_PATTERNS.append((re.compile(re.escape(_err)), _err, _ok))
-    except re.error:
-        pass
 
 
 
@@ -810,6 +792,9 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass(ctx, [_RE_C_INT_FLOAT], self.number)
         elif fmt in ('zh-cn', 'zh', 'cn'):
             self._zh_pass(ctx)
+        elif fmt in ('en-us', 'en-uk', 'en', 'en-gb', 'de-de', 'de', 'es-es', 'es',
+                     'pl-pl', 'pl', 'fi-fi', 'fi'):
+            self._lang_text_pass(ctx, fmt)
         else:
             pass
 
@@ -858,8 +843,26 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
         for m in _RE_ZH_NUMBER.finditer(text):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.number)
-        # 错别字 → 红色波浪线（与中文拼写检查共用规则表）
-        for pat, _err, _ok in _ZH_MISSPELL_PATTERNS:
+        # 错别字 → 红色波浪线（与拼写检查共用规则表）
+        for pat, _ok in _SPELL_COMPILED.get('zh-cn', []):
+            for m in pat.finditer(text):
+                self._kw_pass_abs(ctx, m.start(), m.end(), self.misspell)
+
+    # 语言代码别名 → 规则表键
+    _LANG_ALIAS = {'en': 'en-us', 'de': 'de-de', 'es': 'es-es',
+                   'pl': 'pl-pl', 'fi': 'fi-fi', 'en-gb': 'en-uk'}
+
+    def _lang_text_pass(self, ctx, fmt):
+        """欧洲语言自然文本高亮：URL/邮箱/数字 + 拼写错误红色波浪线。"""
+        text = ctx.text
+        key = self._LANG_ALIAS.get(fmt, fmt)
+        for m in _RE_ZH_URL.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
+        for m in _RE_ZH_EMAIL.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.link)
+        for m in _RE_ZH_NUMBER.finditer(text):
+            self._kw_pass_abs(ctx, m.start(), m.end(), self.number)
+        for pat, _ok in _SPELL_COMPILED.get(key, []):
             for m in pat.finditer(text):
                 self._kw_pass_abs(ctx, m.start(), m.end(), self.misspell)
 

@@ -273,7 +273,8 @@
         "bat_bracket": "BAT syntax error: unexpected '{ch}' on line {line}",
         "bat_unclosed_bracket": "BAT syntax error: '{ch}' is not closed (started on line {line})",
         "bat_percent": "BAT syntax warning: unpaired % symbol on line {line}",
-        "zh_misspell": "Chinese spelling suggestion: '{word}' on line {line} may be a typo, should be '{correct}'"
+        "zh_misspell": "Chinese spelling suggestion: '{word}' on line {line} may be a typo, should be '{correct}'",
+        "spell_hint": "Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”"
     },
     "system": {
         "apple_events_desc": "Yunmo Note needeth access to Apple Events to interact with other applications",

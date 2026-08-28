@@ -74,6 +74,36 @@ syntax_checker_module = import_module_from_path('syntax_checker', syntax_checker
 SyntaxChecker = syntax_checker_module.SyntaxChecker
 
 
+def _detect_euro_language(s):
+    """轻量自然语言检测（基于字符特征与停用词），返回格式名或 None。
+
+    仅用于纯文本（txt/text/无扩展名）的自动识别；特异性高的语言先判定。
+    """
+    low = (' ' + s.lower() + ' ').replace('\n', ' ')
+
+    def has(*ws):
+        return sum(1 for w in ws if w in low)
+
+    # 芬兰语：ä/ö 字符 + 特征停用词（ja=和 on=是 ei=不）
+    if ('ä' in low or 'ö' in low) and has(' ja ', ' on ', ' ei ', ' että ', ' mutta ', ' kanssa ') >= 2:
+        return 'fi-fi'
+    # 波兰语：ł/ż/ę/ą/ś/ć/ń 字符 + 特征停用词
+    if any(ch in low for ch in 'łżęąśćń') and has(' się ', ' nie ', ' jest ', ' że ', ' w ', ' na ') >= 2:
+        return 'pl-pl'
+    # 德语
+    if has(' der ', ' die ', ' das ', ' und ', ' ist ', ' nicht ', ' ich ', ' wir ', ' mit ') >= 3:
+        return 'de-de'
+    # 西班牙语
+    if has(' que ', ' de ', ' la ', ' es ', ' y ', ' los ', ' las ', ' una ', ' está ',
+           ' para ', ' como ', ' con ', ' por ', ' un ') >= 2 \
+            or 'ñ' in low or '¿' in low or '¡' in low:
+        return 'es-es'
+    # 英语（兜底）
+    if has(' the ', ' and ', ' of ', ' to ', ' in ', ' is ', ' you ', ' that ', ' it ', ' with ') >= 3:
+        return 'en-us'
+    return None
+
+
 def detect_file_type(content, file_path=None):
     """基于内容和（可选）文件路径尝试识别文件类型：html/json/markdown/other
     返回小写格式名（例如 'html', 'json', 'md', 'text'）
@@ -126,6 +156,9 @@ def detect_file_type(content, file_path=None):
         cjk = re.findall(r'[\u4e00-\u9fff]', content[:4000])
         if len(cjk) >= 4:
             return 'zh-cn'
+        euro = _detect_euro_language(content[:4000])
+        if euro:
+            return euro
     # 备用：如果有提供扩展，就使用扩展
     if file_path:
         return ext or 'text'

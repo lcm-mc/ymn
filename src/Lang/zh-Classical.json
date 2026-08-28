@@ -273,7 +273,8 @@
         "bat_bracket": "BAT文法之誤: 多餘之「{ch}」在第{line}行",
         "bat_unclosed_bracket": "BAT文法之誤: 「{ch}」未閉合，始於第{line}行",
         "bat_percent": "BAT文法之警: 第{line}行有未配對之 % 符號",
-        "zh_misspell": "中文正字之諫: 第{line}行之「{word}」疑為訛字，當作「{correct}」"
+        "zh_misspell": "中文正字之諫: 第{line}行之「{word}」疑為訛字，當作「{correct}」",
+        "spell_hint": "正字之諫: 第{line}行之「{word}」疑有誤，當作「{correct}」"
     },
     "system": {
         "apple_events_desc": "雲墨劄記需存取Apple Events以與他應用互動",

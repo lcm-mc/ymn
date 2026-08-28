@@ -479,21 +479,72 @@ class SyntaxChecker:
         :return: (is_valid, warnings_list)
         """
         try:
-            from lib_1.syntax_highlighter import ZH_MISSPELL_RULES
+            from lib_2.spell_rules import COMPILED
+            rules = COMPILED.get('zh-cn', [])
         except Exception:
-            ZH_MISSPELL_RULES = []
+            rules = []
         warnings = []
-        for err, ok in ZH_MISSPELL_RULES:
-            start = 0
-            while True:
-                idx = content.find(err, start)
-                if idx < 0:
-                    break
-                lineno = content.count('\n', 0, idx) + 1
-                warnings.append(_ui_t('syntax_messages', 'zh_misspell', word=err, correct=ok, line=lineno,
-                                      default=f"中文拼写建议: 第{lineno}行的“{err}”疑为错别字，应为“{ok}”"))
-                start = idx + len(err)
+        for pat, correct in rules:
+            for m in pat.finditer(content):
+                lineno = content.count('\n', 0, m.start()) + 1
+                word = m.group(0)
+                warnings.append(_ui_t('syntax_messages', 'zh_misspell', word=word, correct=correct, line=lineno,
+                                      default=f"中文拼写建议: 第{lineno}行的“{word}”疑为错别字，应为“{correct}”"))
         return True, warnings
+
+    @staticmethod
+    def check_spell_rules(content, lang_key):
+        """
+        通用拼写/语法检查引擎：按语言规则表（lib_2.spell_rules）匹配，
+        返回 (True, warnings) —— 提示性质，不阻断。
+        :param content: 文本内容
+        :param lang_key: 规则表键（en-us / en-uk / de-de / es-es / pl-pl / fi-fi）
+        :return: (is_valid, warnings_list)
+        """
+        try:
+            from lib_2.spell_rules import COMPILED
+            rules = COMPILED.get(lang_key, [])
+        except Exception:
+            rules = []
+        warnings = []
+        for pat, correct in rules:
+            for m in pat.finditer(content):
+                lineno = content.count('\n', 0, m.start()) + 1
+                word = m.group(0)
+                warnings.append(_ui_t('syntax_messages', 'spell_hint', lang=lang_key.upper(),
+                                      word=word, correct=correct, line=lineno,
+                                      default=f"拼写建议: 第{lineno}行的“{word}”疑有误，应为“{correct}”"))
+        return True, warnings
+
+    @staticmethod
+    def check_english_us_syntax(content):
+        """英语（美式）拼写/语法检查。"""
+        return SyntaxChecker.check_spell_rules(content, 'en-us')
+
+    @staticmethod
+    def check_english_uk_syntax(content):
+        """英语（英式）拼写/语法检查（含美式拼写提示）。"""
+        return SyntaxChecker.check_spell_rules(content, 'en-uk')
+
+    @staticmethod
+    def check_german_syntax(content):
+        """德语拼写/语法检查。"""
+        return SyntaxChecker.check_spell_rules(content, 'de-de')
+
+    @staticmethod
+    def check_spanish_syntax(content):
+        """西班牙语拼写/语法检查。"""
+        return SyntaxChecker.check_spell_rules(content, 'es-es')
+
+    @staticmethod
+    def check_polish_syntax(content):
+        """波兰语拼写/语法检查。"""
+        return SyntaxChecker.check_spell_rules(content, 'pl-pl')
+
+    @staticmethod
+    def check_finnish_syntax(content):
+        """芬兰语拼写/语法检查。"""
+        return SyntaxChecker.check_spell_rules(content, 'fi-fi')
 
     @staticmethod
     def check_markdown_syntax(content):
@@ -601,6 +652,18 @@ class SyntaxChecker:
             return checker.check_bat_syntax(content)
         elif fmt in ['zh-cn', 'zh', 'cn', 'chinese']:
             return checker.check_chinese_syntax(content)
+        elif fmt in ['en-us', 'en']:
+            return checker.check_english_us_syntax(content)
+        elif fmt in ['en-uk', 'en-gb', 'english-uk']:
+            return checker.check_english_uk_syntax(content)
+        elif fmt in ['de-de', 'de', 'german']:
+            return checker.check_german_syntax(content)
+        elif fmt in ['es-es', 'es', 'spanish']:
+            return checker.check_spanish_syntax(content)
+        elif fmt in ['pl-pl', 'pl', 'polish']:
+            return checker.check_polish_syntax(content)
+        elif fmt in ['fi-fi', 'fi', 'finnish']:
+            return checker.check_finnish_syntax(content)
         else:
             # 对于不支持的格式，返回成功（无语法检查）
             return True, [_ui_t('syntax_messages', 'unsupported_format', file_format=file_format,

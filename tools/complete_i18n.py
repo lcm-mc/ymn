@@ -1479,6 +1479,7 @@ SYNTAX_EXTRA = {
 'zh-CN': {
     'syntax_messages.python_syntax_error': 'Python语法错误: 第{line}行，列{col} - {msg}',
 
+    'syntax_messages.spell_hint': '拼写建议: 第{line}行的“{word}”疑有误，应为“{correct}”',
     'syntax_messages.vbs_bracket': 'VBS语法错误: 多余的“{ch}”出现在第{line}行',
     'syntax_messages.vbs_unclosed_bracket': 'VBS语法错误: “{ch}”未闭合，起始于第{line}行',
     'syntax_messages.vbs_unclosed_struct': 'VBS语法警告: 检测到 {count} 个未闭合的 {struct} 结构',
@@ -1496,6 +1497,7 @@ SYNTAX_EXTRA = {
 'zh-TW': {
     'syntax_messages.python_syntax_error': 'Python語法錯誤: 第{line}行，列{col} - {msg}',
 
+    'syntax_messages.spell_hint': '拼寫建議: 第{line}行的「{word}」疑有誤，應為「{correct}」',
     'syntax_messages.vbs_bracket': 'VBS語法錯誤: 多餘的「{ch}」出現在第{line}行',
     'syntax_messages.vbs_unclosed_bracket': 'VBS語法錯誤: 「{ch}」未閉合，始於第{line}行',
     'syntax_messages.vbs_unclosed_struct': 'VBS語法警告: 偵測到 {count} 個未閉合的 {struct} 結構',
@@ -1513,6 +1515,7 @@ SYNTAX_EXTRA = {
 'zh-HK': {
     'syntax_messages.python_syntax_error': 'Python語法錯誤: 第{line}行，列{col} - {msg}',
 
+    'syntax_messages.spell_hint': '拼寫建議: 第{line}行的「{word}」疑有誤，應為「{correct}」',
     'syntax_messages.vbs_bracket': 'VBS語法錯誤: 多餘的「{ch}」出現在第{line}行',
     'syntax_messages.vbs_unclosed_bracket': 'VBS語法錯誤: 「{ch}」未閉合，始於第{line}行',
     'syntax_messages.vbs_unclosed_struct': 'VBS語法警告: 偵測到 {count} 個未閉合的 {struct} 結構',
@@ -1530,6 +1533,7 @@ SYNTAX_EXTRA = {
 'zh-Classical': {
     'syntax_messages.python_syntax_error': 'Python文法之誤: 第{line}行，列{col} - {msg}',
 
+    'syntax_messages.spell_hint': '正字之諫: 第{line}行之「{word}」疑有誤，當作「{correct}」',
     'syntax_messages.vbs_bracket': 'VBS文法之誤: 多餘之「{ch}」在第{line}行',
     'syntax_messages.vbs_unclosed_bracket': 'VBS文法之誤: 「{ch}」未閉合，始於第{line}行',
     'syntax_messages.vbs_unclosed_struct': 'VBS文法之警: 察有 {count} 處未閉合之 {struct} 構',
@@ -1547,6 +1551,7 @@ SYNTAX_EXTRA = {
 'en-US': {
     'syntax_messages.python_syntax_error': 'Python syntax error: line {line}, column {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1564,6 +1569,7 @@ SYNTAX_EXTRA = {
 'en-UK': {
     'syntax_messages.python_syntax_error': 'Python syntax error: line {line}, column {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1581,6 +1587,7 @@ SYNTAX_EXTRA = {
 'en-Classical': {
     'syntax_messages.python_syntax_error': 'Python syntax error: line {line}, column {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1598,6 +1605,7 @@ SYNTAX_EXTRA = {
 'de-DE': {
     'syntax_messages.python_syntax_error': 'Python-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1615,6 +1623,7 @@ SYNTAX_EXTRA = {
 'de-AT': {
     'syntax_messages.python_syntax_error': 'Python-Syntaxfehler: Zeile {line}, Spalte {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1632,6 +1641,7 @@ SYNTAX_EXTRA = {
 'fr-FR': {
     'syntax_messages.python_syntax_error': 'Erreur de syntaxe Python : ligne {line}, colonne {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1649,6 +1659,7 @@ SYNTAX_EXTRA = {
 'es-ES': {
     'syntax_messages.python_syntax_error': 'Error de sintaxis de Python: línea {line}, columna {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1666,6 +1677,7 @@ SYNTAX_EXTRA = {
 'ru-RU': {
     'syntax_messages.python_syntax_error': 'Ошибка синтаксиса Python: строка {line}, столбец {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1683,6 +1695,7 @@ SYNTAX_EXTRA = {
 'ja-JP': {
     'syntax_messages.python_syntax_error': 'Python構文エラー: {line}行、{col}列 - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1700,6 +1713,7 @@ SYNTAX_EXTRA = {
 'ko-KR': {
     'syntax_messages.python_syntax_error': 'Python 구문 오류: {line}행, {col}열 - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1717,6 +1731,7 @@ SYNTAX_EXTRA = {
 'fi-FI': {
     'syntax_messages.python_syntax_error': 'Python-syntaksivirhe: rivi {line}, sarake {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',
@@ -1734,6 +1749,7 @@ SYNTAX_EXTRA = {
 'pl-PL': {
     'syntax_messages.python_syntax_error': 'Błąd składni Pythona: wiersz {line}, kolumna {col} - {msg}',
 
+    'syntax_messages.spell_hint': 'Spelling suggestion: “{word}” on line {line} may be wrong, should be “{correct}”',
     'syntax_messages.vbs_bracket': "VBS syntax error: unexpected '{ch}' on line {line}",
     'syntax_messages.vbs_unclosed_bracket': "VBS syntax error: '{ch}' is not closed (started on line {line})",
     'syntax_messages.vbs_unclosed_struct': 'VBS syntax warning: {count} unclosed {struct} structure(s) detected',

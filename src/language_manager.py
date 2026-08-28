@@ -46,7 +46,8 @@ class LanguageManager:
         'la':'Lingua Latina',
         'bo':'བོད་སྐད།',
         'ar-SA':"العربية (السعودية)",
-        'eo':"Esperanto"
+        'eo':"Esperanto",
+        'mnc': 'Manju gisun (满文)'
     }
     
     def __init__(self, default_language='zh-CN'):

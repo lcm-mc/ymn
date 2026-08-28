@@ -176,12 +176,14 @@ def _soft_wrap_long_lines(content):
     """
     if not content or len(content) < LONG_LINE_SOFTWRAP_THRESHOLD:
         return content, False
+    # 只 split 一次，避免对超大内容重复构建整行列表
+    lines = content.split('\n')
     # 快速预筛：如果没有任何一行超长，直接返回
-    if max((len(ln) for ln in content.split('\n')), default=0) <= LONG_LINE_SOFTWRAP_THRESHOLD:
+    if max((len(ln) for ln in lines), default=0) <= LONG_LINE_SOFTWRAP_THRESHOLD:
         return content, False
     parts = []
     wrapped = False
-    for line in content.split('\n'):
+    for line in lines:
         if len(line) > LONG_LINE_SOFTWRAP_THRESHOLD:
             wrapped = True
             for i in range(0, len(line), SOFTWRAP_WIDTH):

@@ -21,8 +21,27 @@ import yaml
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 import re
+import bisect
 import logging
 from language_manager import get_language_manager
+
+
+def _newline_offsets(s):
+    """返回文本中所有 '\\n' 的位置列表，供 O(log n) 行号查询。
+
+    拼写检查会对每个命中词求行号；若每次都用 content.count('\\n', 0, pos)
+    从头扫描，多命中文本会退化为 O(n²)。预计算一次换行偏移即可。
+    """
+    return [i for i, ch in enumerate(s) if ch == '\n']
+
+
+def _line_of(newlines, pos):
+    """根据预计算的换行偏移，求 pos 所在行号（1 起）。
+
+    用 bisect_right(newlines, pos-1) 与旧实现 content.count('\\n', 0, pos)
+    语义完全等价：pos 恰好落在换行符上时不计入该行。
+    """
+    return bisect.bisect_right(newlines, pos - 1) + 1
 
 
 def _ui_t(*keys, default=None, **kwargs):
@@ -255,7 +274,6 @@ class SyntaxChecker:
         :return: (is_valid, errors_list)
         """
         import subprocess
-        import tempfile
         # 尝试 node
         try:
             proc = subprocess.run(
@@ -483,10 +501,13 @@ class SyntaxChecker:
             rules = COMPILED.get('zh-cn', [])
         except Exception:
             rules = []
+        if not rules:
+            return True, []
         warnings = []
+        newlines = _newline_offsets(content)
         for pat, correct in rules:
             for m in pat.finditer(content):
-                lineno = content.count('\n', 0, m.start()) + 1
+                lineno = _line_of(newlines, m.start())
                 word = m.group(0)
                 warnings.append(_ui_t('syntax_messages', 'zh_misspell', word=word, correct=correct, line=lineno,
                                       default=f"中文拼写建议: 第{lineno}行的“{word}”疑为错别字，应为“{correct}”"))
@@ -506,10 +527,13 @@ class SyntaxChecker:
             rules = COMPILED.get(lang_key, [])
         except Exception:
             rules = []
+        if not rules:
+            return True, []
         warnings = []
+        newlines = _newline_offsets(content)
         for pat, correct in rules:
             for m in pat.finditer(content):
-                lineno = content.count('\n', 0, m.start()) + 1
+                lineno = _line_of(newlines, m.start())
                 word = m.group(0)
                 warnings.append(_ui_t('syntax_messages', 'spell_hint', lang=lang_key.upper(),
                                       word=word, correct=correct, line=lineno,

@@ -1436,12 +1436,6 @@ class FindReplaceDialog(QDialog):
         cur = idx + 1
         return self.lang_mgr.t('messages', 'match_index_status', default='第 {cur}/{total} 处').format(cur=cur, total=total)
 
-    def _get_search_flags(self):
-        flags = QTextDocument.FindFlag(0)
-        if self.case_checkbox.isChecked():
-            flags |= QTextDocument.FindFlag.FindCaseSensitively
-        return flags
-
     def _grab_options(self):
         """在主线程抓取搜索选项（供后台线程使用，避免跨线程访问控件）。"""
         return {
@@ -1449,17 +1443,6 @@ class FindReplaceDialog(QDialog):
             'case': self.case_checkbox.isChecked(),
             'whole': self.whole_word_checkbox.isChecked(),
         }
-
-    def _build_pattern(self, query):
-        if not query:
-            return None
-        if self.regex_checkbox.isChecked():
-            flags = 0 if self.case_checkbox.isChecked() else re.IGNORECASE
-            try:
-                return re.compile(query, flags)
-            except re.error:
-                return None
-        return query
 
     def _collect_matches(self, text, query, _opt=None):
         # 选项优先用传入 dict（后台线程用），否则从控件读取（主线程用）

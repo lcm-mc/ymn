@@ -505,7 +505,8 @@ class MainWindow(QMainWindow):
         """更新版本信息"""
         # 版本文件位于 src/data/version.txt，按 main.py 所在目录解析绝对路径，
         # 避免依赖启动时的当前工作目录（否则打包/换目录启动时找不到）。
-        main_py_dir = os.path.dirname(os.path.abspath(__file__))  # src目录
+        # 注意：本模块已移入 src/app/ 包，__file__ 位于 src/app 下，需上溯一级到 src
+        main_py_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # src目录
         version_file_path = os.path.join(main_py_dir, 'data', 'version.txt')
         version = "UNKNOWN"
 
@@ -601,7 +602,8 @@ class MainWindow(QMainWindow):
 
     def clearLogs(self):
         """清理日志文件（关闭日志处理器 → 删除日志文件 → 重建处理器）"""
-        log_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'log')
+        # 日志目录在 src/log（由 main.py 初始化）；本模块在 src/app/ 下需上溯一级
+        log_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'log')
         logging.info("用户触发日志清理，日志目录: %s", log_dir)
 
         if not os.path.isdir(log_dir):
@@ -900,8 +902,9 @@ class MainWindow(QMainWindow):
         plugin_filename = os.path.basename(plugin_path)
 
         def _copy():
-            os.makedirs("plugins", exist_ok=True)
-            dest = os.path.join("plugins", plugin_filename)
+            # 使用绝对插件目录（不依赖 CWD，与 plugin_manager.PLUGINS_DIR 一致）
+            os.makedirs(plugin_manager.PLUGINS_DIR, exist_ok=True)
+            dest = os.path.join(plugin_manager.PLUGINS_DIR, plugin_filename)
             shutil.copy2(plugin_path, dest)
             # 复制成功即记录到已加载列表（Node 插件还没启动，仅登记）
             if plugin_manager.is_supported_plugin(dest):
@@ -941,7 +944,7 @@ class MainWindow(QMainWindow):
         if not (ok and plugin_name):
             return
 
-        plugin_path = os.path.join("plugins", plugin_name)
+        plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
 
         if not plugin_manager.is_node_plugin(plugin_path):
             # 非 Node 插件（如 .qss 样式包）沿用原有逻辑

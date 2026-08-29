@@ -96,7 +96,8 @@ class PluginManagementDialog(QDialog):
             logging.info(f"用户尝试删除插件 {plugin_name}, 用户选择: {'Yes' if reply == QMessageBox.StandardButton.Yes else 'No'}")
 
             if reply == QMessageBox.StandardButton.Yes:
-                plugin_path = os.path.join("plugins", plugin_name)
+                # 使用绝对插件目录（与 plugin_manager.PLUGINS_DIR 一致，不依赖 CWD）
+                plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
                 try:
                     os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))

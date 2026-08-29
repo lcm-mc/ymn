@@ -57,7 +57,7 @@ EN_US_RULES = [
     # 高频拼写错误
     (r"\bteh\b", "the"), (r"\bhte\b", "the"), (r"\brecieve\b", "receive"),
     (r"\brecieved\b", "received"), (r"\bdefinately\b", "definitely"),
-    (r"\bdefinately\b", "definitely"), (r"\boccured\b", "occurred"),
+    (r"\boccured\b", "occurred"),
     (r"\bseperate\b", "separate"), (r"\buntill\b", "until"),
     (r"\bwich\b", "which"), (r"\bthier\b", "their"), (r"\bfreind\b", "friend"),
     (r"\bbeleive\b", "believe"), (r"\bbecuase\b", "because"),

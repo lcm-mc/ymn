@@ -37,7 +37,6 @@ SOFTWRAP_WIDTH = 2048                    # 软分段每段宽度（字符）
 from PyQt6.QtGui import QTextCursor
 import os
 import sys
-import importlib.util
 import re
 
 from language_manager import get_language_manager
@@ -49,29 +48,9 @@ def _ui_t(*keys, default=None, **kwargs):
     except Exception:
         return default or '.'.join(keys)
 
-# 动态导入模块以解决导入问题
-def import_module_from_path(module_name, file_path):
-    spec = importlib.util.spec_from_file_location(module_name, file_path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-# 获取当前文件所在目录
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(current_dir)
-sibling_dir = os.path.join(parent_dir, 'lib_2')
-
-# 构建模块路径
-syntax_highlighter_path = os.path.join(current_dir, 'syntax_highlighter.py')
-syntax_checker_path = os.path.join(sibling_dir, 'syntax_checker.py')
-
-# 导入所需模块
-syntax_highlighter_module = import_module_from_path('syntax_highlighter', syntax_highlighter_path)
-SyntaxHighlighter = syntax_highlighter_module.SyntaxHighlighter
-get_syntax_highlighter_for_file = syntax_highlighter_module.get_syntax_highlighter_for_file
-
-syntax_checker_module = import_module_from_path('syntax_checker', syntax_checker_path)
-SyntaxChecker = syntax_checker_module.SyntaxChecker
+# 普通 import（用户明确要求不使用动态导入 import_module_from_path）
+from lib_1.syntax_highlighter import SyntaxHighlighter, get_syntax_highlighter_for_file
+from lib_2.syntax_checker import SyntaxChecker
 
 
 def _detect_euro_language(s):

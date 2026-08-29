@@ -7,6 +7,9 @@
 **云墨笔记版本17.1已经开始开发，将在2027/1/1前发布正式版,将会有非常大的功能改进**
 
 ## 更新日志
+ -2026/8/29
+修复 app/ 包拆分后的路径回归：版本信息与日志清理改用 src 目录绝对路径，删除误入 src/app/data 的重复版本文件；插件加载/执行/删除统一使用绝对插件目录（不再依赖启动目录）；移除 advanced_text_edit 的动态导入改用普通 import；清理拼写规则表中的重复条目
+
  -2026/8/28
 使用自定义包 app/ 分类应用层库文件：把 main_window / find_replace_dialog / plugin_management_dialog / app_utils 收进 src/app/ 包
 

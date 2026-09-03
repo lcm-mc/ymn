@@ -10,7 +10,8 @@
         "system": "系统 (&S)",
         "theme": "主题 (&T)",
         "plugin": "插件 (&P)",
-        "language": "语言 (&L)"
+        "language": "语言 (&L)",
+        "settings": "设置 (&S)"
     },
     "file_menu": {
         "new": "新建 (&N)",
@@ -50,6 +51,35 @@
     "theme_menu": {
         "default_theme": "默认主题",
         "dark_theme": "深色主题"
+    },
+    "settings": {
+        "section_theme": "外观与主题",
+        "section_font": "字体",
+        "section_plugin": "插件",
+        "section_assoc": "默认打开方式",
+        "section_language": "语言",
+        "section_logs": "日志维护",
+        "section_advanced": "高级选项",
+        "theme_hint": "选择应用的主题，切换后立即生效并保存。",
+        "theme_label": "主题：",
+        "font_hint": "设置编辑器中显示的字体。",
+        "current_font": "当前字体：",
+        "choose_font_btn": "选择字体...",
+        "plugin_hint": "查看 / 管理插件目录中的插件。",
+        "assoc_hint": "注册 / 注销“云墨笔记”对常见文本文件类型的默认打开方式。",
+        "assoc_supported": "支持类型:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "切换界面语言。切换后需要重启应用才能完全生效。",
+        "language_label": "界面语言：",
+        "apply_language_btn": "应用并重启",
+        "log_hint": "清理位于日志目录下的运行日志文件。",
+        "misc_hint": "其余杂项配置，勾选后点击“保存选项”写入配置文件。",
+        "misc_syntax_highlight": "启用语法高亮",
+        "misc_syntax_check": "启用自动语法检查",
+        "misc_auto_save": "启用自动保存",
+        "misc_backup": "启用文件备份",
+        "misc_interval": "自动保存间隔(秒)：",
+        "save_misc_btn": "保存选项",
+        "misc_saved": "高级选项已保存。"
     },
     "plugin_menu": {
         "load_plugin": "加载插件",

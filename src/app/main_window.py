@@ -118,28 +118,20 @@ class MainWindow(QMainWindow):
         # 当前打开的文件路径
         self.current_file_path = ''
 
-        # 从 src/style.qss 加载全局样式（如果不存在则清空样式）
+        # 应用全局 QSS 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
+        # 'default' 主题等价于 src/style.qss；其余预设位于 src/QSS/*.qss。
         try:
-            style_path = os.path.join(os.path.dirname(__file__), '..', 'style.qss')
-            if os.path.exists(style_path):
-                with open(style_path, 'r', encoding='utf-8') as f:
-                    qss = f.read()
-                app = QApplication.instance()
-                if app:
-                    app.setStyleSheet(qss)
-                    logging.debug("已应用全局 QSS 样式: %s", style_path)
-                else:
-                    self.setStyleSheet(qss)  #捷克人我*你M
-                    logging.debug("已应用窗口 QSS 样式: %s", style_path)
+            from app.settings_dialog import current_theme_safe, load_theme_qss, get_src_dir
+            theme = current_theme_safe()
+            qss = load_theme_qss(theme) or ''
+            app = QApplication.instance()
+            if app is not None:
+                app.setStyleSheet(qss)
+                logging.debug("已应用主题样式: %s (%d 字符)", theme, len(qss))
             else:
-                app = QApplication.instance()
-                if app:
-                    app.setStyleSheet("")           #宗撒希纳姆撇
-                else:
-                    self.setStyleSheet("")
-                logging.debug("未找到 QSS 样式文件，使用默认样式: %s", style_path)
+                self.setStyleSheet(qss)
         except Exception:
-            # 任何异常时确保不抛出，保持默认样式
+            # 主题读取失败也保证后续 build 正常（清空样式兜底）
             try:
                 app = QApplication.instance()
                 if app:
@@ -255,89 +247,51 @@ class MainWindow(QMainWindow):
         replace_action.triggered.connect(self.replaceText)
         edit_menu.addAction(replace_action)
 
-        # 格式菜单
-        format_menu = menubar.addMenu(self.lang_mgr.t('menus', 'format'))
-
-        # 字体设置
-        font_action = QAction(self.lang_mgr.t('format_menu', 'font'), self)
-        font_action.triggered.connect(self.setFont)
-        format_menu.addAction(font_action)
-
-        # 语法检查
-        syntax_check_action = QAction(self.lang_mgr.t('format_menu', 'syntax_check'), self)
-        syntax_check_action.setShortcut('F5')
-        #MIMI牛逼！MIKU牛逼！KAFU牛逼！TETO牛逼！GUMI牛逼！KANO牛逼！
-        syntax_check_action.triggered.connect(self.performSyntaxCheck)
-        format_menu.addAction(syntax_check_action)
-        #意义何在
-
-        # 系统集成菜单
-        system_integration_menu = menubar.addMenu(self.lang_mgr.t('menus', 'system'))
-
-        # 注册文件关联
-        register_assoc_action = QAction(self.lang_mgr.t('system_menu', 'register_assoc'), self)
-        register_assoc_action.triggered.connect(self.registerFileAssociations)
-        system_integration_menu.addAction(register_assoc_action)
-
-        # 注销文件关联
-        unregister_assoc_action = QAction(self.lang_mgr.t('system_menu', 'unregister_assoc'), self)
-        unregister_assoc_action.triggered.connect(self.unregisterFileAssociations)
-        system_integration_menu.addAction(unregister_assoc_action)
-
-        # 分割线
-        system_integration_menu.addSeparator()
-
-        # 清理日志
-        clear_logs_action = QAction(self.lang_mgr.t('system_menu', 'clear_logs'), self)
-        clear_logs_action.triggered.connect(self.clearLogs)
-        system_integration_menu.addAction(clear_logs_action)
-
-
-        # 插件菜单
-        plugin_menu = menubar.addMenu(self.lang_mgr.t('menus', 'plugin'))
-
-        # 加载插件
-        load_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'load_plugin'), self)
-        load_plugin_action.triggered.connect(self.loadPlugin)
-        plugin_menu.addAction(load_plugin_action)
-
-        # 执行插件
-        exec_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'exec_plugin'), self)
-        exec_plugin_action.triggered.connect(self.executePlugin)
-        plugin_menu.addAction(exec_plugin_action)
-
-        # 插件管理
-        manage_plugin_action = QAction(self.lang_mgr.t('plugin_menu', 'manage_plugins'), self)
-        manage_plugin_action.triggered.connect(self.managePlugins)
-        plugin_menu.addAction(manage_plugin_action)
-
-        # 分割线
-        plugin_menu.addSeparator()
-
-        # 查看支持的插件类型
-        plugin_help_action = QAction(self.lang_mgr.t('plugin_menu', 'plugin_help'), self)
-        plugin_help_action.triggered.connect(self.showPluginHelp)
-        plugin_menu.addAction(plugin_help_action)
-
-        # 语言菜单
-        language_menu = menubar.addMenu(self.lang_mgr.t('language_menu', 'language'))
-        self._createLanguageMenu(language_menu)
+        # 注：字体、主题、插件、文件关联(默认打开方式)、语言、日志等设置已统一迁移
+        # 到单独设置窗口（见 _createSettingsCorner / SettingsDialog）。
+        self._createSettingsCorner()
         logging.debug("菜单栏创建完成")
 
-    def _createLanguageMenu(self, menu):
-        """创建语言选择菜单"""
-        #真的有人关心这坨屎山吗
+    def _createSettingsCorner(self):
+        """在菜单栏最右侧放置“设置”图标入口（assets/settings.jpg）。
 
-        languages = self.lang_mgr.get_available_languages()
-        
-        # 获取当前保存的语言设置
-        current_lang = config_manager.get("language", "zh-CN")
-        
-        for lang_code, lang_name in languages.items():
-            action = QAction(lang_name, self, checkable=True)
-            action.setChecked(lang_code == current_lang)
-            action.triggered.connect(lambda checked, code=lang_code: self.changeLanguage(code))
-            menu.addAction(action)
+        图片文件（src/assets/settings.jpg）可能暂不存在，届时退回文字入口，
+        用户自行放入图片后自动生效。
+        """
+        from app.settings_dialog import open_settings_dialog
+        from app.settings_dialog import get_theme_icon_path
+
+        icon_path = get_theme_icon_path()
+
+        # 菜单栏最右侧使用 cornerWidget 承载图标按钮，保持原生菜单布局不被挤占。
+        corner_container = QWidget(self)
+        corner_layout = QHBoxLayout(corner_container)
+        corner_layout.setContentsMargins(0, 0, 6, 0)
+        corner_layout.setSpacing(0)
+
+        self.settings_btn = QToolButton(corner_container)
+        self.settings_btn.setObjectName('settingsEntryButton')
+        self.settings_btn.setToolTip(self.lang_mgr.t('menus', 'settings', default='设置'))
+        self.settings_btn.setText(self.lang_mgr.t('menus', 'settings', default='设置'))
+        self.settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        if os.path.exists(icon_path):
+            self.settings_btn.setIcon(QIcon(icon_path))
+            self.settings_btn.setIconSize(QSize(20, 20))
+            self.settings_btn.setText('')
+            self.settings_btn.setFixedSize(32, 32)
+            self.settings_btn.setAutoRaise(True)
+        else:
+            logging.debug('设置图标尚不存在，使用文字入口: %s', icon_path)
+            self.settings_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.settings_btn.clicked.connect(lambda: open_settings_dialog(self))
+        corner_layout.addWidget(self.settings_btn)
+
+        self.menuBar().setCornerWidget(corner_container, Qt.Corner.TopRightCorner)
+        corner_container.setVisible(True)
+        logging.debug("已完成设置入口（菜单栏最右侧）")
+
+        # 记录图标路径供外部使用（如测试/主题刷新）
+        self._settings_icon_path = icon_path
     
     def _getFileFilters(self):
         """获取文件过滤器字符串"""

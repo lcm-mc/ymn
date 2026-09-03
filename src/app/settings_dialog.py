@@ -80,7 +80,7 @@ def get_available_themes():
 def load_theme_qss(theme_key):
     """读取指定主题的 QSS 内容；找不到时返回 None。"""
     info = BUILTIN_THEMES.get(theme_key)
-    if not info:
+    if not info:            #awa
         return None
     rel = info[1]
     path = os.path.join(get_src_dir(), rel)

@@ -82,7 +82,7 @@ class FindReplaceDialog(QDialog):
         form = QGridLayout()
 
         self.search_label = QLabel(self.lang_mgr.t('dialogs', 'find', default='查找:'))
-        self.search_edit = QLineEdit()
+        self.search_edit = QLineEdit()          #西那母撇
         self.search_edit.returnPressed.connect(self.findNext)
         self.search_edit.textChanged.connect(self._on_query_changed)
         form.addWidget(self.search_label, 0, 0)

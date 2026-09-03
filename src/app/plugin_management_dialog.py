@@ -58,7 +58,7 @@ class PluginManagementDialog(QDialog):
         button_layout.addWidget(self.delete_btn)
 
         self.close_btn = QPushButton(self.lang_mgr.t('dialogs','close', default='关闭'))
-        self.close_btn.clicked.connect(self.close)
+        self.close_btn.clicked.connect(self.close)              # ：）
         button_layout.addWidget(self.close_btn)
 
         layout.addLayout(button_layout)

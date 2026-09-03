@@ -314,15 +314,34 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self.misspell.setForeground(QColor("#E53935"))
         self.misspell.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
         self.misspell.setUnderlineColor(QColor("#E53935"))
+        # 异步 LanguageTool(LT) 提供的外部绝对范围（整文档位置），供叠加红色波浪线
+        self._lt_ranges: list = []
+
+    def set_lt_ranges(self, ranges):
+        """设置为文档绝对字符位置的 LT 问题范围列表 [(abs_start, abs_length), ...]。"""
+        if not ranges:
+            self._lt_ranges = []
+        else:
+            # 过滤非法，保留有序去重
+            self._lt_ranges = [(int(s), max(1, int(l))) for s, l in ranges
+                               if int(s) >= 0 and int(l) > 0]
+        # 触发整份重高亮，让新红线反映到界面上
+        try:
+            self.rehighlight()
+        except Exception:
+            pass
 
     # ==================================================================
     # 公共虚函数：QSyntaxHighlighter 主入口
     # ==================================================================
     def highlightBlock(self, text):
         ctx = _Ctx(text, [None] * len(text))
+        base_abs = self.currentBlock().position()
         self._scan(ctx, self.previousBlockState())
         # 关键字/数字二遍扫描（仅作用于未着色的区间）
         self._apply_keywords(ctx)
+        # 外部异步提供的 LanguageTool 文法/拼写范围 → 红色波浪线（叠加在任何配色上）
+        self._apply_lt_overlay(ctx, base_abs)
         # 写回
         i = 0
         while i < ctx.n:
@@ -336,6 +355,40 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self.setFormat(i, j - i, f)
             i = j
         self.setCurrentBlockState(ctx.next_state)
+
+    def _apply_lt_overlay(self, ctx, base_abs):
+        """把 LT 结果里的绝对范围映射成本块局部区间，覆盖式标为红色波浪线。"""
+        ranges = getattr(self, '_lt_ranges', None)
+        if not ranges:
+            return
+        n = ctx.n
+        if n <= 0:
+            return
+        block_end = base_abs + n
+        # 需要块局部写入的区间
+        local = []
+        for (astart, alen) in ranges:
+            aend = astart + alen
+            if aend <= base_abs or astart >= block_end:
+                continue
+            s = max(astart, base_abs) - base_abs
+            e = min(aend, block_end) - base_abs
+            if e > s:
+                local.append((s, e))
+        if not local:
+            return
+        # 合并相邻
+        local.sort()
+        merged = []
+        for s, e in local:
+            if merged and s <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+            else:
+                merged.append((s, e))
+        mfmt = self.misspell
+        for s, e in merged:
+            for k in range(s, e):
+                ctx.fmt[k] = mfmt
 
     # ==================================================================
     # 扫描入口

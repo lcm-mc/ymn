@@ -52,6 +52,66 @@ def _ui_t(*keys, default=None, **kwargs):
 from lib_1.syntax_highlighter import SyntaxHighlighter, get_syntax_highlighter_for_file
 from lib_2.syntax_checker import SyntaxChecker
 
+# ---------------------------------------------------------------------------
+# LanguageTool(LT) 可选第三方：模块级仅在惰性路径 import 库；避免在无 LT/未启用时
+# 引入任何 Java 服务器重量。这里只维护“是否可用的缓存”与单语言 checker 复用器。
+# ---------------------------------------------------------------------------
+_lt_ready_cached = None
+
+
+def config_lt_ready_flag():
+    """LT 是否已就绪（pack 已下载、Java 可用）。结果缓存，settings 改动会重建。"""
+    try:
+        global _lt_ready_cached
+        if _lt_ready_cached is None:
+            from lib_2 import lt_integration
+            _lt_ready_cached = lt_integration.is_installed()
+        return _lt_ready_cached
+    except Exception:
+        return False
+
+
+def reset_lt_ready_flag():
+    """settings 下载/移除包后 need to refresh。"""
+    global _lt_ready_cached
+    _lt_ready_cached = None
+
+
+_lt_checker_cache = {}
+
+
+def _get_lt_checker(lt_tag, fmt):
+    """取得 (并按需重建) 对应语言的 LanguageToolChecker；保留最近至多 N 台 server。"""
+    global _lt_checker_cache
+    key = (lt_tag, fmt)
+    chk = _lt_checker_cache.get(key)
+    if chk is not None:
+        return chk
+    from lib_2.lt_integration import LanguageToolChecker
+    chk = LanguageToolChecker(lt_tag, fmt)
+    # 简单 LRU：键序保活；最多保 3 个 server，超出则关掉最旧的腾出内存
+    _lt_checker_cache[key] = chk
+    if len(_lt_checker_cache) > 3:
+        evict_key = next(iter(_lt_checker_cache))
+        old = _lt_checker_cache.pop(evict_key)
+        try:
+            old.close()
+        except Exception:
+            pass
+    return chk
+
+
+def shutdown_lt_checkers():
+    """应用退出/关停 LT 时批量关闭所有缓存的 Java 服务器。"""
+    global _lt_checker_cache
+    items = list(_lt_checker_cache.values())
+    _lt_checker_cache.clear()
+    for chk in items:
+        try:
+            chk.close()
+        except Exception:
+            pass
+
 
 def _detect_euro_language(s):
     """轻量自然语言检测（基于字符特征与停用词），返回格式名或 None。
@@ -241,20 +301,14 @@ class AdvancedTextEdit(QPlainTextEdit):
         self.update_delay = 300  # 300ms 延迟后更新
     
     def _on_text_changed(self):
-        """
-        当文本发生变化时，触发定时器以更新语法高亮和检查
-        """
-        # 每次文本变化时重启定时器
+        """每字符变化重启防抖定时器（延迟后做高亮与可选 LT 检查）"""
         if self.syntax_check_timer.isActive():
             self.syntax_check_timer.stop()
         self.syntax_check_timer.start(self.update_delay)
-    
-    def _coalesce_highlight(self):
-        """合并待高亮：如果已有增量高亮在跑，则不重复启动新链条。
 
-        只有 _delayed_syntax_check 返回 False（这趟高亮已同步完成，未安排异步分块链）
-        时才复位 flag；如果进入了异步分块链，flag 交由链的末尾复位。
-        """
+    def _coalesce_highlight(self):
+        # 语言_工具：非代码文本的自动语法红线（与代码高亮链条解耦；尽量不阻塞）
+        self._trigger_auto_lt_check_async()
         if self._highlighting_in_progress:
             return
         self._highlighting_in_progress = True
@@ -266,7 +320,108 @@ class AdvancedTextEdit(QPlainTextEdit):
             logging.exception('增量高亮执行异常')
         if not async_armed:
             self._highlighting_in_progress = False
-    
+
+    # ---------------------------------------------------------------
+    # LanguageTool(LT) 自动语法红线（新增，可选第三方）
+    # ---------------------------------------------------------------
+    def _lt_enabled_for(self, fmt):
+        """当前格式是否属于启用 LT 的语言（配置读取 + 是否已安装 pack）。"""
+        try:
+            from lib_1.config_manager import config_manager
+        except Exception:
+            return False
+        try:
+            if not config_manager.get('lt_auto_check', True):
+                return False
+            enabled = config_manager.get('lt_enabled_format_langs', []) or []
+        except Exception:
+            return False
+        fmt = (fmt or '').lower().replace('_', '-')
+        return fmt in enabled
+
+    def _trigger_auto_lt_check_async(self):
+        """防抖后触发：仅当文档是非代码 & 该语言已启用 LT & 已下载 pack 时，
+        在后台线程跑 LT 并把绝对范围经信号灌给高亮器，自动出红色波浪线。"""
+        if getattr(self, '_lt_worker_busy', False):
+            # 上一轮尚未返回，跳过（结果过期处理见 seq），防打字风暴
+            self._lt_worker_dirty = True
+            return
+        if not config_lt_ready_flag():
+            return
+        fmt = getattr(self, 'current_file_format', 'text') or 'text'
+        low = fmt.lower()
+        try:
+            from lib_2.lt_integration import is_code_format, format_to_lt
+        except Exception:
+            return
+        if is_code_format(low):
+            return               # 决策：代码文件跳过
+        if not self._lt_enabled_for(low):
+            return               # 未启用该语言 → 不拉 LT
+        lt_tag = format_to_lt(low)
+        if not lt_tag:
+            return
+        # 空文无意义
+        content = self.toPlainText()
+        if not content or not content.strip():
+            self._apply_lt_ranges_main([])
+            return
+        # 每次内容变化 seq++，用于丢弃陈旧结果
+        self._lt_seq = getattr(self, '_lt_seq', 0) + 1
+        seq = self._lt_seq
+        self._lt_worker_busy = True
+        content_snapshot = content
+
+        def _worker():
+            ranges = []
+            try:
+                from lib_2 import lt_integration
+                chk = _get_lt_checker(lt_tag, low)
+                raw = chk.check_text(content_snapshot)
+                ranges = [(s, ln) for (s, ln, _m) in raw]
+            except Exception as e:
+                logging.debug('LT 自动检查异常: %s', e)
+                ranges = []
+
+            def _apply():
+                stale = (self._lt_seq != seq
+                         or getattr(self, 'current_file_format', '').lower() != low)
+                self._lt_worker_busy = False
+                if not stale:
+                    self._apply_lt_ranges_main(ranges)
+                if getattr(self, '_lt_worker_dirty', False):
+                    self._lt_worker_dirty = False
+                    self._coalesce_highlight()
+            try:
+                self.run_in_main_signal.emit(_apply)
+            except Exception:
+                self._lt_worker_busy = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _apply_lt_ranges_main(self, ranges):
+        """主线程：把 LT 绝对范围写入高亮器（触发重高亮即自动出红线）。"""
+        hl = getattr(self, 'highlighter', None)
+        if hl is None:
+            return
+        try:
+            hl.set_lt_ranges(ranges)
+        except Exception as e:
+            logging.debug('应用 LT 高亮失败: %s', e)
+
+    def clear_lt_marks(self):
+        """清空 LT 红线（换格式/清空文档/关闭 LT 时调用）。"""
+        self._lt_seq = getattr(self, '_lt_seq', 0) + 1
+        self._lt_worker_dirty = False
+        if getattr(self, 'highlighter', None) is not None:
+            try:
+                self.highlighter.set_lt_ranges([])
+            except Exception:
+                pass
+
+    # ---- 包内（模块级）迟初始化辅助 ----
+    _AUTO_LT_INITED = False
+
     def _delayed_syntax_check(self):
         """
         延迟执行的语法检查（在文本停止变化后执行）

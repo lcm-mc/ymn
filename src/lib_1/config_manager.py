@@ -43,6 +43,10 @@ class ConfigManager:
             "auto_save_enabled": False,
             "auto_save_interval": 300,  # 5分钟
             "backup_enabled": True,
+            # LanguageTool(LT) 自然语言检查（可选，第三方）
+            "lt_enabled_format_langs": [],     # 启用的自然语言格式名列表（如 ["zh-cn","en-us"]）
+            "lt_auto_check": True,             # 输入停顿时是否自动对非代码文本做 LT 检查
+            "lt_pack_dir": "",                 # LanguageTool 解包目录；默认推断 源码树/pack
             "loaded_plugins": [],
             "supported_formats": [
                 "json", "yaml", "yml", "xml", "html", "css", "qss",

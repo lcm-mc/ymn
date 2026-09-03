@@ -157,11 +157,13 @@ class SettingsDialog(QDialog):
         self.page_plugin = self._build_plugin_page()
         self.page_assoc = self._build_assoc_page()
         self.page_lang = self._build_language_page()
+        self.page_lt = self._build_lt_page()
         self.page_log = self._build_log_page()
         self.page_misc = self._build_misc_page()
 
         for page in (self.page_theme, self.page_font, self.page_plugin,
-                     self.page_assoc, self.page_lang, self.page_log, self.page_misc):
+                     self.page_assoc, self.page_lang, self.page_lt,
+                     self.page_log, self.page_misc):
             self.stack.addWidget(page)
 
         top.addWidget(self.nav)
@@ -188,6 +190,7 @@ class SettingsDialog(QDialog):
             self._t_plugin(),
             self._t_assoc(),
             self._t_language(),
+            self._t_lt_check(),
             self._t_logs(),
             self._t_advanced(),
         ]
@@ -227,6 +230,201 @@ class SettingsDialog(QDialog):
 
     def _t_advanced(self):
         return self._t('settings', 'section_advanced', default='高级选项')
+
+    def _t_lt_check(self):
+        return self._t('settings', 'section_lt', default='语法检查 (LanguageTool)')
+
+    # --------------------- LanguageTool(LT) 语法检查页 ---------------------
+    def _build_lt_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_lt_check()))
+
+        # 总开关 + 说明
+        self.chk_lt_auto = QCheckBox(
+            self._t('settings', 'lt_auto', default='输入停顿后自动检查非代码文本（实时红色波浪线）'))
+        self.chk_lt_auto.setChecked(bool(config_manager.get('lt_auto_check', True)))
+        self.chk_lt_auto.toggled.connect(self._on_lt_auto_toggled)
+        v.addWidget(self.chk_lt_auto)
+
+        hint = QLabel(self._t(
+            'settings', 'lt_hint',
+            default='LanguageTool 提供严谨的语法/拼写检查。需下载一次引擎到本地 pack 目录'
+                    '（含约 25 种语言规则）。勾选要检查的语言并点击“下载并启用”即可。'
+                    '未下载时应用不联网、不驻留 Java。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        # 状态标签
+        self.lt_status = QLabel('...')
+        self.lt_status.setWordWrap(True)
+        v.addWidget(self.lt_status)
+
+        # 语言候选（checkbox 列表）
+        v.addWidget(QLabel(self._t('settings', 'lt_pick', default='要启用 LanguageTool 检查的语言：')))
+        self.lt_lang_list = QListWidget()
+        self.lt_lang_list.setWordWrap(True)
+        from lib_2 import lt_integration as _lti
+        self._lt_offered = list(getattr(_lti, 'OFFERED_FORMAT_LANGS', []))
+        self._lt_box_map = {}
+        enabled = set(config_manager.get('lt_enabled_format_langs', []) or [])
+        for fmt, disp in self._lt_offered:
+            it = QListWidgetItem(disp)
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked if fmt in enabled
+                            else Qt.CheckState.Unchecked)
+            it.setData(Qt.ItemDataRole.UserRole, fmt)
+            self.lt_lang_list.addItem(it)
+            self._lt_box_map[fmt] = it
+        v.addWidget(self.lt_lang_list, 1)
+
+        # 操作行
+        ops = QHBoxLayout()
+        self.center_rich_btn = QPushButton(
+            self._t('settings', 'lt_download_enable',
+                    default='下载 LanguageTool 并启用所选'))
+        self.center_rich_btn.clicked.connect(self._on_lt_download_enable)
+        self.remember_btn = QPushButton(
+            self._t('settings', 'lt_apply_enable', default='仅保存所选语言'))
+        self.remember_btn.clicked.connect(self._on_lt_apply_enable)
+        self.remove_btn = QPushButton(
+            self._t('settings', 'lt_remove', default='移除已缓存引擎并停止'))
+        self.remove_btn.clicked.connect(self._on_lt_remove)
+        ops.addWidget(self.center_rich_btn)
+        ops.addWidget(self.remember_btn)
+        ops.addWidget(self.remove_btn)
+        v.addLayout(ops)
+
+        self._refresh_lt_status()
+        return page
+
+    def _refresh_lt_status(self):
+        """刷新状态标签与按钮可用性（在主线程）。"""
+        try:
+            from lib_2 import lt_integration as lti
+            inst = lti.is_installed()
+            size = lti.pack_size_mb()
+            save = self.lang_mgr.t('messages', 'success', default='成功')
+            if inst:
+                text = (self._t('settings', 'lt_installed',
+                                default='引擎已就绪（本地占用约 {size} MB），可自动检查所选语言。')
+                        .format(size=size))
+                self.center_rich_btn.setText(
+                    self._t('settings', 'lt_already_installed',
+                            default='引擎已下载 · 再次保存所选语言'))
+                self.center_rich_btn.setEnabled(True)
+                self.remove_btn.setEnabled(True)
+            else:
+                text = self._t('settings', 'lt_not_installed',
+                               default='引擎未就绪：勾选语言后点击“下载 LanguageTool 并启用所选”。'
+                                       '若网络受限，可先把 LanguageTool-6.8.zip 放到本地 pack 目录后重试（将自动离线安装）。')
+                self.center_rich_btn.setEnabled(True)
+                self.remove_btn.setEnabled(False)
+            self.lt_status.setText(text)
+        except Exception as e:
+            logging.exception('刷新 LT 状态失败')
+            self.lt_status.setText(str(e))
+
+    def _selected_formats(self):
+        out = []
+        for fmt, it in self._lt_box_map.items():
+            if it.checkState() == Qt.CheckState.Checked:
+                out.append(fmt)
+        return out
+
+    def _on_lt_auto_toggled(self, on):
+        """自动检查总开关变化：写回配置，并即时清理/重查当前文件的红线。"""
+        config_manager.set('lt_auto_check', bool(on))
+        editor = getattr(self.parent_window, 'text_edit', None)
+        if editor is not None:
+            from lib_1.advanced_text_edit import (reset_lt_ready_flag,
+                                                  shutdown_lt_checkers)
+            reset_lt_ready_flag()
+            if hasattr(editor, 'clear_lt_marks'):
+                editor.clear_lt_marks()
+            if not on:
+                # 关闭自动实时检查时，不再驻留 Java 服务器以省资源
+                shutdown_lt_checkers()
+
+    def _on_lt_apply_enable(self):
+        """仅保存所选语言启用与否（引擎需已下载才真正生效）。"""
+        sel = self._selected_formats()
+        config_manager.set('lt_enabled_format_langs', sel)
+        from lib_1.advanced_text_edit import reset_lt_ready_flag
+        reset_lt_ready_flag()
+        QMessageBox.information(
+            self, self._t('settings', 'section_lt', default='语法检查'),
+            self._t('settings', 'lt_saved', default='已保存所选语言。勾选语言在引擎就绪后自动生效。'))
+
+    def _on_lt_download_enable(self):
+        """下载引擎（首次）并把所选语言设为启用。漫长操作在后台线程完成。"""
+        from lib_1.advanced_text_edit import reset_lt_ready_flag
+        # 先在 UI 层面保存语言，避免用户等待
+        sel = self._selected_formats()
+        config_manager.set('lt_enabled_format_langs', sel)
+        self.remove_btn.setEnabled(False)
+        self.center_rich_btn.setText(self._t('settings', 'lt_downloading',
+                                             default='正在下载引擎（约 200MB，请等待首次完成）...'))
+        self.center_rich_btn.setEnabled(False)
+        hint = self._t('settings', 'lt_download_log',
+                       default='下载与解包需数分钟，请勿关闭设置窗口。可在终端观察进度；完成后会给出提示。')
+        self.lt_status.setText(hint)
+
+        from app.app_utils import run_in_background
+
+        def _work():
+            from lib_2 import lt_integration as lti
+            try:
+                ok = lti.download_lt_now()
+            except Exception as e:
+                return False, str(e)
+            return ok, ''
+
+        def _done(res):
+            self.center_rich_btn.setEnabled(True)
+            reset_lt_ready_flag()          # 让编辑器能立刻识别引擎就绪
+            from lib_2 import lt_integration as lti
+            try:
+                ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
+                err = res[1] if isinstance(res, tuple) and len(res) > 1 else ''
+            except Exception:
+                ok, err = False, str(res)
+            if ok:
+                QMessageBox.information(
+                    self, self._t('settings', 'section_lt', default='语法检查'),
+                    self._t('settings', 'lt_done',
+                            default='LanguageTool 已就绪，勾选语言的自动语法红线已启用。'))
+            else:
+                QMessageBox.warning(
+                    self, self._t('settings', 'section_lt', default='语法检查'),
+                    self._t('settings', 'lt_failed', default='下载失败：{err}').format(err=err or '?'))
+            self._refresh_lt_status()
+
+        run_in_background(_work, on_done=_done)
+
+    def _on_lt_remove(self):
+        """移除已缓存引擎并清空启用语言（停止自动红线）。"""
+        reply = QMessageBox.question(
+            self, self._t('settings', 'section_lt', default='语法检查'),
+            self._t('settings', 'lt_confirm_remove',
+                    default='确定移除本地 LanguageTool 引擎吗？（释放磁盘空间，并停用语言语法红线）'))
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        config_manager.set('lt_enabled_format_langs', [])
+        from lib_1.advanced_text_edit import (reset_lt_ready_flag,
+                                              shutdown_lt_checkers)
+        shutdown_lt_checkers()          # 关掉所有 Java server
+        reset_lt_ready_flag()
+        from lib_2 import lt_integration as lti
+        # 清空 UI 勾选
+        for it in self._lt_box_map.values():
+            it.setCheckState(Qt.CheckState.Unchecked)
+        try:
+            lti.remove_all_packs()
+        except Exception as e:
+            logging.exception('移除 LT 失败')
+        self._refresh_lt_status()
+
 
     # --------------------- 主题页 ---------------------
     def _build_theme_page(self):

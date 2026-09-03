@@ -1,0 +1,591 @@
+"""
+Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konrad Müller(https://gitee.com/konard_muller) 2025-2026
+Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
+
+This program is free software. You can redistribute it and/or modify it
+under the terms of the WTFPL (Do What The F**k You Want To Public License),
+Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
+
+import os
+import logging
+from PyQt6.QtWidgets import *
+from PyQt6.QtGui import *
+from PyQt6.QtCore import *
+
+from language_manager import get_language_manager
+from lib_1.config_manager import config_manager
+from lib_1 import plugin_manager, system_integration
+
+
+# ---------------------------------------------------------------------------
+# 路径工具：资产（图标/图片）与 QSS 主题文件均在 src 目录内解析绝对路径，
+# 以便无论从哪个工作目录启动都能找到。
+# ---------------------------------------------------------------------------
+def get_src_dir():
+    """返回本模块所在的 src 目录（settings_dialog.py 位于 src/app 下，上溯一级）。"""
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def get_asset_path(rel_path):
+    """拼接到 src 目录下的资源文件，如 'assets/settings.jpg'。"""
+    return os.path.join(get_src_dir(), rel_path)
+
+
+def get_theme_icon_path():
+    """设置窗口入口图标：src/assets/settings.jpg（文件由用户自行放入，可能暂不存在）。"""
+    return get_asset_path(os.path.join('assets', 'settings.jpg'))
+
+
+# ---------------------------------------------------------------------------
+# 主题模型。
+# 预设主题存放于 src/QSS/*.qss；入口保留一份 "default" 主题，对应于全局
+# src/style.qss（默认外观）。config['theme'] 保存当前主题名。
+# ---------------------------------------------------------------------------
+BUILTIN_THEMES = {
+    # 主题名(存配置)  ->  (显示名, 对应 .qss 文件名)
+    'default': ('默认主题', 'style.qss'),
+    'light':   ('浅色主题', os.path.join('QSS', 'light.qss')),
+    'dark':    ('深色主题', os.path.join('QSS', 'dark.qss')),
+    'blue':    ('蓝色主题', os.path.join('QSS', 'blue.qss')),
+}
+
+THEME_DISPLAY_NAMES = {
+    'default': '默认主题',
+    'light': '浅色主题',
+    'dark': '深色主题',
+    'blue': '蓝色主题',
+}
+
+
+def get_available_themes():
+    """返回 (theme_key, display_name) 列表，仅保留 .qss 文件确实存在的主题。"""
+    result = []
+    for key, (name, rel_qss) in BUILTIN_THEMES.items():
+        path = os.path.join(get_src_dir(), rel_qss)
+        if os.path.exists(path):
+            result.append((key, name))
+    return result
+
+
+def load_theme_qss(theme_key):
+    """读取指定主题的 QSS 内容；找不到时返回 None。"""
+    info = BUILTIN_THEMES.get(theme_key)
+    if not info:
+        return None
+    rel = info[1]
+    path = os.path.join(get_src_dir(), rel)
+    if not os.path.exists(path):
+        logging.warning('主题文件不存在: %s', path)
+        return None
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read()
+    except Exception as e:
+        logging.error('读取主题失败 %s: %s', path, e)
+        return None
+
+
+def apply_theme(theme_key):
+    """把指定主题应用到整个应用；返回是否成功。主题 'default' 对应全局 style.qss。"""
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is None:
+        return False
+    qss = load_theme_qss(theme_key) or ''
+    try:
+        app.setStyleSheet(qss)
+        logging.info('已应用主题: %s (%d 字符)', theme_key, len(qss))
+        return True
+    except Exception as e:
+        logging.error('应用主题失败 %s: %s', theme_key, e)
+        return False
+
+
+def current_theme_safe():
+    """返回配置中的主题名；若非法则回退到 default。"""
+    theme = config_manager.get('theme', 'default')
+    if theme not in BUILTIN_THEMES:
+        theme = 'default' if 'default' in BUILTIN_THEMES else None
+    if theme is None:
+        theme = next(iter(BUILTIN_THEMES))
+    return theme
+
+
+# 语言切换时应用会重启，为了复用主窗口内原有的确认流程，交由回调处理。
+class SettingsDialog(QDialog):
+    """统一切换设置窗口。
+
+    汇集以往分散在菜单栏中的主题、字体、插件、默认打开方式（文件关联）、
+    语言、日志维护等到一个窗口。categories 通过左侧导航 + 右侧面板呈现。
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.parent_window = parent  # MainWindow，用于复用其行动作（执行插件等）
+        self.lang_mgr = get_language_manager()
+        logging.info('正在初始化统一样式设置窗口')
+        self._build_ui()
+        self.reload_all()
+        self.resize(760, 560)
+
+    # ----------------------------- UI 构建 -----------------------------
+    def _build_ui(self):
+        self.setWindowTitle(self.lang_mgr.t('dialogs', 'settings', default='设置'))
+
+        main_layout = QVBoxLayout(self)
+
+        top = QHBoxLayout()
+        self.nav = QListWidget()
+        self.nav.setFixedWidth(170)
+        self.nav.setObjectName('settingsNavList')
+
+        self.stack = QStackedWidget()
+
+        # 各分栏页
+        self.page_theme = self._build_theme_page()
+        self.page_font = self._build_font_page()
+        self.page_plugin = self._build_plugin_page()
+        self.page_assoc = self._build_assoc_page()
+        self.page_lang = self._build_language_page()
+        self.page_log = self._build_log_page()
+        self.page_misc = self._build_misc_page()
+
+        for page in (self.page_theme, self.page_font, self.page_plugin,
+                     self.page_assoc, self.page_lang, self.page_log, self.page_misc):
+            self.stack.addWidget(page)
+
+        top.addWidget(self.nav)
+        top.addWidget(self.stack, 1)
+        main_layout.addLayout(top)
+
+        # 底部关闭按钮
+        bottom = QHBoxLayout()
+        bottom.addStretch(1)
+        self.close_btn = QPushButton(self.lang_mgr.t('dialogs', 'close', default='关闭'))
+        self.close_btn.setObjectName('settingsCloseBtn')
+        self.close_btn.clicked.connect(self.close)
+        bottom.addWidget(self.close_btn)
+        main_layout.addLayout(bottom)
+
+        self.nav.setCurrentRow(0)
+        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.populate_nav()
+
+    def populate_nav(self):
+        names = [
+            self._t_theme(),
+            self._t_font(),
+            self._t_plugin(),
+            self._t_assoc(),
+            self._t_language(),
+            self._t_logs(),
+            self._t_advanced(),
+        ]
+        for name in names:
+            it = QListWidgetItem(name)
+            it.setSizeHint(QSize(0, 30))
+            self.nav.addItem(it)
+
+    def _section_title(self, text):
+        lbl = QLabel(text)
+        f = lbl.font()
+        f.setBold(True)
+        lbl.setFont(f)
+        return lbl
+
+    # helper translation shortcuts w/ defaults
+    def _t(self, *keys, default=None):
+        return self.lang_mgr.t(*keys, default=default)
+
+    def _t_theme(self):
+        return self._t('settings', 'section_theme', default='外观与主题')
+
+    def _t_font(self):
+        return self._t('settings', 'section_font', default='字体')
+
+    def _t_plugin(self):
+        return self._t('settings', 'section_plugin', default='插件')
+
+    def _t_assoc(self):
+        return self._t('settings', 'section_assoc', default='默认打开方式')
+
+    def _t_language(self):
+        return self._t('settings', 'section_language', default='语言')
+
+    def _t_logs(self):
+        return self._t('settings', 'section_logs', default='日志维护')
+
+    def _t_advanced(self):
+        return self._t('settings', 'section_advanced', default='高级选项')
+
+    # --------------------- 主题页 ---------------------
+    def _build_theme_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_theme()))
+        hint = QLabel(self._t('settings', 'theme_hint', default='选择应用的主题，切换后立竿见影。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel(self._t('settings', 'theme_label', default='主题：')))
+        self.theme_combo = QComboBox()
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_selected)
+        row.addWidget(self.theme_combo, 1)
+        v.addLayout(row)
+
+        v.addStretch(1)
+        return page
+
+    def _load_theme_page(self):
+        try:
+            self.theme_combo.blockSignals(True)
+            self.theme_combo.clear()
+            self._theme_keys = []
+            for key, name in get_available_themes():
+                self._theme_keys.append(key)
+                self.theme_combo.addItem(name)
+            cur = current_theme_safe()
+            if cur in self._theme_keys:
+                self.theme_combo.setCurrentIndex(self._theme_keys.index(cur))
+        finally:
+            self.theme_combo.blockSignals(False)
+
+    def _on_theme_selected(self, idx):
+        if 0 <= idx < len(self._theme_keys):
+            key = self._theme_keys[idx]
+            config_manager.set('theme', key)
+            if apply_theme(key):
+                logging.info('主题已切换并保存: %s', key)
+
+    # --------------------- 字体页 ---------------------
+    def _build_font_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_font()))
+        hint = QLabel(self._t('settings', 'font_hint', default='设置编辑器中显示的字体。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        info_row = QHBoxLayout()
+        info_row.addWidget(QLabel(self._t('settings', 'current_font', default='当前字体：')))
+        self.font_info = QLabel()
+        info_row.addWidget(self.font_info, 1)
+        v.addLayout(info_row)
+
+        btn_row = QHBoxLayout()
+        self.choose_font_btn = QPushButton(self._t('settings', 'choose_font_btn', default='选择字体...'))
+        self.choose_font_btn.clicked.connect(self.choose_font)
+        btn_row.addWidget(self.choose_font_btn)
+        btn_row.addStretch(1)
+        v.addLayout(btn_row)
+
+        v.addStretch(1)
+        return page
+
+    def _reload_font_page(self):
+        fam = config_manager.get('font_family', 'Microsoft YaHei')
+        size = config_manager.get('font_size', 10)
+        self.font_info.setText(f'{fam} {size}pt')
+
+    def choose_font(self):
+        from PyQt6.QtWidgets import QFontDialog
+        cur = None
+        if getattr(self.parent_window, 'text_edit', None) is not None:
+            cur = self.parent_window.text_edit.font()
+        font, ok = QFontDialog.getFont(cur, self,
+                                       self._t('dialogs', 'select_font', default='选择字体'))
+        if ok:
+            config_manager.set('font_family', font.family())
+            config_manager.set('font_size', font.pointSize())
+            if getattr(self.parent_window, 'text_edit', None) is not None:
+                self.parent_window.text_edit.setFont(font)
+            logging.info('设置字体: %s %dpt', font.family(), font.pointSize())
+            self._reload_font_page()
+
+    # --------------------- 插件页 ---------------------
+    def _build_plugin_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_plugin()))
+        hint = QLabel(self._t('settings',
+                              'plugin_hint',
+                              default='查看 / 管理插件目录中的插件。更多操作请使用下方按钮。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        self.plugin_list = QListWidget()
+        v.addWidget(self.plugin_list, 1)
+
+        btns = QHBoxLayout()
+        self.refresh_plugin_btn = QPushButton(self._t('dialogs', 'refresh', default='刷新'))
+        self.refresh_plugin_btn.clicked.connect(self.refresh_plugin_list)
+        self.delete_plugin_btn = QPushButton(self._t('dialogs', 'delete', default='删除'))
+        self.delete_plugin_btn.clicked.connect(self.delete_selected_plugin)
+        self.load_plugin_btn = QPushButton(self._t('plugin_menu', 'load_plugin', default='加载插件'))
+        self.load_plugin_btn.clicked.connect(self._call_parent_plugin_load)
+        self.exec_plugin_btn = QPushButton(self._t('plugin_menu', 'exec_plugin', default='执行插件'))
+        self.exec_plugin_btn.clicked.connect(self._call_parent_plugin_exec)
+        btns.addWidget(self.refresh_plugin_btn)
+        btns.addWidget(self.delete_plugin_btn)
+        btns.addWidget(self.load_plugin_btn)
+        btns.addWidget(self.exec_plugin_btn)
+        btns.addStretch(1)
+        v.addLayout(btns)
+        return page
+
+    def _call_parent_plugin_load(self):
+        if getattr(self.parent_window, 'loadPlugin', None):
+            self.parent_window.loadPlugin()
+
+    def _call_parent_plugin_exec(self):
+        if getattr(self.parent_window, 'executePlugin', None):
+            self.parent_window.executePlugin()
+
+    def reload_plugin_page(self):
+        self.refresh_plugin_list()
+
+    def refresh_plugin_list(self):
+        self.plugin_list.clear()
+        plugins = plugin_manager.get_available_plugins()
+        self.plugin_list.addItems(plugins)
+
+    def delete_selected_plugin(self):
+        from PyQt6.QtWidgets import QMessageBox
+        items = self.plugin_list.selectedItems()
+        if not items:
+            QMessageBox.warning(self,
+                                self._t('messages', 'warning', default='警告'),
+                                self._t('dialogs', 'select_plugin_first', default='请先选择要删除的插件'))
+            return
+        for item in items:
+            name = item.text()
+            answer = QMessageBox.question(
+                self,
+                self._t('dialogs', 'delete', default='删除'),
+                self._t('messages', 'confirm_delete_plugin', plugin=name,
+                        default=f'确定要删除插件 {name} 吗？'),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if answer != QMessageBox.StandardButton.Yes:
+                continue
+            path = os.path.join(plugin_manager.PLUGINS_DIR, name)
+            try:
+                os.remove(path)
+                plugin_manager.remove_loaded_plugin(name)
+                self.plugin_list.takeItem(self.plugin_list.row(item))
+            except Exception as e:
+                logging.exception('删除插件失败: %s', e)
+                QMessageBox.critical(self, self._t('messages', 'error', default='错误'),
+                                     self._t('messages', 'delete_plugin_failed', error=str(e),
+                                             default=f'删除插件失败: {e}'))
+
+    # --------------------- 文件关联页（默认打开方式） ---------------------
+    def _build_assoc_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_assoc()))
+        hint = QLabel(self._t('settings',
+                              'assoc_hint',
+                              default='注册 / 注销“云墨笔记”对常见文本文件类型的默认打开方式。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        info = QLabel(self._t('settings', 'assoc_supported',
+                              default='支持类型：.txt .py .json .yaml .yml .xml .html .htm '
+                                       '.css .qss .md .markdown .ini .log .dat .js'))
+        info.setWordWrap(True)
+        v.addWidget(info)
+
+        v.addSpacing(12)
+        g1 = QGridLayout()
+        self.register_assoc_btn = QPushButton(self._t('system_menu', 'register_assoc', default='注册文件关联'))
+        self.register_assoc_btn.clicked.connect(self.register_assoc)
+        self.unregister_assoc_btn = QPushButton(self._t('system_menu', 'unregister_assoc', default='注销文件关联'))
+        self.unregister_assoc_btn.clicked.connect(self.unregister_assoc)
+        g1.addWidget(self.register_assoc_btn, 0, 0)
+        g1.addWidget(self.unregister_assoc_btn, 0, 1)
+        v.addLayout(g1)
+        v.addStretch(1)
+        return page
+
+    def register_assoc(self):
+        from PyQt6.QtWidgets import QMessageBox
+        reply = QMessageBox.question(
+            self,
+            self._t('messages', 'confirm_register_assoc_title', default='确认注册'),
+            self._t('messages', 'confirm_register_assoc'),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            ok = system_integration.register_file_associations()
+        except Exception as e:
+            logging.exception('注册文件关联失败')
+            ok = False
+        if ok:
+            QMessageBox.information(self, self._t('messages', 'success', default='成功'),
+                                    self._t('messages', 'register_assoc_success'))
+        else:
+            QMessageBox.critical(self, self._t('messages', 'failed', default='失败'),
+                                 self._t('messages', 'register_assoc_failed'))
+
+    def unregister_assoc(self):
+        from PyQt6.QtWidgets import QMessageBox
+        reply = QMessageBox.question(
+            self,
+            self._t('messages', 'confirm_unregister_assoc_title', default='确认注销'),
+            self._t('messages', 'confirm_unregister_assoc'),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            ok = system_integration.unregister_file_associations()
+        except Exception as e:
+            logging.exception('注销文件关联失败')
+            ok = False
+        if ok:
+            QMessageBox.information(self, self._t('messages', 'success', default='成功'),
+                                    self._t('messages', 'unregister_assoc_success'))
+        else:
+            QMessageBox.critical(self, self._t('messages', 'failed', default='失败'),
+                                 self._t('messages', 'unregister_assoc_failed'))
+
+    # --------------------- 语言页 ---------------------
+    def _build_language_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_language()))
+        hint = QLabel(self._t('settings',
+                              'language_hint',
+                              default='切换界面语言。切换后需要重启应用才能完全生效。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        row = QHBoxLayout()
+        row.addWidget(QLabel(self._t('settings', 'language_label', default='界面语言：')))
+        self.lang_combo = QComboBox()
+        row.addWidget(self.lang_combo, 1)
+        self.apply_language_btn = QPushButton(self._t('settings', 'apply_language_btn', default='应用并重启'))
+        self.apply_language_btn.clicked.connect(self.apply_language_selection)
+        row.addWidget(self.apply_language_btn)
+        v.addLayout(row)
+        v.addStretch(1)
+        return page
+
+    def _reload_language_page(self):
+        self.lang_combo.clear()
+        self._lang_codes = []
+        langs = self.lang_mgr.get_available_languages()
+        current = config_manager.get('language', 'zh-CN')
+        order = [c for c in langs]  # 保持语言管理器定义的顺序
+        for code in order:
+            self._lang_codes.append(code)
+            self.lang_combo.addItem(langs[code])
+        if current in self._lang_codes:
+            self.lang_combo.setCurrentIndex(self._lang_codes.index(current))
+
+    def apply_language_selection(self):
+        idx = self.lang_combo.currentIndex()
+        if idx < 0 or idx >= len(self._lang_codes):
+            logging.warning('未选择语言')
+            return
+        code = self._lang_codes[idx]
+        # 复用主窗口的切换逻辑（确认 + 优雅重启）
+        if getattr(self.parent_window, 'changeLanguage', None):
+            self.parent_window.changeLanguage(code)
+
+    # --------------------- 日志页 ---------------------
+    def _build_log_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_logs()))
+        hint = QLabel(self._t('settings',
+                              'log_hint',
+                              default='清理位于日志目录下的运行日志文件。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+        self.clear_logs_btn = QPushButton(self._t('system_menu', 'clear_logs', default='清理日志'))
+        self.clear_logs_btn.clicked.connect(self.clear_logs)
+        v.addWidget(self.clear_logs_btn)
+        v.addStretch(1)
+        return page
+
+    def clear_logs(self):
+        if getattr(self.parent_window, 'clearLogs', None):
+            self.parent_window.clearLogs()
+
+    # --------------------- 高级/其它页 ---------------------
+    def _build_misc_page(self):
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.addWidget(self._section_title(self._t_advanced()))
+        hint = QLabel(self._t('settings', 'misc_hint',
+                              default='其余杂项配置。勾选后点击“保存选项”写入配置文件。'))
+        hint.setWordWrap(True)
+        v.addWidget(hint)
+
+        self.chk_syntax_highlight = QCheckBox(self._t('settings', 'misc_syntax_highlight', default='启用语法高亮'))
+        self.chk_syntax_check = QCheckBox(self._t('settings', 'misc_syntax_check', default='启用自动语法检查'))
+        self.chk_autosave = QCheckBox(self._t('settings', 'misc_auto_save', default='启用自动保存'))
+        self.chk_backup = QCheckBox(self._t('settings', 'misc_backup', default='启用文件备份'))
+        for chk in (self.chk_syntax_highlight, self.chk_syntax_check,
+                    self.chk_autosave, self.chk_backup):
+            v.addWidget(chk)
+
+        v.addSpacing(8)
+        interval_row = QHBoxLayout()
+        interval_row.addWidget(QLabel(self._t('settings', 'misc_interval', default='自动保存间隔(秒)：')))
+        self.spin_interval = QSpinBox()
+        self.spin_interval.setRange(5, 86400)
+        self.spin_interval.setSuffix(' s')
+        interval_row.addWidget(self.spin_interval)
+        interval_row.addStretch(1)
+        v.addLayout(interval_row)
+
+        self.save_misc_btn = QPushButton(self._t('settings', 'save_misc_btn', default='保存选项'))
+        self.save_misc_btn.clicked.connect(self.save_misc_options)
+        v.addWidget(self.save_misc_btn)
+        v.addStretch(1)
+        return page
+
+    def _reload_misc_page(self):
+        self.chk_syntax_highlight.setChecked(bool(config_manager.get('syntax_highlighting_enabled', True)))
+        self.chk_syntax_check.setChecked(bool(config_manager.get('syntax_checking_enabled', True)))
+        self.chk_autosave.setChecked(bool(config_manager.get('auto_save_enabled', False)))
+        self.chk_backup.setChecked(bool(config_manager.get('backup_enabled', True)))
+        self.spin_interval.setValue(int(config_manager.get('auto_save_interval', 300)))
+
+    def save_misc_options(self):
+        config_manager.set('syntax_highlighting_enabled', self.chk_syntax_highlight.isChecked())
+        config_manager.set('syntax_checking_enabled', self.chk_syntax_check.isChecked())
+        config_manager.set('auto_save_enabled', self.chk_autosave.isChecked())
+        config_manager.set('backup_enabled', self.chk_backup.isChecked())
+        config_manager.set('auto_save_interval', self.spin_interval.value())
+        QMessageBox.information(self, self._t('messages', 'success', default='成功'),
+                                self._t('settings', 'misc_saved', default='高级选项已保存。'))
+
+    # --------------------- 统一刷新 ---------------------
+    def reload_all(self):
+        self._load_theme_page()
+        self._reload_font_page()
+        self.reload_plugin_page()
+        self._reload_language_page()
+        self._reload_misc_page()
+
+
+# 便捷函数：弹出统一样式设置窗口（供菜单栏入口调用）。
+def open_settings_dialog(parent=None):
+    """弹出统一样式设置窗口。"""
+    dialog = SettingsDialog(parent)
+    dialog.exec()
+    return dialog

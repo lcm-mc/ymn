@@ -10,7 +10,8 @@
         "system": "系統 (&S)",
         "theme": "主題 (&T)",
         "plugin": "插件 (&P)",
-        "language": "語言 (&L)"
+        "language": "語言 (&L)",
+        "settings": "設定 (&S)"
     },
     "file_menu": {
         "new": "開新檔 (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "麻煩你先揀要剷嘅插件",
         "confirm_delete_plugin": "你真係想剷走插件 {plugin} 呀？",
         "find_previous": "搵上一個",
-        "highlight_all": "成個highlight晒"
+        "highlight_all": "成個highlight晒",
+        "settings": "設定"
     },
     "messages": {
         "confirm_register_assoc": "真係要登記檔案關聯？咁會令雲墨筆記成為支援檔案類型嘅預設開啟程式之一。\n\n支援嘅檔案類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "雲墨筆記需要用到Apple Events先至可以同其他程式互動",
         "calendar_desc": "雲墨筆記需要用到行事曆先至做到提醒功能",
         "photo_library_desc": "雲墨筆記需要用到相片圖庫先至可以插入圖片"
+    },
+    "settings": {
+        "section_theme": "外觀同主題",
+        "section_font": "字體",
+        "section_plugin": "外掛程式",
+        "section_assoc": "預設開啟方式",
+        "section_language": "語言",
+        "section_logs": "日誌維護",
+        "section_advanced": "進階選項",
+        "theme_hint": "揀應用程式嘅主題，切換後即刻生效並儲存。",
+        "theme_label": "主題：",
+        "font_hint": "設定編輯器入面顯示嘅字體。",
+        "current_font": "而家字體：",
+        "choose_font_btn": "揀字體...",
+        "plugin_hint": "睇 / 管理外掛程式目錄入面嘅外掛程式。",
+        "assoc_hint": "註冊 / 註銷「雲墨筆記」對常見文字檔案類型嘅預設開啟方式。",
+        "assoc_supported": "支援類型:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "切換介面語言。切換後要重新啟動應用程式先至完全生效。",
+        "language_label": "介面語言：",
+        "apply_language_btn": "套用並重新啟動",
+        "log_hint": "清理位於日誌目錄下嘅執行日誌檔案。",
+        "misc_hint": "其餘雜項設定，剔選後撳「儲存選項」寫入設定檔。",
+        "misc_syntax_highlight": "啟用語法高亮",
+        "misc_syntax_check": "啟用自動語法檢查",
+        "misc_auto_save": "啟用自動儲存",
+        "misc_backup": "啟用檔案備份",
+        "misc_interval": "自動儲存間隔(秒)：",
+        "save_misc_btn": "儲存選項",
+        "misc_saved": "進階選項已儲存。"
     }
 }

@@ -10,7 +10,8 @@
         "system": "Hingz (&S)",
         "theme": "Yienghsiengq (&T)",
         "plugin": "Buhgya (&P)",
-        "language": "Vah (&L)"
+        "language": "Vah (&L)",
+        "settings": "Sietdingh (&S)"
     },
     "file_menu": {
         "new": "Moq (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Lij buhgya aeu lai daeng",
         "confirm_delete_plugin": "Dwg mwngz aeu lai buhgya {plugin}?",
         "find_previous": "Ra rongwnq",
-        "highlight_all": "Lij yiengh caez"
+        "highlight_all": "Lij yiengh caez",
+        "settings": "Sietdingh"
     },
     "messages": {
         "confirm_register_assoc": "Dwg mwngz aeu gaej swzgiuj hai? Yunmo Note guh aen hai swzgiuj.\n\nSwzgiuj ndaej: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note aeu Apple Events doxgya",
         "calendar_desc": "Yunmo Note aeu calaenz",
         "photo_library_desc": "Yunmo Note aeu gij doeng"
+    },
+    "settings": {
+        "section_theme": "Yiengh & Cujdiz",
+        "section_font": "Swhdij",
+        "section_plugin": "Plug-in",
+        "section_assoc": "Fap Hai",
+        "section_language": "Vah",
+        "section_logs": "Log Cawzleix",
+        "section_advanced": "Siencin Senhdang",
+        "theme_hint": "Genj cujdiz app neix. Doiqvaq leux couh hawj ndaej gaenjndei.",
+        "theme_label": "Cujdiz:",
+        "font_hint": "Sietdingh swhdij yungh youq editor neix.",
+        "current_font": "Swhdij seizneix:",
+        "choose_font_btn": "Genj Swhdij...",
+        "plugin_hint": "Yawj / guenj plug-in youq plug-in mauxloh neix.",
+        "assoc_hint": "Danghnaeuh / caenx “Yunmo Note” guh fap hai ndaejdingh vwnzgieng leix.",
+        "assoc_supported": "Leix daiz:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Doiqvah vah minz. Aeu baez doihhwnj app leux couh ndei.",
+        "language_label": "Vah minz:",
+        "apply_language_btn": "Yungh leux doihhwnj",
+        "log_hint": "Cingjceh log vwnzgieng youq log mauxloh neix.",
+        "misc_hint": "Gizyawz senhdang. Guh gouq leux naenq “Cawz Senhdang” hawj sijhaeuj configuration vwnzgieng.",
+        "misc_syntax_highlight": "Hai yungh yawj vah swhliuh",
+        "misc_syntax_check": "Hai yungh swhliuh cazyawj swhgeij",
+        "misc_auto_save": "Hai yungh swhgeij cawz",
+        "misc_backup": "Hai yungh vwnzgieng cawzbieng",
+        "misc_interval": "Swhgeij cawz gak seizgan (miux):",
+        "save_misc_btn": "Cawz Senhdang",
+        "misc_saved": "Siencin senhdang cawz leux."
     }
 }

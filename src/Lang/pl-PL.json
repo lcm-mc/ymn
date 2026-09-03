@@ -10,7 +10,8 @@
         "system": "System (&S)",
         "theme": "Motyw (&T)",
         "plugin": "Wtyczka (&P)",
-        "language": "Język (&L)"
+        "language": "Język (&L)",
+        "settings": "Ustawienia (&S)"
     },
     "file_menu": {
         "new": "Nowy (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Najpierw wybierz wtyczkę do usunięcia",
         "confirm_delete_plugin": "Czy na pewno chcesz usunąć wtyczkę {plugin}?",
         "find_previous": "Znajdź poprzedni",
-        "highlight_all": "Podświetl wszystko"
+        "highlight_all": "Podświetl wszystko",
+        "settings": "Ustawienia"
     },
     "messages": {
         "confirm_register_assoc": "Czy na pewno chcesz zarejestrować skojarzenia plików? Spowoduje to, że Cloud Ink Notes stanie się jedną z domyślnych aplikacji dla obsługiwanych typów plików.\n\nObsługiwane typy plików: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note wymaga dostępu do zdarzeń Apple Events, aby współdziałać z innymi aplikacjami",
         "calendar_desc": "Yunmo Note wymaga dostępu do kalendarza, aby zapewnić funkcje przypomnień",
         "photo_library_desc": "Yunmo Note wymaga dostępu do biblioteki zdjęć, aby wstawiać obrazy"
+    },
+    "settings": {
+        "section_theme": "Wygląd i motyw",
+        "section_font": "Czcionka",
+        "section_plugin": "Wtyczki",
+        "section_assoc": "Domyślne otwieranie",
+        "section_language": "Język",
+        "section_logs": "Konserwacja dzienników",
+        "section_advanced": "Opcje zaawansowane",
+        "theme_hint": "Wybierz motyw aplikacji. Zmiana jest stosowana i zapisywana natychmiast.",
+        "theme_label": "Motyw:",
+        "font_hint": "Ustaw czcionkę używaną w edytorze.",
+        "current_font": "Bieżąca czcionka:",
+        "choose_font_btn": "Wybierz czcionkę...",
+        "plugin_hint": "Wyświetl / zarządzaj wtyczkami w katalogu wtyczek.",
+        "assoc_hint": "Zarejestruj / wyrejestruj „Yunmo Note” jako domyślny program do otwierania typowych plików tekstowych.",
+        "assoc_supported": "Obsługiwane typy:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Zmień język interfejsu. Aby zmiana w pełni zadziałała, wymagany jest restart aplikacji.",
+        "language_label": "Język interfejsu:",
+        "apply_language_btn": "Zastosuj i uruchom ponownie",
+        "log_hint": "Wyczyść pliki dziennika działania w katalogu dzienników.",
+        "misc_hint": "Pozostałe opcje. Zaznacz pola i kliknij „Zapisz opcje”, aby zapisać je w pliku konfiguracyjnym.",
+        "misc_syntax_highlight": "Włącz podświetlanie składni",
+        "misc_syntax_check": "Włącz automatyczne sprawdzanie składni",
+        "misc_auto_save": "Włącz autozapisywanie",
+        "misc_backup": "Włącz tworzenie kopii zapasowych plików",
+        "misc_interval": "Interwał autozapisu (sekundy):",
+        "save_misc_btn": "Zapisz opcje",
+        "misc_saved": "Opcje zaawansowane zostały zapisane."
     }
 }

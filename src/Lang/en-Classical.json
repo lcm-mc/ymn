@@ -10,7 +10,8 @@
         "system": "System (&S)",
         "theme": "Theme (&T)",
         "plugin": "Plugin (&P)",
-        "language": "Language (&L)"
+        "language": "Language (&L)",
+        "settings": "Settings (&S)"
     },
     "file_menu": {
         "new": "New (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Pray select a plugin to delete first",
         "confirm_delete_plugin": "Art thou certain thou wishest to delete plugin {plugin}?",
         "find_previous": "Find Previous",
-        "highlight_all": "Highlight All"
+        "highlight_all": "Highlight All",
+        "settings": "Settings"
     },
     "messages": {
         "confirm_register_assoc": "Are you certain you wish to register file associations? This shall configure Cloud Ink Notes as one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note needeth access to Apple Events to interact with other applications",
         "calendar_desc": "Yunmo Note needeth access to the calendar to provide reminder features",
         "photo_library_desc": "Yunmo Note needeth access to the photo library to insert images"
+    },
+    "settings": {
+        "section_theme": "Garb & Theme",
+        "section_font": "Lettering",
+        "section_plugin": "Plugins",
+        "section_assoc": "Wonted Opening",
+        "section_language": "Tongue",
+        "section_logs": "The Keeping of the Logs",
+        "section_advanced": "Graver Matters",
+        "theme_hint": "Choose the app's theme; it taketh effect forthwith and is kept.",
+        "theme_label": "Theme:",
+        "font_hint": "Set the lettering shown in the editor.",
+        "current_font": "The present lettering:",
+        "choose_font_btn": "Choose Lettering...",
+        "plugin_hint": "Behold / govern the plugins in the plugins' directory.",
+        "assoc_hint": "Enregister / disenregister “Yunmo Note” as the wonted opener of common text files.",
+        "assoc_supported": "Kinds sustained:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Change the tongue of the interface. Thou must restart the app ere the change be wholly in force.",
+        "language_label": "Tongue of the interface:",
+        "apply_language_btn": "Apply & Restart",
+        "log_hint": "Purge the run-logs within the log directory.",
+        "misc_hint": "Other sundry matters. Mark the boxes and click “Save Options” to write them into the config file.",
+        "misc_syntax_highlight": "Enable the marking of syntax",
+        "misc_syntax_check": "Enable the automatic examination of syntax",
+        "misc_auto_save": "Enable saving of itself",
+        "misc_backup": "Enable the keeping of copies",
+        "misc_interval": "The space betwixt saveth of itself (seconds):",
+        "save_misc_btn": "Save Options",
+        "misc_saved": "The graver matters are saved."
     }
 }

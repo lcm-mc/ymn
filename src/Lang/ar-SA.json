@@ -10,7 +10,8 @@
         "system": "النظام (&S)",
         "theme": "المظهر (&T)",
         "plugin": "إضافة (&P)",
-        "language": "اللغة (&L)"
+        "language": "اللغة (&L)",
+        "settings": "الإعدادات (&S)"
     },
     "file_menu": {
         "new": "جديد (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "يرجى اختيار الإضافة المراد حذفها أولاً",
         "confirm_delete_plugin": "هل أنت متأكد من حذف الإضافة {plugin}؟",
         "find_previous": "البحث عن السابق",
-        "highlight_all": "تظليل الكل"
+        "highlight_all": "تظليل الكل",
+        "settings": "الإعدادات"
     },
     "messages": {
         "confirm_register_assoc": "هل أنت متأكد من تسجيل ارتباطات الملفات؟ سيجعل هذا يونمو نوت التطبيق الافتراضي لفتح أنواع الملفات المدعومة.\n\nأنواع الملفات المدعومة: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "يحتاج يونمو نوت إلى الوصول إلى Apple Events للتفاعل مع التطبيقات الأخرى",
         "calendar_desc": "يحتاج يونمو نوت إلى الوصول إلى التقويم لوظائف التذكير",
         "photo_library_desc": "يحتاج يونمو نوت إلى الوصول إلى مكتبة الصور لإدراج الصور"
+    },
+    "settings": {
+        "section_theme": "المظهر والسمة",
+        "section_font": "الخط",
+        "section_plugin": "الإضافات",
+        "section_assoc": "الفتح الافتراضي",
+        "section_language": "اللغة",
+        "section_logs": "صيانة السجلات",
+        "section_advanced": "خيارات متقدمة",
+        "theme_hint": "اختر سمة التطبيق. يُطبَّق التغيير ويُحفظ فوراً.",
+        "theme_label": "السمة:",
+        "font_hint": "حدد الخط المستخدم في المحرر.",
+        "current_font": "الخط الحالي:",
+        "choose_font_btn": "اختر خطاً...",
+        "plugin_hint": "عرض / إدارة الإضافات في مجلد الإضافات.",
+        "assoc_hint": "تسجيل / إلغاء تسجيل «يونمو نوت» كبرنامج افتتاح افتراضي لأنواع ملفات النصوص الشائعة.",
+        "assoc_supported": "الأنواع المدعومة:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "بدّل لغة الواجهة. يتطلب التغيير إعادة تشغيل التطبيق ليصبح سارياً بالكامل.",
+        "language_label": "لغة الواجهة:",
+        "apply_language_btn": "تطبيق وإعادة تشغيل",
+        "log_hint": "امسح ملفات سجلات التشغيل الموجودة في مجلد السجلات.",
+        "misc_hint": "إعدادات متفرقة أخرى. علّم المربعات ثم انقر «حفظ الخيارات» لكتابتها في ملف الإعدادات.",
+        "misc_syntax_highlight": "تفعيل تلوين الصياغة",
+        "misc_syntax_check": "تفعيل الفحص التلقائي للصياغة",
+        "misc_auto_save": "تفعيل الحفظ التلقائي",
+        "misc_backup": "تفعيل النسخ الاحتياطي للملفات",
+        "misc_interval": "الفاصل الزمني للحفظ التلقائي (ثوانٍ):",
+        "save_misc_btn": "حفظ الخيارات",
+        "misc_saved": "تم حفظ الخيارات المتقدمة."
     }
 }

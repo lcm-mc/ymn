@@ -10,7 +10,8 @@
         "system": "系統 (&S)",
         "theme": "主題 (&T)",
         "plugin": "插件 (&P)",
-        "language": "語言 (&L)"
+        "language": "語言 (&L)",
+        "settings": "設定 (&S)"
     },
     "file_menu": {
         "new": "新建 (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "請先選擇欲刪除之插件",
         "confirm_delete_plugin": "汝確定欲刪除插件 {plugin} 乎？",
         "find_previous": "尋覓上個",
-        "highlight_all": "全部高亮"
+        "highlight_all": "全部高亮",
+        "settings": "設定"
     },
     "messages": {
         "confirm_register_assoc": "汝確定欲註冊卷帙關聯乎？此將使雲墨劄記成為支援卷帙類型之默認開啟方式之一。\n\n支援之卷帙類型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "雲墨劄記需存取Apple Events以與他應用互動",
         "calendar_desc": "雲墨劄記需存取日曆以行提醒之能",
         "photo_library_desc": "雲墨劄記需存取相庫以插入圖像"
+    },
+    "settings": {
+        "section_theme": "儀表與觀瞻",
+        "section_font": "字體",
+        "section_plugin": "插件",
+        "section_assoc": "預設開啟之法",
+        "section_language": "語言",
+        "section_logs": "誌籍之治",
+        "section_advanced": "高級之設",
+        "theme_hint": "擇應用之主題，易之即效而存焉。",
+        "theme_label": "主題：",
+        "font_hint": "定編輯器所顯之字體。",
+        "current_font": "今用字體：",
+        "choose_font_btn": "擇字體...",
+        "plugin_hint": "覽 / 治插件目錄中之插件。",
+        "assoc_hint": "註冊 / 註銷「雲墨筆記」為常見文本卷帙之預設開啟者。",
+        "assoc_supported": "所容之屬:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "易界面之語言。易後須重啟應用，方得盡效。",
+        "language_label": "界面語言：",
+        "apply_language_btn": "施用並重啟",
+        "log_hint": "清誌籍目錄下之運行日誌卷帙。",
+        "misc_hint": "其餘雜設，勾選後點「儲存選項」以書入配置卷帙。",
+        "misc_syntax_highlight": "啟用語法標色",
+        "misc_syntax_check": "啟用自動語法稽察",
+        "misc_auto_save": "啟用自動儲存",
+        "misc_backup": "啟用卷帙備份",
+        "misc_interval": "自動儲存間隔(秒)：",
+        "save_misc_btn": "儲存選項",
+        "misc_saved": "高級之設已存。"
     }
 }

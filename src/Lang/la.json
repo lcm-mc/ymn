@@ -10,7 +10,8 @@
         "system": "Systema (&S)",
         "theme": "Thema (&T)",
         "plugin": "Modulus (&P)",
-        "language": "Lingua (&L)"
+        "language": "Lingua (&L)",
+        "settings": "Optiones (&S)"
     },
     "file_menu": {
         "new": "Novus (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Elige primum modulum delendum",
         "confirm_delete_plugin": "Certo vis delere modulum {plugin}?",
         "find_previous": "Priorem invenire",
-        "highlight_all": "Omnia illuminare"
+        "highlight_all": "Omnia illuminare",
+        "settings": "Optiones"
     },
     "messages": {
         "confirm_register_assoc": "Certo vis consociationem fasciculorum constituere? Yunmo Nota fiet aperito defalta pro generibus fasciculorum.\n\nGenera suffulta: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Nota petit accessum ad Apple Events ad commercium cum aliis applicationibus",
         "calendar_desc": "Yunmo Nota petit accessum ad calendarium ad functiones admonitionis",
         "photo_library_desc": "Yunmo Nota petit accessum ad bibliothecam imaginum ad imagines inserendas"
+    },
+    "settings": {
+        "section_theme": "Habitus et thema",
+        "section_font": "Litterae",
+        "section_plugin": "Adiectamenta",
+        "section_assoc": "Apertio solita",
+        "section_language": "Lingua",
+        "section_logs": "Custodia actorum",
+        "section_advanced": "Optiones provectae",
+        "theme_hint": "Elige thema applicationis. Mutatio statim valet et servatur.",
+        "theme_label": "Thema:",
+        "font_hint": "Pone litteras quibus editor utitur.",
+        "current_font": "Litterae praesentes:",
+        "choose_font_btn": "Elige litteras...",
+        "plugin_hint": "Vide / rege adiectamenta in directorio adiectamentorum.",
+        "assoc_hint": "Adscribe / delege \"Yunmo Note\" tamquam apertorem solitum vulgarium generum fasciculorum textus.",
+        "assoc_supported": "Genera adiuta:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Muta linguam superficiei. Opus est applicationem rursus incipere ut plene valeat.",
+        "language_label": "Lingua superficiei:",
+        "apply_language_btn": "Applica et rursus incipe",
+        "log_hint": "Purgato acta cursualia in directorio actorum.",
+        "misc_hint": "Ceterae optiones. Nota quadrata et preme \"Serva optiones\" ut in fasciculo configurationis scribantur.",
+        "misc_syntax_highlight": "Illustrationem syntaxis erige",
+        "misc_syntax_check": "Inspectionem syntaxis sponte factam erige",
+        "misc_auto_save": "Servationem sponte factam erige",
+        "misc_backup": "Copian fasciculorum erige",
+        "misc_interval": "Intervallum servationis sponte factae (secunda):",
+        "save_misc_btn": "Serva optiones",
+        "misc_saved": "Optiones provectae servatae sunt."
     }
 }

@@ -10,7 +10,8 @@
         "system": "System (&S)",
         "theme": "Theme (&T)",
         "plugin": "Plugin (&P)",
-        "language": "Language (&L)"
+        "language": "Language (&L)",
+        "settings": "Settings (&S)"
     },
     "file_menu": {
         "new": "New (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Please select a plugin to delete first",
         "confirm_delete_plugin": "Are you sure you want to delete plugin {plugin}?",
         "find_previous": "Find Previous",
-        "highlight_all": "Highlight All"
+        "highlight_all": "Highlight All",
+        "settings": "Settings"
     },
     "messages": {
         "confirm_register_assoc": "Are you sure you want to register file associations? This will make Cloud Ink Notes one of the default applications for supported file types.\n\nSupported file types: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note needs access to Apple Events to interact with other applications",
         "calendar_desc": "Yunmo Note needs access to the calendar to provide reminder features",
         "photo_library_desc": "Yunmo Note needs access to the photo library to insert images"
+    },
+    "settings": {
+        "section_theme": "Appearance & Theme",
+        "section_font": "Font",
+        "section_plugin": "Plugins",
+        "section_assoc": "Default File Associations",
+        "section_language": "Language",
+        "section_logs": "Log Maintenance",
+        "section_advanced": "Advanced Options",
+        "theme_hint": "Select the app theme. Changes apply and are saved immediately.",
+        "theme_label": "Theme:",
+        "font_hint": "Set the font used in the editor.",
+        "current_font": "Current font:",
+        "choose_font_btn": "Choose Font...",
+        "plugin_hint": "View / manage plugins in the plugins directory.",
+        "assoc_hint": "Register / unregister “Yunmo Note” as the default opener for common text file types.",
+        "assoc_supported": "Supported types:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Switch the interface language. A restart is required for the change to take full effect.",
+        "language_label": "Interface language:",
+        "apply_language_btn": "Apply & Restart",
+        "log_hint": "Clear the runtime log files in the log directory.",
+        "misc_hint": "Miscellaneous options. Tick the boxes and click “Save Options” to write them to the config file.",
+        "misc_syntax_highlight": "Enable syntax highlighting",
+        "misc_syntax_check": "Enable automatic syntax checking",
+        "misc_auto_save": "Enable auto-save",
+        "misc_backup": "Enable file backup",
+        "misc_interval": "Auto-save interval (seconds):",
+        "save_misc_btn": "Save Options",
+        "misc_saved": "Advanced options saved."
     }
 }

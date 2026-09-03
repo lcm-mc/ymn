@@ -10,7 +10,8 @@
         "system": "システム (&S)",
         "theme": "テーマ (&T)",
         "plugin": "プラグイン (&P)",
-        "language": "言語 (&L)"
+        "language": "言語 (&L)",
+        "settings": "設定 (&S)"
     },
     "file_menu": {
         "new": "新規 (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "削除するプラグインを先に選択してください",
         "confirm_delete_plugin": "プラグイン {plugin} を削除しますか？",
         "find_previous": "前を検索",
-        "highlight_all": "すべてハイライト"
+        "highlight_all": "すべてハイライト",
+        "settings": "設定"
     },
     "messages": {
         "confirm_register_assoc": "ファイルの関連付けを登録しますか？これにより、Cloud Ink Notes がサポートされているファイルタイプのデフォルトアプリケーションの一つになります。\n\nサポートされているファイルタイプ：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note が他のアプリケーションと連携するには Apple Events へのアクセスが必要です",
         "calendar_desc": "Yunmo Note がリマインダー機能を提供するにはカレンダーへのアクセスが必要です",
         "photo_library_desc": "Yunmo Note が画像を挿入するには写真ライブラリへのアクセスが必要です"
+    },
+    "settings": {
+        "section_theme": "外観とテーマ",
+        "section_font": "フォント",
+        "section_plugin": "プラグイン",
+        "section_assoc": "既定の開き方",
+        "section_language": "言語",
+        "section_logs": "ログ管理",
+        "section_advanced": "詳細オプション",
+        "theme_hint": "アプリのテーマを選択します。変更は直ちに適用され保存されます。",
+        "theme_label": "テーマ：",
+        "font_hint": "エディターで表示するフォントを設定します。",
+        "current_font": "現在のフォント：",
+        "choose_font_btn": "フォントを選択...",
+        "plugin_hint": "プラグインディレクトリ内のプラグインを表示 / 管理します。",
+        "assoc_hint": "「Yunmo Note」を一般的なテキストファイル形式の既定の開き方として登録 / 登録解除します。",
+        "assoc_supported": "対応形式:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "インターフェースの言語を切り替えます。完全に反映するにはアプリの再起動が必要です。",
+        "language_label": "インターフェース言語：",
+        "apply_language_btn": "適用して再起動",
+        "log_hint": "ログディレクトリにある実行ログファイルを削除します。",
+        "misc_hint": "その他の各種設定。チェックを付けて「オプションを保存」をクリックすると設定ファイルに書き込まれます。",
+        "misc_syntax_highlight": "構文ハイライトを有効にする",
+        "misc_syntax_check": "自動構文チェックを有効にする",
+        "misc_auto_save": "自動保存を有効にする",
+        "misc_backup": "ファイルのバックアップを有効にする",
+        "misc_interval": "自動保存の間隔（秒）：",
+        "save_misc_btn": "オプションを保存",
+        "misc_saved": "詳細オプションを保存しました。"
     }
 }

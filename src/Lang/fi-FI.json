@@ -10,7 +10,8 @@
         "system": "Järjestelmä (&S)",
         "theme": "Teema (&T)",
         "plugin": "Liitännäinen (&P)",
-        "language": "Kieli (&L)"
+        "language": "Kieli (&L)",
+        "settings": "Asetukset (&S)"
     },
     "file_menu": {
         "new": "Uusi (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Valitse ensin poistettava liitännäinen",
         "confirm_delete_plugin": "Haluatko varmasti poistaa liitännäisen {plugin}?",
         "find_previous": "Etsi edellinen",
-        "highlight_all": "Korosta kaikki"
+        "highlight_all": "Korosta kaikki",
+        "settings": "Asetukset"
     },
     "messages": {
         "confirm_register_assoc": "Haluatko varmasti rekisteröidä tiedostoyhdistykset? Tämä tekee Cloud Ink Notesista yhden oletussovelluksista tuetuille tiedostotyypeille.\n\nTuetut tiedostotyypit: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note tarvitsee pääsyn Apple Events -tapahtumiin ollakseen vuorovaikutuksessa muiden sovellusten kanssa",
         "calendar_desc": "Yunmo Note tarvitsee pääsyn kalenteriin tarjotakseen muistutustoimintoja",
         "photo_library_desc": "Yunmo Note tarvitsee pääsyn valokuvakirjastoon lisätäkseen kuvia"
+    },
+    "settings": {
+        "section_theme": "Ulkoasu ja teema",
+        "section_font": "Fontti",
+        "section_plugin": "Liitännäiset",
+        "section_assoc": "Oletusavaus",
+        "section_language": "Kieli",
+        "section_logs": "Lokien ylläpito",
+        "section_advanced": "Lisäasetukset",
+        "theme_hint": "Valitse sovelluksen teema. Muutos otetaan käyttöön ja tallennetaan heti.",
+        "theme_label": "Teema:",
+        "font_hint": "Aseta editorissa käytettävä fontti.",
+        "current_font": "Nykyinen fontti:",
+        "choose_font_btn": "Valitse fontti...",
+        "plugin_hint": "Näytä / hallinnoi liitännäisiä liitännäiskansiossa.",
+        "assoc_hint": "Rekisteröi / poista rekisteröinti: „Yunmo Note“ yleisten tekstitiedostotyyppien oletusavaajana.",
+        "assoc_supported": "Tuetut tyypit:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Vaihda käyttöliittymän kieltä. Muutos vaatii sovelluksen uudelleenkäynnistyksen tullakseen täysin voimaan.",
+        "language_label": "Käyttöliittymän kieli:",
+        "apply_language_btn": "Käytä ja käynnistä uudelleen",
+        "log_hint": "Tyhjennä lokihakemiston ajonaikaiset lokitiedostot.",
+        "misc_hint": "Muut sekalaiset asetukset. Valitse ruudut ja napsauta „Tallenna asetukset“ kirjoittaaksesi ne asetustiedostoon.",
+        "misc_syntax_highlight": "Ota syntaksin korostus käyttöön",
+        "misc_syntax_check": "Ota automaattinen syntaksintarkistus käyttöön",
+        "misc_auto_save": "Ota automaattinen tallennus käyttöön",
+        "misc_backup": "Ota tiedostojen varmuuskopiointi käyttöön",
+        "misc_interval": "Automaattisen tallennuksen väli (sekunteina):",
+        "save_misc_btn": "Tallenna asetukset",
+        "misc_saved": "Lisäasetukset tallennettu."
     }
 }

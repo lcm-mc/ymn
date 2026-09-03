@@ -10,7 +10,8 @@
         "system": "Sistemo (&S)",
         "theme": "Etoso (&T)",
         "plugin": "Kromprogramo (&P)",
-        "language": "Lingvo (&L)"
+        "language": "Lingvo (&L)",
+        "settings": "Agordoj (&S)"
     },
     "file_menu": {
         "new": "Nova (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Bonvolu unue elekti la kromprogramon por forigi",
         "confirm_delete_plugin": "Ĉu vi certe volas forigi la kromprogramon {plugin}?",
         "find_previous": "Serĉi antaŭan",
-        "highlight_all": "Emfazi ĉion"
+        "highlight_all": "Emfazi ĉion",
+        "settings": "Agordoj"
     },
     "messages": {
         "confirm_register_assoc": "Ĉu vi certe volas registri dosierajn asociojn? Tio faros Yunmo Noto la defaŭlta malfermilo por subtenataj dosiertipoj.\n\nSubtenataj dosiertipoj: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Noto bezonas aliron al Apple Events por interagi kun aliaj aplikoj",
         "calendar_desc": "Yunmo Noto bezonas aliron al la kalendaro por memorigaj funkcioj",
         "photo_library_desc": "Yunmo Noto bezonas aliron al la fotaro por enmeti bildojn"
+    },
+    "settings": {
+        "section_theme": "Aspekto kaj etoso",
+        "section_font": "Tiparo",
+        "section_plugin": "Kromaĵoj",
+        "section_assoc": "Implicita malfermado",
+        "section_language": "Lingvo",
+        "section_logs": "Prizorgado de protokoloj",
+        "section_advanced": "Altnivelaj agordoj",
+        "theme_hint": "Elektu la etoson de la aplikaĵo. La ŝanĝo tuj validiĝas kaj konserviĝas.",
+        "theme_label": "Etoso:",
+        "font_hint": "Agordu la tiparon uzatan en la redaktilo.",
+        "current_font": "Nuna tiparo:",
+        "choose_font_btn": "Elekti tiparon...",
+        "plugin_hint": "Vidi / administri la kromaĵojn en la kromaĵa dosierujo.",
+        "assoc_hint": "Registri / malregistri „Yunmo Note“ kiel implicitan malfermilon por oftaj tekstdosieraj tipoj.",
+        "assoc_supported": "Subtenataj tipoj:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Ŝanĝu la lingvon de la interfaco. Por plena efiko necesas restartigi la aplikaĵon.",
+        "language_label": "Interfaca lingvo:",
+        "apply_language_btn": "Apliki kaj restartigi",
+        "log_hint": "Forigu la rulprotokolajn dosierojn en la protokola dosierujo.",
+        "misc_hint": "Aliaj diversaj agordoj. Marku la skatolojn kaj alklaku „Konservi agordojn“ por skribi ilin en la agordan dosieron.",
+        "misc_syntax_highlight": "Ebligi sintaksan emfazon",
+        "misc_syntax_check": "Ebligi aŭtomatan sintaksan kontrolon",
+        "misc_auto_save": "Ebligi aŭtomatan konservadon",
+        "misc_backup": "Ebligi dosieran sekurkopion",
+        "misc_interval": "Intervalo de aŭtomata konservado (sekundoj):",
+        "save_misc_btn": "Konservi agordojn",
+        "misc_saved": "Altnivelaj agordoj konserviĝis."
     }
 }

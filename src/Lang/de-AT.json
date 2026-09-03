@@ -10,7 +10,8 @@
         "system": "System (&S)",
         "theme": "Design (&T)",
         "plugin": "Plugin (&P)",
-        "language": "Sprache (&L)"
+        "language": "Sprache (&L)",
+        "settings": "Einstellungen (&S)"
     },
     "file_menu": {
         "new": "Neu (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Bitte wählen Sie zuerst ein zu löschendes Plugin",
         "confirm_delete_plugin": "Wollen Sie das Plugin {plugin} wirklich löschen?",
         "find_previous": "Vorheriges suchen",
-        "highlight_all": "Alle hervorheben"
+        "highlight_all": "Alle hervorheben",
+        "settings": "Einstellungen"
     },
     "messages": {
         "confirm_register_assoc": "Möchten Sie wirklich Dateiverknüpfungen registrieren? Dadurch wird Cloud Ink Notes zu einer der Standardanwendungen für unterstützte Dateitypen.\n\nUnterstützte Dateitypen: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note benötigt Zugriff auf Apple Events, um mit anderen Anwendungen zu interagieren",
         "calendar_desc": "Yunmo Note benötigt Zugriff auf den Kalender für Erinnerungsfunktionen",
         "photo_library_desc": "Yunmo Note benötigt Zugriff auf die Fotomediathek, um Bilder einzufügen"
+    },
+    "settings": {
+        "section_theme": "Darstellung & Design",
+        "section_font": "Schriftart",
+        "section_plugin": "Plugins",
+        "section_assoc": "Standard-Öffnungsmethode",
+        "section_language": "Sprache",
+        "section_logs": "Log-Wartung",
+        "section_advanced": "Erweiterte Optionen",
+        "theme_hint": "Wählen Sie das Design der Anwendung. Die Änderung wird sofort übernommen und gespeichert.",
+        "theme_label": "Design:",
+        "font_hint": "Legen Sie die im Editor verwendete Schriftart fest.",
+        "current_font": "Aktuelle Schriftart:",
+        "choose_font_btn": "Schriftart auswählen...",
+        "plugin_hint": "Plugins im Plugin-Verzeichnis anzeigen / verwalten.",
+        "assoc_hint": "„Yunmo Note“ als Standardprogramm für gängige Textdateitypen registrieren / abmelden.",
+        "assoc_supported": "Unterstützte Typen:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Sprache der Benutzeroberfläche wechseln. Ein Neustart ist erforderlich, damit die Änderung vollständig wirksam wird.",
+        "language_label": "Sprache der Benutzeroberfläche:",
+        "apply_language_btn": "Übernehmen & Neu starten",
+        "log_hint": "Laufzeit-Protokolldateien im Protokollverzeichnis löschen.",
+        "misc_hint": "Verschiedene weitere Optionen. Aktivieren Sie die Kontrollkästchen und klicken Sie auf „Optionen speichern“, um sie in die Konfigurationsdatei zu schreiben.",
+        "misc_syntax_highlight": "Syntaxhervorhebung aktivieren",
+        "misc_syntax_check": "Automatische Syntaxprüfung aktivieren",
+        "misc_auto_save": "Automatisches Speichern aktivieren",
+        "misc_backup": "Dateisicherung aktivieren",
+        "misc_interval": "Intervall für automatisches Speichern (Sekunden):",
+        "save_misc_btn": "Optionen speichern",
+        "misc_saved": "Erweiterte Optionen wurden gespeichert."
     }
 }

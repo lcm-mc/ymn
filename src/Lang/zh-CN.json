@@ -143,7 +143,8 @@
         "select_plugin_first": "请先选择要删除的插件",
         "confirm_delete_plugin": "确定要删除插件 {plugin} 吗？",
         "find_previous": "查找上一个",
-        "highlight_all": "全部高亮"
+        "highlight_all": "全部高亮",
+        "settings": "设置"
     },
     "messages": {
         "confirm_register_assoc": "确定要注册文件关联吗？这将使云墨笔记成为支持文件类型的默认打开方式之一。\n\n支持的文件类型：.txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",

@@ -10,7 +10,8 @@
         "system": "시스템 (&S)",
         "theme": "테마 (&T)",
         "plugin": "플러그인 (&P)",
-        "language": "언어 (&L)"
+        "language": "언어 (&L)",
+        "settings": "설정 (&S)"
     },
     "file_menu": {
         "new": "새로 만들기 (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "먼저 삭제할 플러그인을 선택하세요",
         "confirm_delete_plugin": "정말로 플러그인 {plugin}을(를) 삭제하시겠습니까?",
         "find_previous": "이전 찾기",
-        "highlight_all": "모두 강조"
+        "highlight_all": "모두 강조",
+        "settings": "설정"
     },
     "messages": {
         "confirm_register_assoc": "정말로 파일 연결을 등록하시겠습니까? 이렇게 하면 Cloud Ink Notes 가 지원되는 파일 유형의 기본 응용 프로그램 중 하나가 됩니다.\n\n지원되는 파일 유형: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note가 다른 응용 프로그램과 상호 작용하려면 Apple Events에 대한 접근이 필요합니다",
         "calendar_desc": "Yunmo Note가 알림 기능을 제공하려면 달력에 대한 접근이 필요합니다",
         "photo_library_desc": "Yunmo Note가 이미지를 삽입하려면 사진 보관함에 대한 접근이 필요합니다"
+    },
+    "settings": {
+        "section_theme": "모양 및 테마",
+        "section_font": "글꼴",
+        "section_plugin": "플러그인",
+        "section_assoc": "기본 연결 프로그램",
+        "section_language": "언어",
+        "section_logs": "로그 관리",
+        "section_advanced": "고급 옵션",
+        "theme_hint": "앱 테마를 선택합니다. 변경 사항은 즉시 적용되고 저장됩니다.",
+        "theme_label": "테마:",
+        "font_hint": "편집기에 표시할 글꼴을 설정합니다.",
+        "current_font": "현재 글꼴:",
+        "choose_font_btn": "글꼴 선택...",
+        "plugin_hint": "플러그인 디렉터리의 플러그인을 보거나 관리합니다.",
+        "assoc_hint": "일반적인 텍스트 파일 형식의 기본 연결 프로그램으로 'Yunmo Note'를 등록 / 해제합니다.",
+        "assoc_supported": "지원 형식:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "인터페이스 언어를 전환합니다. 완전히 적용되려면 앱을 다시 시작해야 합니다.",
+        "language_label": "인터페이스 언어:",
+        "apply_language_btn": "적용 후 다시 시작",
+        "log_hint": "로그 디렉터리의 실행 로그 파일을 정리합니다.",
+        "misc_hint": "기타 잡다한 설정입니다. 체크한 후 '옵션 저장'을 클릭하면 구성 파일에 기록됩니다.",
+        "misc_syntax_highlight": "구문 강조 사용",
+        "misc_syntax_check": "자동 구문 검사 사용",
+        "misc_auto_save": "자동 저장 사용",
+        "misc_backup": "파일 백업 사용",
+        "misc_interval": "자동 저장 간격(초):",
+        "save_misc_btn": "옵션 저장",
+        "misc_saved": "고급 옵션이 저장되었습니다."
     }
 }

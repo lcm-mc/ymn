@@ -10,7 +10,8 @@
         "system": "Isistimu (&S)",
         "theme": "Isihloko (&T)",
         "plugin": "Isixhumanisi (&P)",
-        "language": "Ulimi (&L)"
+        "language": "Ulimi (&L)",
+        "settings": "Izilungiselelo (&S)"
     },
     "file_menu": {
         "new": "Elisha (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Khetha isixhumanisi ongathanda ukusisusa kuqala",
         "confirm_delete_plugin": "Uqinisekile ukuthi ufuna ukususa isixhumanisi {plugin}?",
         "find_previous": "Sesha okwedlule",
-        "highlight_all": "Gqamisa konke"
+        "highlight_all": "Gqamisa konke",
+        "settings": "Izilungiselelo"
     },
     "messages": {
         "confirm_register_assoc": "Uqinisekile ukuthi ufuna ukubhalisa ukuxhumana kwamafayela? Lokhu kuzokwenza i-Yunmo Note ibe yenye yezinhlelo zokuvula amafayela.\n\nIzinhlobo zamafayela ezisekelwayo: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "I-Yunmo Note idinga ukufinyelela ku-Apple Events ukuze ihlanganyele nezinye izinhlelo",
         "calendar_desc": "I-Yunmo Note idinga ukufinyelela kukhalenda ukuze isebenzise izikhumbuzi",
         "photo_library_desc": "I-Yunmo Note idinga ukufinyelela kumtapo wezithombe ukuze ifake izithombe"
+    },
+    "settings": {
+        "section_theme": "Ukubukeka Nendikimba",
+        "section_font": "Ifonti",
+        "section_plugin": "Amaphlugin",
+        "section_assoc": "Indlela Yokuvula Ezenzakalelayo",
+        "section_language": "Ulimi",
+        "section_logs": "Ukunakekelwa Kwamarekhodi",
+        "section_advanced": "Izinketho Ezithuthukisiwe",
+        "theme_hint": "Khetha indikimba yohlelo. Ushintsho lusebenza futhi lugcinwe ngokushesha.",
+        "theme_label": "Indikimba:",
+        "font_hint": "Setha ifonti esetshenziswa kuhleli.",
+        "current_font": "Ifonti yamanje:",
+        "choose_font_btn": "Khetha Ifonti...",
+        "plugin_hint": "Buka / phatha amaphlugin kumkhombandlela wamaphlugin.",
+        "assoc_hint": "Bhalisa / khansela ukubhalisa “Yunmo Note” njengomvuli ozenzakalelayo wezinhlobo ezijwayelekile zamafayela ombhalo.",
+        "assoc_supported": "Izinhlobo ezisekelwayo:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Shintsha ulimi lwesikhombimsebenzisi. Ushintsho ludinga ukuqala kabusha uhlelo ukuze lusebenze ngokugcwele.",
+        "language_label": "Ulimi lwesikhombimsebenzisi:",
+        "apply_language_btn": "Sebenzisa futhi uqale Kabusha",
+        "log_hint": "Hlanza amafayela erekhodi asebenza kumkhombandlela wamarekhodi.",
+        "misc_hint": "Ezinye izinketho ezihlukahlukene. Maka izikhonkwane bese uchofoza “Londoloza Izinketho” ukuze ubhale kufayela lokucushwa.",
+        "misc_syntax_highlight": "Nika amandla ukugqamisa ukwakheka",
+        "misc_syntax_check": "Nika amandla ukuhlola ukwakheka okuzenzakalelayo",
+        "misc_auto_save": "Nika amandla ukulondoloza okuzenzakalelayo",
+        "misc_backup": "Nika amandla isipele samafayela",
+        "misc_interval": "Isikhathi sokulondoloza okuzenzakalelayo (imizuzwana):",
+        "save_misc_btn": "Londoloza Izinketho",
+        "misc_saved": "Izinketho ezithuthukisiwe zigcinwe."
     }
 }

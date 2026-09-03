@@ -10,15 +10,8 @@
         "system": "Txheej (&S)",
         "theme": "Qauv xim (&T)",
         "plugin": "Ntxiv (&P)",
-        "language": "Lus (&L)"
-    },
-    "file_menu": {
-        "new": "Tshiab (&N)",
-        "open": "Qhib (&O)",
-        "save": "Khaws (&S)",
-        "save_as": "Khaws ua (&A)...",
-        "recent_files": "Cov ntawv nyuam qhuav qhib",
-        "exit": "Tawm (&X)"
+        "language": "Lus (&L)",
+        "settings": "Kev Teeb Tsa (&S)"
     },
     "file_menu": {
         "new": "Tshiab (&N)",
@@ -121,7 +114,8 @@
         "select_plugin_first": "Thov xaiv ntxiv kom tshem tawm ua ntej",
         "confirm_delete_plugin": "Koj puas xav tshem tawm ntxiv {plugin}?",
         "find_previous": "Nrhiav qhov ua ntej",
-        "highlight_all": "Tsom tag nrho"
+        "highlight_all": "Tsom tag nrho",
+        "settings": "Kev Teeb Tsa"
     },
     "messages": {
         "confirm_register_assoc": "Koj puas xav sau npe qhib ntawv? Qhov no yuav ua rau Yunmo Note yog qhov program qhib ntawv rau cov ntawv no.\n\nCov ntawv txais: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -288,5 +282,34 @@
         "apple_events_desc": "Yunmo Note xav tau Apple Events kom nrog lwm program sib tham",
         "calendar_desc": "Yunmo Note xav tau hnub nyoog kom nco ntsoov",
         "photo_library_desc": "Yunmo Note xav tau duab khaws cia kom ntxiv duab"
+    },
+    "settings": {
+        "section_theme": "Kev Saib & Style",
+        "section_font": "Tsab Ntawv",
+        "section_plugin": "Plugins",
+        "section_assoc": "Qhib Raws Li Quv",
+        "section_language": "Lus",
+        "section_logs": "Kev Tu Cov Log",
+        "section_advanced": "Kev Xaiv Siab",
+        "theme_hint": "Xaiv style ntawm app. Qhov kev hloov yuav thov thiab khaws tam sim ntawd.",
+        "theme_label": "Style:",
+        "font_hint": "Teeb tsab ntawv siv hauv editor.",
+        "current_font": "Tsab ntawv tam sim no:",
+        "choose_font_btn": "Xaiv Tsab Ntawv...",
+        "plugin_hint": "Saib / tswj cov plugins hauv plugin directory.",
+        "assoc_hint": "Sau npe / tshem tawm “Yunmo Note” ua tus qhib raws li quv rau cov ntawv text.",
+        "assoc_supported": "Hom ntawv txais tau:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Hloov hom lus ntawm interface. Yuav tsum pib dua app kom hloov tag.",
+        "language_label": "Hom lus interface:",
+        "apply_language_btn": "Thov thiab Pib Dua",
+        "log_hint": "Ntxuav cov log files hauv log directory.",
+        "misc_hint": "Lwm yam kev xaiv. Xaiv thiab nias “Khaws Kev Xaiv” kom sau rau hauv config file.",
+        "misc_syntax_highlight": "Qhib kev highlighting syntax",
+        "misc_syntax_check": "Qhib kev kuaj syntax tsis siv neeg",
+        "misc_auto_save": "Qhib kev khaws tsis siv neeg",
+        "misc_backup": "Qhib kev khaws cov ntawv theej",
+        "misc_interval": "Lub sijhawm khaws tsis siv neeg (pliag):",
+        "save_misc_btn": "Khaws Kev Xaiv",
+        "misc_saved": "Kev xaiv siab khaws lawm."
     }
 }

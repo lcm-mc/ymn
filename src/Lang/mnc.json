@@ -10,7 +10,8 @@
         "system": "Dasan (&S)",
         "theme": "Duru (&T)",
         "plugin": "Nonggihe (&P)",
-        "language": "Gisun (&L)"
+        "language": "Gisun (&L)",
+        "settings": "Toktobun (&S)"
     },
     "file_menu": {
         "new": "Ice (&N)",
@@ -113,7 +114,8 @@
         "select_plugin_first": "Geterembure nonggihe be sonjo nio",
         "confirm_delete_plugin": "Nonggihe {plugin} be geterembure oci seme?",
         "find_previous": "Ninggu be baime",
-        "highlight_all": "Eiten be heseleme tuwambi"
+        "highlight_all": "Eiten be heseleme tuwambi",
+        "settings": "Toktobun"
     },
     "messages": {
         "confirm_register_assoc": "Bithe i hafan be ulara oci seme? Ere oci Yunmo Note eiten bithe i uju neire de ombi.\n\nUla budai bithe: .txt, .py, .json, .yaml, .yml, .xml, .html, .htm, .css, .qss, .md, .markdown, .ini, .log, .dat, .js",
@@ -280,5 +282,34 @@
         "apple_events_desc": "Yunmo Note de Apple Events be baibumbi gūwa i nonggihe de acabume",
         "calendar_desc": "Yunmo Note de ton i bithe be baibumbi tonji de",
         "photo_library_desc": "Yunmo Note de nirugan i bithe be baibumbi nirugan tebume"
+    },
+    "settings": {
+        "section_theme": "Arbun",
+        "section_font": "Hergen",
+        "section_plugin": "Plug-in",
+        "section_assoc": "Toktobuha neilebure",
+        "section_language": "Gisun",
+        "section_logs": "Log karmara",
+        "section_advanced": "Geli toktobun",
+        "theme_hint": "Aplikašon-i arbun be sonjoro. Halafi wajihade uthai baktambumbi.",
+        "theme_label": "Arbun:",
+        "font_hint": "Editor de iletulehe hergen be toktobumbi.",
+        "current_font": "Te hergen:",
+        "choose_font_btn": "Hergen be sonjoro...",
+        "plugin_hint": "Plug-in temgetu dorgi plug-in be tuwara / karmara.",
+        "assoc_hint": "Yunmo Note be adali bithe arara toktobuha neilebure de ejehe / efujehe.",
+        "assoc_supported": "Baktara file:.txt .py .json .yaml .yml .xml .html .htm .css .qss .md .markdown .ini .log .dat .js",
+        "language_hint": "Face gisun be halara. Yabubure de aplikašon be dasame deribumbi.",
+        "language_label": "Face gisun:",
+        "apply_language_btn": "Baitalafi dasame deribumbi",
+        "log_hint": "Log file dorgi log file be getelerembi.",
+        "misc_hint": "Gūwa toktobun. Sonjofi “Toktobun be eje” be fondolome mejige file de ejembi.",
+        "misc_syntax_highlight": "Gisun arbun iletulehe be yabubumbi",
+        "misc_syntax_check": "Gisun arbun be karmara be yabubumbi",
+        "misc_auto_save": "Beye ejere be yabubumbi",
+        "misc_backup": "Bithe be šošome ejehe be yabubumbi",
+        "misc_interval": "Beye ejere andande (miaoga):",
+        "save_misc_btn": "Toktobun be eje",
+        "misc_saved": "Geli toktobun ejehe."
     }
 }

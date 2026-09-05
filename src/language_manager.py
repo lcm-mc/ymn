@@ -89,9 +89,7 @@ class LanguageManager:
         'as-IN': 'অসমীয়া',  # 阿萨姆语（印度）
         'bh-IN': 'भोजपुरी',  # 博杰普尔语（印度）
         'sd-IN': 'سنڌي',  # 信德语（印度）
-
-        # 预留语言:
-        # snapshot6
+        # ------
         'uk-UA': 'Українська',  # 乌克兰语（乌克兰）
         'ro-RO': 'Română',  # 罗马尼亚语（罗马尼亚）
         'hu-HU': 'Magyar',  # 匈牙利语（匈牙利）
@@ -100,6 +98,8 @@ class LanguageManager:
         'sr-RS': 'Српски',  # 塞尔维亚语（塞尔维亚）
         'hr-HR': 'Hrvatski',  # 克罗地亚语（克罗地亚）
         'sk-SK': 'Slovenčina',  # 斯洛伐克语（斯洛伐克）
+
+        # 预留语言:
         # snapshot7
         'sl-SI': 'Slovenščina',  # 斯洛文尼亚语（斯洛文尼亚）
         'lt-LT': 'Lietuvių',  # 立陶宛语（立陶宛）
@@ -136,6 +136,20 @@ class LanguageManager:
         'sma-SE': 'Åarjelsaemien gïele',  # 南萨米语（瑞典）
         'sme-SE': 'Davvisámegiella',  # 北萨米语（瑞典）
         'smj-SE': 'Åarjelsaemien gïele',  # 南萨米语（瑞典）
+        'haw-US': 'Ōlelo Hawaiʻi',  # 夏威夷语（美国）
+        # snapshot12
+        'chr-US': 'ᏣᎳᎩ',  # 切罗基语（美国）
+        'iu-CA': 'ᐃᓄᒃᑎᑐᑦ',  # 伊努克提图特语（加拿大）
+        'cr-CA': 'ᓀᐦᐃᔭᐍᐏᐣ',  # 克里语（加拿大）
+        'oj-CA': 'ᐊᓂᔑᓈᐯᒧᐎᓐ',  # 奥吉布瓦语（加拿大）
+        'gv-GB': 'Gaelg',  # 马恩语（英国）
+        # snapshot13
+        'sco-GB': 'Scots',  # 苏格兰语（英国）
+        'pov-PT': 'Mirandês',  # 米兰达语（葡萄牙）
+        'ast-ES': 'Asturianu',  # 阿斯图里亚斯语（西班牙）
+        'gl-ES': 'Galego',  # 加利西亚语（西班牙）
+        'ca-ES': 'Català',  # 加泰罗尼亚语（西班牙）
+        'eu-ES': 'Euskara',  # 巴斯克语（西班牙）
     }
     
     def __init__(self, default_language:str='zh-CN'):

@@ -1,6 +1,6 @@
 {
-    "app_name": "云墨笔记 - Yunmo Note",
-    "window_title": "云墨笔记 - Yunmo Note",
+    "app_name": "Yunmo Note",
+    "window_title": "Yunmo Note",
     "menus": {
         "file": "Ficheiro (&F)",
         "edit": "Editar (&E)",
@@ -248,7 +248,7 @@
         "language_changed_message": "O idioma foi alterado. É necessário reiniciar a aplicação para que a alteração seja totalmente aplicada."
     },
     "app": {
-        "title": "云墨笔记 - Yunmo Note",
+        "title": "Yunmo Note",
         "app_name": "云墨笔记"
     },
     "titles": {

@@ -27,48 +27,52 @@ class LanguageManager:
     
     # 支持的语言列表
     SUPPORTED_LANGUAGES = {
-        'zh-CN': '简体中文',
-        'zh-TW': '繁體中文 (台灣)',
-        'zh-HK': '粵語 (香港)',
-        'zh-Classical': '文言 (華夏)',
-        'en-Classical': 'Shakespearean English',
-        'en-US': 'English (US)',
-        'en-UK': 'English (UK)',
-        'de-DE': 'Deutsch (Deutschland)',
-        'ru-RU': 'Русский',
-        'de-AT': 'Deutsch (Österreich)',
-        'fr-FR': 'Français',
-        'es-ES': 'Español',
-        'ja-JP': '日本語',
-        'ko-KR': '한국어',
-        'fi-FI': 'Suomi',
-        'pl-PL': 'Polski',
-        'la':'Lingua Latina',
-        'bo':'བོད་སྐད།',
-        'ar-SA':"العربية (السعودية)",
-        'eo':"Esperanto",
-        'mnc': 'Manju gisun',
-        'mww': 'Hmoob Dawb',
-        'za': 'Vahcuengh',
-        'zu': 'isiZulu',
-        'cs-CZ': 'čeština',
-        'sv-SE': 'Svenska',
-        'it-IT': 'Italiano',
-        'pt-BR': 'Português (Brasil)',
-        'pt-PT': 'Português (Portugal)',
+        'zh-CN': '简体中文', #简体中文
+        'zh-TW': '繁體中文 (台灣)', #繁体中文（台湾）
+        'zh-HK': '粵語 (香港)', #粤语（香港）
+        'zh-Classical': '文言 (華夏)', #文言（华夏）
+        'en-Classical': 'Shakespearean English', #莎士比亚英语
+        'en-US': 'English (US)', #英语（美国）
+        'en-UK': 'English (UK)', #英语（英国）
+        'de-DE': 'Deutsch (Deutschland)', #德语（德国）
+        'ru-RU': 'Русский', #俄语（俄罗斯）
+        'de-AT': 'Deutsch (Österreich)', #德语（奥地利）
+        'fr-FR': 'Français', #法语（法国）
+        'es-ES': 'Español', #西班牙语（西班牙）
+        'ja-JP': '日本語', #日语（日本）
+        'ko-KR': '한국어', #韩语（韩国）
+        'fi-FI': 'Suomi', #芬兰语（芬兰）
+        'pl-PL': 'Polski', #波兰语（波兰）
+        'la':'Lingua Latina', #拉丁语
+        'bo':'བོད་སྐད།', #藏语
+        'ar-SA':"العربية (السعودية)", #阿拉伯语（沙特阿拉伯）
+        'eo':"Esperanto", #世界语
+        'mnc': 'Manju gisun', #满语
+        'mww': 'Hmoob Dawb', #苗语
+        'za': 'Vahcuengh', #壮语
+        'zu': 'isiZulu', #祖鲁语
+        # ------
+        'cs-CZ': 'čeština', #捷克语（捷克）
+        'sv-SE': 'Svenska', #瑞典语（瑞典）
+        'it-IT': 'Italiano', #意大利语（意大利）
+        'pt-BR': 'Português (Brasil)', #葡萄牙语（巴西）
+        'pt-PT': 'Português (Portugal)', #葡萄牙语（葡萄牙）
+        # ------
+        'nl-NL': 'Nederlands', #荷兰语（荷兰）
+        'tr-TR': 'Türkçe',  # 土耳其语（土耳其）
+        'vi-VN': 'Tiếng Việt',  # 越南语（越南）
+        'hi-IN': 'हिन्दी',  # 印地语（印度）
+        'bn-BD': 'বাংলা (বাংলাদেশ)',  # 孟加拉语（孟加拉国）
+        'th-TH': 'ไทย',  # 泰语（泰国）
+        'id-ID': 'Bahasa Indonesia',  # 印尼语（印度尼西亚）
+        'ms-MY': 'Bahasa Melayu',  # 马来语（马来西亚）
+        'he-IL': 'עברית',  # 希伯来语（以色列）
+        'fa-IR': 'فارسی',  # 波斯语（伊朗）
+        'ur-PK': 'اردو',  # 乌尔都语（巴基斯坦）
+        'ta-IN': 'தமிழ்',  # 泰米尔语（印度）
+        'te-IN': 'తెలుగు',  # 泰卢固语（印度）
         # 预留
-        'nl-NL': 'Nederlands',
-        'tr-TR': 'Türkçe',
-        'vi-VN': 'Tiếng Việt',
-        'hi-IN': 'हिन्दी',
-        'bn-BD': 'বাংলা (বাংলাদেশ)',
-        'th-TH': 'ไทย',
-        'id-ID': 'Bahasa Indonesia',
-        'ms-MY': 'Bahasa Melayu',
-        'he-IL': 'עברית',
-        'fa-IR': 'فارسی',
-        'ur-PK': 'اردو',
-        'ta-IN': 'தமிழ்',
+        # 暂无
     }
     
     def __init__(self, default_language:str='zh-CN'):

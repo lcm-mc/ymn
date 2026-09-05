@@ -34,7 +34,7 @@ LANG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src',
 # ---------------------------------------------------------------------------
 NEW_KEYS = {
     'app': {
-        'title': '云墨笔记 - Yunmo Note',
+        'title': 'Yunmo Note',
         'app_name': '云墨笔记',
     },
     'menus': {

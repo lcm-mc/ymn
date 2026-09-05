@@ -56,7 +56,7 @@ class MainWindow(QMainWindow):
         logging.info("主窗口初始化完成")
 
     def initUI(self):
-        self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记 - Yunmo Note'))
+        self.setWindowTitle(self.lang_mgr.t('app', 'title', default='Yunmo Note'))
         logging.debug("设置窗口标题: %s", self.windowTitle())
 
         #  从配置中恢复窗口大小

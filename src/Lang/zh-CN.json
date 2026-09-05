@@ -1,5 +1,5 @@
 {
-    "app_name": "云墨笔记 - Yunmo Note",
+    "app_name": "Yunmo Note",
     "window_title": "云墨笔记 - Yunmo Note",
     "menus": {
         "file": "文件 (&F)",
@@ -248,7 +248,7 @@
         "language_changed_message": "语言已切换，需要重启应用程序才能完全生效。"
     },
     "app": {
-        "title": "云墨笔记 - Yunmo Note",
+        "title": "Yunmo Note",
         "app_name": "云墨笔记"
     },
     "titles": {

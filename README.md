@@ -24,11 +24,8 @@
 - JavaScript (js)
 - VBScript (vbs)
 - 批处理 (bat/cmd)
-- 简体中文 (zh-cn)、英语 (en-us/en-uk)、德语 (de-de)、西班牙语 (es-es)、
-  波兰语 (pl-pl)、芬兰语 (fi-fi) 文本（含拼写错误红色波浪线标记）
+- 所有Language Tool支持的语言的拼写检查（含拼写错误红色波浪线标记）
 
-> 多语言拼写/语法检查与高亮均由内置规则表实现（纯代码，无第三方依赖），
-> 规则表位于 `src/lib_2/spell_rules.py`，可自行扩展。
 
 ### 2. 语法检查功能
 对以下格式提供语法检查：

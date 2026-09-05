@@ -98,15 +98,15 @@ class LanguageManager:
         'sr-RS': 'Српски',  # 塞尔维亚语（塞尔维亚）
         'hr-HR': 'Hrvatski',  # 克罗地亚语（克罗地亚）
         'sk-SK': 'Slovenčina',  # 斯洛伐克语（斯洛伐克）
-
-        # 预留语言:
-        # snapshot7
+        #-----
         'sl-SI': 'Slovenščina',  # 斯洛文尼亚语（斯洛文尼亚）
         'lt-LT': 'Lietuvių',  # 立陶宛语（立陶宛）
         'lv-LV': 'Latviešu',  # 拉脱维亚语（拉脱维亚）
         'et-EE': 'Eesti',  # 爱沙尼亚语（爱沙尼亚）
         'is-IS': 'Íslenska',  # 冰岛语（冰岛）
         'mt-MT': 'Malti',  # 马耳他语（马耳他）
+
+        # 预留语言:
         'ga-IE': 'Gaeilge',  # 爱尔兰语（爱尔兰）
         'cy-GB': 'Cymraeg',  # 威尔士语（英国）
         'gd-GB': 'Gàidhlig',  # 苏格兰盖尔语（英国）

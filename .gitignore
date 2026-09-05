@@ -7,7 +7,6 @@ __pycache__
 *.pyc
 .gitignore.tmp
 config.json
-# 用户手工放置/解压的 LanguageTool(LT) 引擎（含服务器 jar，体量巨大不入库）
 src/pack
 #awa
 *.log

@@ -27,13 +27,14 @@ class LanguageManager:
     
     # 支持的语言列表
     SUPPORTED_LANGUAGES = {
+        # 0.5
         'zh-CN': '简体中文', #简体中文
+        # 15.0.0.2
         'zh-TW': '繁體中文 (台灣)', #繁体中文（台湾）
         'zh-HK': '粵語 (香港)', #粤语（香港）
         'zh-Classical': '文言 (華夏)', #文言（华夏）
         'en-Classical': 'Shakespearean English', #莎士比亚英语
         'en-US': 'English (US)', #英语（美国）
-        'en-UK': 'English (UK)', #英语（英国）
         'de-DE': 'Deutsch (Deutschland)', #德语（德国）
         'ru-RU': 'Русский', #俄语（俄罗斯）
         'de-AT': 'Deutsch (Österreich)', #德语（奥地利）
@@ -43,6 +44,8 @@ class LanguageManager:
         'ko-KR': '한국어', #韩语（韩国）
         'fi-FI': 'Suomi', #芬兰语（芬兰）
         'pl-PL': 'Polski', #波兰语（波兰）
+        # 17.1
+        'en-UK': 'English (UK)',  # 英语（英国）
         'la':'Lingua Latina', #拉丁语
         'bo':'བོད་སྐད།', #藏语
         'ar-SA':"العربية (السعودية)", #阿拉伯语（沙特阿拉伯）
@@ -71,8 +74,68 @@ class LanguageManager:
         'ur-PK': 'اردو',  # 乌尔都语（巴基斯坦）
         'ta-IN': 'தமிழ்',  # 泰米尔语（印度）
         'te-IN': 'తెలుగు',  # 泰卢固语（印度）
-        # 预留
-        # 暂无
+        #------
+        'lo-LA': 'ລາວ',  # 老挝语（老挝）
+        'km-KH': 'ភាសាខ្មែរ',  # 高棉语（柬埔寨）
+        'my-MM': 'မြန်မာဘာသာ',  # 缅甸语（缅甸）
+        'si-LK': 'සිංහල',  # 僧伽罗语（斯里兰卡）
+        'ne-NP': 'नेपाली',  # 尼泊尔语（尼泊尔）
+        'pa-IN': 'ਪੰਜਾਬੀ',  # 旁遮普语（印度）
+
+        # 预留语言:
+        # snapshot5
+        'gu-IN': 'ગુજરાતી',  # 古吉拉特语（印度）
+        'kn-IN': 'ಕನ್ನಡ',  # 卡纳达语（印度）
+        'ml-IN': 'മലയാളം',  # 马拉雅拉姆语（印度）
+        'or-IN': 'ଓଡ଼ିଆ',  # 奥里亚语（印度）
+        'as-IN': 'অসমীয়া',  # 阿萨姆语（印度）
+        'bh-IN': 'भोजपुरी',  # 博杰普尔语（印度）
+        'sd-IN': 'سنڌي',  # 信德语（印度）
+        # snapshot6
+        'uk-UA': 'Українська',  # 乌克兰语（乌克兰）
+        'ro-RO': 'Română',  # 罗马尼亚语（罗马尼亚）
+        'hu-HU': 'Magyar',  # 匈牙利语（匈牙利）
+        'el-GR': 'Ελληνικά',  # 希腊语（希腊）
+        'bg-BG': 'Български',  # 保加利亚语（保加利亚）
+        'sr-RS': 'Српски',  # 塞尔维亚语（塞尔维亚）
+        'hr-HR': 'Hrvatski',  # 克罗地亚语（克罗地亚）
+        'sk-SK': 'Slovenčina',  # 斯洛伐克语（斯洛伐克）
+        # snapshot7
+        'sl-SI': 'Slovenščina',  # 斯洛文尼亚语（斯洛文尼亚）
+        'lt-LT': 'Lietuvių',  # 立陶宛语（立陶宛）
+        'lv-LV': 'Latviešu',  # 拉脱维亚语（拉脱维亚）
+        'et-EE': 'Eesti',  # 爱沙尼亚语（爱沙尼亚）
+        'is-IS': 'Íslenska',  # 冰岛语（冰岛）
+        'mt-MT': 'Malti',  # 马耳他语（马耳他）
+        'ga-IE': 'Gaeilge',  # 爱尔兰语（爱尔兰）
+        'cy-GB': 'Cymraeg',  # 威尔士语（英国）
+        'gd-GB': 'Gàidhlig',  # 苏格兰盖尔语（英国）
+        'kw-GB': 'Kernewek',  # 康沃尔语（英国）
+        # snapshot8
+        'br-FR': 'Brezhoneg',  # 布列塔尼语（法国）
+        'oc-FR': 'Occitan',  # 奥克西坦语（法国）
+        'co-FR': 'Corsican',  # 科西嘉语（法国）
+        'gsw-CH': 'Schwyzerdütsch',  # 瑞士德语（瑞士）
+        'als-CH': 'Alemannisch',  # 阿勒曼尼语（瑞士）
+        'rm-CH': 'Rumantsch',  # 罗曼什语（瑞士）
+        'fy-NL': 'Fries',  # 弗里斯兰语（荷兰）
+        'lb-LU': 'Lëtzebuergesch',  # 卢森堡语（卢森堡）
+        'fo-FO': 'Føroyskt',  # 法罗语（法罗群岛）
+        # snapshot9
+        'kl-GL': 'Kalaallisut',  # 格陵兰语（格陵兰）
+        'se-SE': 'Sámegiella',  # 萨米语（瑞典）
+        'sm-WS': 'Gagana Sāmoa',  # 萨摩亚语（萨摩亚）
+        'to-TO': 'Faka Tonga',  # 汤加语（汤加）
+        # snapshot10
+        'mi-NZ': 'Te Reo Māori',  # 毛利语（新西兰）
+        'tvl-TV': 'Faka-Tuvalu',  # 图瓦卢语（图瓦卢）
+        'smn-FI': 'Anarâškielle',  # 伊纳里萨米语（芬兰）
+        'sma-NO': 'Åarjelsaemien gïele',  # 南萨米语（挪威）
+        'sme-NO': 'Davvisámegiella',  # 北萨米语（挪威）
+        # snapshot11
+        'sma-SE': 'Åarjelsaemien gïele',  # 南萨米语（瑞典）
+        'sme-SE': 'Davvisámegiella',  # 北萨米语（瑞典）
+        'smj-SE': 'Åarjelsaemien gïele',  # 南萨米语（瑞典）
     }
     
     def __init__(self, default_language:str='zh-CN'):

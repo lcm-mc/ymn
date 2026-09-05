@@ -114,7 +114,7 @@ def main():
                     logging.error('读取 qss 插件失败 %s: %s', fname, e)
             return loaded
 
-        def _apply_qss(qss_parts):
+        def _apply_qss(qss_parts: list[str]):
             app = QApplication.instance()
             if not app or not qss_parts:
                 if not qss_parts:

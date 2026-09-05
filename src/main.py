@@ -137,7 +137,7 @@ def main():
 
     exit_code = app.exec()
     logging.info("应用程序退出，退出码: %d", exit_code)
-    # 关闭可能仍驻留的 LanguageTool Java 服务器进程（尽力而为）
+    # 关闭可能仍驻留的 LanguageTool Java 服务器进程
     try:
         from lib_1.advanced_text_edit import shutdown_lt_checkers
         shutdown_lt_checkers()

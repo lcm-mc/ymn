@@ -12,3 +12,4 @@ src/pack
 #awa
 *.log
 src/log
+tools/i18ntool.py

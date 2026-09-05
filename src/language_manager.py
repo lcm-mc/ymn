@@ -106,7 +106,7 @@ class LanguageManager:
         'is-IS': 'Íslenska',  # 冰岛语（冰岛）
         'mt-MT': 'Malti',  # 马耳他语（马耳他）
 
-        # 预留语言:
+        # TODO: 补齐这些预留语言:
         'ga-IE': 'Gaeilge',  # 爱尔兰语（爱尔兰）
         'cy-GB': 'Cymraeg',  # 威尔士语（英国）
         'gd-GB': 'Gàidhlig',  # 苏格兰盖尔语（英国）

@@ -255,7 +255,7 @@
         "css_invalid_rule": "Ошибка синтаксиса CSS: недопустимое правило {rule}",
         "css_parse_error": "Ошибка разбора CSS: {msg}",
         "ini_parse_error": "Ошибка синтаксиса INI: {msg}",
-        "md_heading_suggestion": "Подсказка Markdown: заголовок в строке {line} должен иметь формат '# Заголовок' или '## Заголовок' и т. д.",
+        "md_heading_suggestion": "Подсказка Markdown: заголовок в строке {line} должен иметь формат '#  Заголовок' или '# #  Заголовок' и т. д.",
         "md_list_suggestion": "Подсказка Markdown: после элемента списка в строке {line} должно быть содержимое",
         "md_bracket_mismatch": "Предупреждение Markdown: количество квадратных скобок не совпадает",
         "md_parenthesis_mismatch": "Предупреждение Markdown: количество круглых скобок не совпадает",

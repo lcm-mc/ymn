@@ -38,16 +38,16 @@ class FindReplaceDialog(QDialog):
         self.editor = editor or getattr(parent, 'text_edit', None)
         self.replace_mode = replace_mode
         self._last_result = None
-        # 优化：维护完整匹配列表与当前索引，支持高亮全部/循环导航/第N处状态
-        self._matches = []          # [(start, end), ...]
-        self._match_index = -1      # 当前匹配在 _matches 内的索引（-1 无）
+        #  优化：维护完整匹配列表与当前索引，支持高亮全部/循环导航/第N处状态
+        self._matches = []          #  [(start, end), ...]
+        self._match_index = -1      #  当前匹配在 _matches 内的索引（-1 无）
         self._query = ''
-        # 性能：搜索代计数器用于丢弃过期后台搜索结果；高亮数量上限避免卡顿
+        #  性能：搜索代计数器用于丢弃过期后台搜索结果；高亮数量上限避免卡顿
         self._search_generation = 0
         self._highlight_limit = 2000
-        # 性能：匹配收集上限——避免超长文本/高频词产生数百万条匹配拖慢查找
+        #  性能：匹配收集上限——避免超长文本/高频词产生数百万条匹配拖慢查找
         self._match_cap = 100000
-        # 性能：文本快照缓存——文本未变化时避免重复 toPlainText()（长文本复制是主要开销）
+        #  性能：文本快照缓存——文本未变化时避免重复 toPlainText()（长文本复制是主要开销）
         self._cached_text = None
         self._text_dirty = False
         if self.editor is not None and hasattr(self.editor, 'textChanged'):
@@ -70,7 +70,7 @@ class FindReplaceDialog(QDialog):
         if self._text_dirty or self._cached_text is None:
             self._cached_text = self.editor.toPlainText()
             self._text_dirty = False
-        return self._cached_text        #awa
+        return self._cached_text        # awa
 
     def initUI(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'find_replace', default='查找和替换'))
@@ -82,7 +82,7 @@ class FindReplaceDialog(QDialog):
         form = QGridLayout()
 
         self.search_label = QLabel(self.lang_mgr.t('dialogs', 'find', default='查找:'))
-        self.search_edit = QLineEdit()          #西那母撇
+        self.search_edit = QLineEdit()          # 西那母撇
         self.search_edit.returnPressed.connect(self.findNext)
         self.search_edit.textChanged.connect(self._on_query_changed)
         form.addWidget(self.search_label, 0, 0)
@@ -98,7 +98,7 @@ class FindReplaceDialog(QDialog):
         self.case_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'match_case', default='区分大小写'))
         self.whole_word_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'whole_word', default='全词匹配'))
         self.regex_checkbox = QCheckBox(self.lang_mgr.t('dialogs', 'regex', default='正则表达式'))
-        # 选项变化时自动重新搜索 + 更新高亮
+        #  选项变化时自动重新搜索 + 更新高亮
         for cb in (self.case_checkbox, self.whole_word_checkbox, self.regex_checkbox):
             cb.toggled.connect(lambda _=None: self._on_options_changed())
 
@@ -111,7 +111,7 @@ class FindReplaceDialog(QDialog):
         layout.addLayout(form)
 
         self.status_label = QLabel(self.lang_mgr.t('status_bar', 'ready', default='就绪'))
-        self.status_label.setStyleSheet('color: #5f6c7b;')
+        self.status_label.setStyleSheet('color: # 5f6c7b;')
         layout.addWidget(self.status_label)
 
         button_layout = QHBoxLayout()
@@ -146,7 +146,7 @@ class FindReplaceDialog(QDialog):
             self.find_btn.setText(self.lang_mgr.t('dialogs', 'find_next', default='查找下一个'))
             self.replace_btn.setText(self.lang_mgr.t('dialogs', 'replace', default='替换'))
 
-        # 快捷键：F3 下一个 / Shift+F3 上一个 / Ctrl+Enter 下一个 / Shift+Enter 上一个
+        #  快捷键：F3 下一个 / Shift+F3 上一个 / Ctrl+Enter 下一个 / Shift+Enter 上一个
         for shortcut, slot in (
             ('F3', self.findNext),
             ('Shift+F3', self.findPrevious),
@@ -160,7 +160,7 @@ class FindReplaceDialog(QDialog):
 
         self.search_edit.setFocus()
 
-    # -- 选项 / 输入变化自动重搜 ----------------------------------------
+    #  -- 选项 / 输入变化自动重搜 ----------------------------------------
     def _on_query_changed(self, _text):
         self._schedule_research()
 
@@ -172,7 +172,7 @@ class FindReplaceDialog(QDialog):
         if not query:
             self._clear_search_state()
             return
-        # 输入防抖：延迟 250ms 自动搜索并高亮
+        #  输入防抖：延迟 250ms 自动搜索并高亮
         try:
             self._research_timer.timeout.disconnect()
         except Exception:
@@ -189,10 +189,10 @@ class FindReplaceDialog(QDialog):
         query = self.search_edit.text().strip()
         if not query:
             return
-        # 代 +1：使任何进行中的旧搜索结果作废
+        #  代 +1：使任何进行中的旧搜索结果作废
         self._search_generation += 1
         gen = self._search_generation
-        # 主线程取文本和选项（避免后台线程访问 QWidget），线程只处理纯字符串
+        #  主线程取文本和选项（避免后台线程访问 QWidget），线程只处理纯字符串
         text = self._get_text()
         options = self._grab_options()
         self.status_label.setText(self.lang_mgr.t('status_bar', 'searching', default='正在查找...'))
@@ -216,7 +216,7 @@ class FindReplaceDialog(QDialog):
         }
 
     def _collect_matches(self, text, query, _opt=None):
-        # 选项优先用传入 dict（后台线程用），否则从控件读取（主线程用）
+        #  选项优先用传入 dict（后台线程用），否则从控件读取（主线程用）
         if _opt is None:
             regex_on = self.regex_checkbox.isChecked()
             case_on = self.case_checkbox.isChecked()
@@ -237,7 +237,7 @@ class FindReplaceDialog(QDialog):
 
         n_text = len(text)
 
-        # 正则表达式搜索
+        #  正则表达式搜索
         if regex_on:
             matches = []
             append = matches.append
@@ -257,7 +257,7 @@ class FindReplaceDialog(QDialog):
                         break
             return matches
 
-        # 忽略大小写时避免重复调用 lower()：一次归一化
+        #  忽略大小写时避免重复调用 lower()：一次归一化
         if case_on:
             source = text
             needle = query
@@ -271,7 +271,7 @@ class FindReplaceDialog(QDialog):
         find = source.find
 
         if whole_on:
-            # 整词：边界判断使用原生 isalnum（完整 Unicode 支持）
+            #  整词：边界判断使用原生 isalnum（完整 Unicode 支持）
             index = 0
             cap = self._match_cap
             while True:
@@ -287,7 +287,7 @@ class FindReplaceDialog(QDialog):
                 index = idx + n
             return matches
 
-        # 普通匹配：find 循环已是最快的 C 实现
+        #  普通匹配：find 循环已是最快的 C 实现
         if n == 0:
             return []
         start = 0
@@ -312,11 +312,11 @@ class FindReplaceDialog(QDialog):
             self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
             return
 
-        # 若已有当前结果（query/size 匹配），直接按下一次（循环）
+        #  若已有当前结果（query/size 匹配），直接按下一次（循环）
         if self._matches and self._query == query:
             matches = self._matches
             cur_start = self.editor.textCursor().selectionStart()
-            # 指向严格大于当前匹配起点（光标）的下一个；若用当前索引则 +1
+            #  指向严格大于当前匹配起点（光标）的下一个；若用当前索引则 +1
             if 0 <= self._match_index < len(matches) and matches[self._match_index][0] <= cur_start:
                 nxt = (self._match_index + 1) % len(matches)
             else:
@@ -384,7 +384,7 @@ class FindReplaceDialog(QDialog):
         cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
         self.editor.setTextCursor(cursor)
         self.editor.centerCursor()
-        # 高亮：开关开启则高亮全部，否则仅高亮当前匹配作导航反馈
+        #  高亮：开关开启则高亮全部，否则仅高亮当前匹配作导航反馈
         if self.highlight_btn.isChecked():
             self._refresh_highlight()
         else:
@@ -406,7 +406,7 @@ class FindReplaceDialog(QDialog):
             s, e = self._matches[i]
             extra = QTextEdit.ExtraSelection()
             fmt = QTextCharFormat()
-            fmt.setBackground(QColor('#ffd54f'))
+            fmt.setBackground(QColor('# ffd54f'))
             extra.format = fmt
             cur = QTextCursor(doc)
             cur.setPosition(s)
@@ -422,7 +422,7 @@ class FindReplaceDialog(QDialog):
         self._clear_highlight()
         self.status_label.setText(self.lang_mgr.t('status_bar', 'ready', default='就绪'))
 
-    # -- 高亮 -------------------------------------------------------------
+    #  -- 高亮 -------------------------------------------------------------
     def _toggle_highlight(self, checked):
         if checked:
             self._refresh_highlight()
@@ -444,14 +444,14 @@ class FindReplaceDialog(QDialog):
         total = len(matches)
         current = self._match_index
 
-        # 决定要渲染的匹配：优先当前匹配，其余截取前 limit 条
+        #  决定要渲染的匹配：优先当前匹配，其余截取前 limit 条
         indexes = list(range(min(total, limit)))
         if 0 <= current < total and current not in indexes:
             indexes.append(current)
 
         selections = []
-        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('#ffd54f'))
-        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('#fff59d'))
+        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('# ffd54f'))
+        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('# fff59d'))
         for i in indexes:
             s, e = matches[i]
             extra = QTextEdit.ExtraSelection()
@@ -480,7 +480,7 @@ class FindReplaceDialog(QDialog):
              'forward': forward, 'gen': gen, 'locate': locate})
 
     def _on_search_result_ready(self, payload):
-        # 丢弃过期结果（用户又输入了新内容或触发新搜索）
+        #  丢弃过期结果（用户又输入了新内容或触发新搜索）
         if payload.get('gen') is not None and payload.get('gen') != self._search_generation:
             return
         count = payload.get('count', 0)
@@ -494,7 +494,7 @@ class FindReplaceDialog(QDialog):
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
             return
 
-        # 自动重搜（locate=False）只更新列表/计数/高亮，不移动光标
+        #  自动重搜（locate=False）只更新列表/计数/高亮，不移动光标
         if not payload.get('locate', True):
             self.status_label.setText(self._match_status_text(matches, -1))
             if self.highlight_btn.isChecked():
@@ -502,7 +502,7 @@ class FindReplaceDialog(QDialog):
             return
 
         forward = payload.get('forward', True)
-        # 定位：以当前光标为准找第一个（向后/向前）
+        #  定位：以当前光标为准找第一个（向后/向前）
         cur_start = self.editor.textCursor().selectionStart()
         if forward:
             index = self._next_index_from(cur_start)
@@ -527,7 +527,7 @@ class FindReplaceDialog(QDialog):
                 self._do_replace_current(cursor, replace_text)
                 return
 
-        # 没有选中匹配：先定位下一个匹配再替换
+        #  没有选中匹配：先定位下一个匹配再替换
         self.findNext()
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
@@ -538,7 +538,7 @@ class FindReplaceDialog(QDialog):
     def _do_replace_current(self, cursor, replace_text):
         """执行替换并把光标放到替换文本尾部，随后重新搜索并定位下一个匹配。"""
         cursor.insertText(replace_text)
-        # 替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
+        #  替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
         query = self.search_edit.text().strip()
         text = self._get_text()
         matches = self._collect_matches(text, query, self._grab_options())
@@ -566,7 +566,7 @@ class FindReplaceDialog(QDialog):
             return
 
         self.status_label.setText(self.lang_mgr.t('status_bar', 'replacing', default='正在替换...'))
-        # 主线程预取文本与选项（避免后台线程访问 QWidget / 重复 toPlainText）
+        #  主线程预取文本与选项（避免后台线程访问 QWidget / 重复 toPlainText）
         text = self._get_text()
         options = self._grab_options()
         worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, text, options), daemon=True)
@@ -587,7 +587,7 @@ class FindReplaceDialog(QDialog):
             except re.error:
                 self.replace_result_ready.emit({'count': 0, 'text': original})
                 return
-            # 正则：替换串含反向引用（$1 等）才用 lambda expand；否则 subn 一次扫描
+            #  正则：替换串含反向引用（$1 等）才用 lambda expand；否则 subn 一次扫描
             try:
                 if re.search(r'\\(\d+)|\\g<|\\g\{', replace_text):
                     def repl(match):
@@ -605,7 +605,7 @@ class FindReplaceDialog(QDialog):
                 replaced_text = pattern.sub(repl, original)
         else:
             if whole_on:
-                # 整词替换：isalnum（Unicode 感知）逐段拼接
+                #  整词替换：isalnum（Unicode 感知）逐段拼接
                 result_parts = []
                 cursor = 0
                 if case_on:
@@ -637,7 +637,7 @@ class FindReplaceDialog(QDialog):
                     count = original.count(query)
                     replaced_text = original.replace(query, replace_text)
                 else:
-                    # 忽略大小写：subn 一次扫描既替换又计数（比 findall+sub 快近一倍）
+                    #  忽略大小写：subn 一次扫描既替换又计数（比 findall+sub 快近一倍）
                     pattern_text = re.escape(query)
                     replaced_text, count = re.subn(pattern_text, replace_text, original, flags=re.IGNORECASE)
 
@@ -649,16 +649,16 @@ class FindReplaceDialog(QDialog):
         count = payload.get('count', 0)
         text = payload.get('text', '')
         if count == 0:
-            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) #提示
+            self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) # 提示
             return
-        # 记录替换前的光标位置与滚动，尽量保持视口稳定
+        #  记录替换前的光标位置与滚动，尽量保持视口稳定
         before_pos = self.editor.textCursor().position() if self.editor else 0
         self.editor.setPlainText(text)
-        # setPlainText 会重置文档 modified 标志；若不重新置位，
-        # 大文件（软分段加载、_raw_content 存在）保存时会原样写回原始内容，
-        # 导致替换结果静默丢失。
+        #  setPlainText 会重置文档 modified 标志；若不重新置位，
+        #  大文件（软分段加载、_raw_content 存在）保存时会原样写回原始内容，
+        #  导致替换结果静默丢失。
         self.editor.document().setModified(True)
-        # 替换后所有匹配坐标失效，清空匹配列表与高亮
+        #  替换后所有匹配坐标失效，清空匹配列表与高亮
         self._matches = []
         self._match_index = -1
         self._clear_highlight()
@@ -667,7 +667,7 @@ class FindReplaceDialog(QDialog):
         self.status_label.setText(f'{msg}（{count} 处）')
 
     def closeEvent(self, event):
-        # 关闭对话框时移除高亮，避免残留
+        #  关闭对话框时移除高亮，避免残留
         try:
             self._clear_search_state()
         except Exception:

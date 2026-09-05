@@ -255,7 +255,7 @@
         "css_invalid_rule": "Error de sintaxis CSS: regla no válida {rule}",
         "css_parse_error": "Error de análisis CSS: {msg}",
         "ini_parse_error": "Error de sintaxis INI: {msg}",
-        "md_heading_suggestion": "Sugerencia de Markdown: el título de la línea {line} debe tener el formato '# Título' o '## Título', etc.",
+        "md_heading_suggestion": "Sugerencia de Markdown: el título de la línea {line} debe tener el formato '#  Título' o '# #  Título', etc.",
         "md_list_suggestion": "Sugerencia de Markdown: el elemento de lista de la línea {line} debe tener contenido después",
         "md_bracket_mismatch": "Advertencia de Markdown: número de corchetes no coincide",
         "md_parenthesis_mismatch": "Advertencia de Markdown: número de paréntesis no coincide",

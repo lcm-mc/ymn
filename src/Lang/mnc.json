@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS endebuhe: {rule} acaburakū",
         "css_parse_error": "CSS endebuhe: {msg}",
         "ini_parse_error": "INI endebuhe: {msg}",
-        "md_heading_suggestion": "Markdown i hese: muheren {line} de '# uju' sere '## uju' be baitala",
+        "md_heading_suggestion": "Markdown i hese: muheren {line} de '#  uju' sere '# #  uju' be baitala",
         "md_list_suggestion": "Markdown i hese: muheren {line} de listi i amala jai bi",
         "md_bracket_mismatch": "Markdown hese: [ i ubaliyambuhangge acaburakū",
         "md_parenthesis_mismatch": "Markdown hese: ( i ubaliyambuhangge acaburakū",

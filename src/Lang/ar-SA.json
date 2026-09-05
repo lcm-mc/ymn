@@ -255,7 +255,7 @@
         "css_invalid_rule": "خطأ CSS: قاعدة غير صالحة {rule}",
         "css_parse_error": "خطأ في تحليل CSS: {msg}",
         "ini_parse_error": "خطأ في تركيب INI: {msg}",
-        "md_heading_suggestion": "اقتراح Markdown: يجب أن يكون تنسيق العنوان في السطر {line} '# عنوان' أو '## عنوان' إلخ",
+        "md_heading_suggestion": "اقتراح Markdown: يجب أن يكون تنسيق العنوان في السطر {line} '#  عنوان' أو '# #  عنوان' إلخ",
         "md_list_suggestion": "اقتراح Markdown: يجب أن يتبع عنصر القائمة في السطر {line} محتوى",
         "md_bracket_mismatch": "تحذير Markdown: عدد الأقواس المربعة غير متطابق",
         "md_parenthesis_mismatch": "تحذير Markdown: عدد الأقواس المستديرة غير متطابق",

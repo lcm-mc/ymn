@@ -255,7 +255,7 @@
         "css_invalid_rule": "Błąd składni CSS: nieprawidłowa reguła {rule}",
         "css_parse_error": "Błąd analizy CSS: {msg}",
         "ini_parse_error": "Błąd składni INI: {msg}",
-        "md_heading_suggestion": "Sugestia Markdown: nagłówek w wierszu {line} powinien mieć format '# Nagłówek' lub '## Nagłówek' itd.",
+        "md_heading_suggestion": "Sugestia Markdown: nagłówek w wierszu {line} powinien mieć format '#  Nagłówek' lub '# #  Nagłówek' itd.",
         "md_list_suggestion": "Sugestia Markdown: po elemencie listy w wierszu {line} powinna znajdować się treść",
         "md_bracket_mismatch": "Ostrzeżenie Markdown: liczba nawiasów kwadratowych nie jest zgodna",
         "md_parenthesis_mismatch": "Ostrzeżenie Markdown: liczba nawiasów okrągłych nie jest zgodna",

@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS ནོར་འཁྲུལ།: ཁྲིམས་ཐབས་ནོར་འཁྲུལ་ {rule}",
         "css_parse_error": "CSS འགྲེལ་བཤེར་ནོར་འཁྲུལ།: {msg}",
         "ini_parse_error": "INI བརྡ་སྤྲོད་ནོར་འཁྲུལ།: {msg}",
-        "md_heading_suggestion": "Markdown བསམ་འཆར།: ཕལ་ {line} གྱི་མགོ་ཐོ་རྣམ་པ་ '# མགོ་ཐོ' ཡང་ན་ '## མགོ་ཐོ' ཡིན་དགོས།",
+        "md_heading_suggestion": "Markdown བསམ་འཆར།: ཕལ་ {line} གྱི་མགོ་ཐོ་རྣམ་པ་ '#  མགོ་ཐོ' ཡང་ན་ '# #  མགོ་ཐོ' ཡིན་དགོས།",
         "md_list_suggestion": "Markdown བསམ་འཆར།: ཕལ་ {line} གྱི་རྣམ་གྲངས་རྗེས་ནང་དོན་ཡོད་དགོས།",
         "md_bracket_mismatch": "Markdown ཉེན་བརྡ།: སྒྲོམ་གཅིག་སྒྲོམ་གཉིས་ཀྱི་ཨང་གྲངས་མི་མཐུན།",
         "md_parenthesis_mismatch": "Markdown ཉེན་བརྡ།: གུར་གཅིག་གུར་གཉིས་ཀྱི་ཨང་གྲངས་མི་མཐུན།",

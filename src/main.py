@@ -55,7 +55,8 @@ def main():
 
     # 启用 faulthandler，以便在出现 C 层面的访问冲突/段错误时将堆栈信息写入日志文件
     try:
-        import faulthandler, signal
+        import faulthandler
+        import signal
         fh_path = os.path.join(log_dir, 'faulthandler.log')
         fh_file = open(fh_path, 'a', buffering=1, encoding='utf-8')
         faulthandler.enable(file=fh_file)

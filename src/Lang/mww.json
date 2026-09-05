@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS txhaum: {rule} tsis raug",
         "css_parse_error": "CSS txhaum: {msg}",
         "ini_parse_error": "INI txhaum: {msg}",
-        "md_heading_suggestion": "Markdown qhia: kab {line} lub ntsiab yuav tsum yog '# Ntsiab' lossis '## Ntsiab'",
+        "md_heading_suggestion": "Markdown qhia: kab {line} lub ntsiab yuav tsum yog '#  Ntsiab' lossis '# #  Ntsiab'",
         "md_list_suggestion": "Markdown qhia: kab {line} cov npe yuav tsum muaj lus tom qab",
         "md_bracket_mismatch": "Markdown ceeb toom: cov [ ] tsis phim",
         "md_parenthesis_mismatch": "Markdown ceeb toom: cov ( ) tsis phim",

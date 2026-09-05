@@ -255,7 +255,7 @@
         "css_invalid_rule": "Error CSS: regula invalida {rule}",
         "css_parse_error": "Error CSS: {msg}",
         "ini_parse_error": "Error INI: {msg}",
-        "md_heading_suggestion": "Suggestio Markdown: linea {line} titulum formare '# Titulus' vel '## Titulus'",
+        "md_heading_suggestion": "Suggestio Markdown: linea {line} titulum formare '#  Titulus' vel '# #  Titulus'",
         "md_list_suggestion": "Suggestio Markdown: post indicem in linea {line} sequatur textus",
         "md_bracket_mismatch": "Monitum Markdown: quantitas uncis quadratis non congruit",
         "md_parenthesis_mismatch": "Monitum Markdown: quantitas uncis rotundis non congruit",

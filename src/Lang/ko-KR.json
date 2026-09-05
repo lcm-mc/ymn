@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS 구문 오류: 잘못된 규칙 {rule}",
         "css_parse_error": "CSS 구문 분석 오류: {msg}",
         "ini_parse_error": "INI 구문 오류: {msg}",
-        "md_heading_suggestion": "Markdown 제안: {line}행 제목은 '# 제목' 또는 '## 제목' 형식이어야 합니다",
+        "md_heading_suggestion": "Markdown 제안: {line}행 제목은 '#  제목' 또는 '# #  제목' 형식이어야 합니다",
         "md_list_suggestion": "Markdown 제안: {line}행 목록 항목 뒤에는 내용이 필요합니다",
         "md_bracket_mismatch": "Markdown 경고: 대괄호 개수가 일치하지 않습니다",
         "md_parenthesis_mismatch": "Markdown 경고: 괄호 개수가 일치하지 않습니다",

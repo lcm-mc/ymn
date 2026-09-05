@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS語法錯誤: 無效的規則 {rule}",
         "css_parse_error": "CSS解析錯誤: {msg}",
         "ini_parse_error": "INI語法錯誤: {msg}",
-        "md_heading_suggestion": "Markdown建議: 第{line}行標題格式應為 '# 標題' 或 '## 標題' 等",
+        "md_heading_suggestion": "Markdown建議: 第{line}行標題格式應為 '#  標題' 或 '# #  標題' 等",
         "md_list_suggestion": "Markdown建議: 第{line}行列表項後應有內容",
         "md_bracket_mismatch": "Markdown警告: 方括號數量不匹配",
         "md_parenthesis_mismatch": "Markdown警告: 圓括號數量不匹配",

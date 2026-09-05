@@ -53,7 +53,7 @@ class LanguageManager:
         'zu': 'isiZulu (祖鲁语)'
     }
     
-    def __init__(self, default_language='zh-CN'):
+    def __init__(self, default_language:str='zh-CN'):
         """
         初始化语言管理器
         

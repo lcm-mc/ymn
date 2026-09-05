@@ -49,9 +49,9 @@ class MainWindow(QMainWindow):
         self.version_label = None
         self.ram_cpu_label = None
         self.file_to_open = file_to_open
-        # 获取全局语言管理器
+        #  获取全局语言管理器
         self.lang_mgr = get_language_manager()
-        logging.info("正在初始化主窗口")            #侬个小风树噶子桑句四宁过话咯那阿姆宗撒来撇恩子徐头刮起噶宁。
+        logging.info("正在初始化主窗口")            # 侬个小风树噶子桑句四宁过话咯那阿姆宗撒来撇恩子徐头刮起噶宁。
         self.initUI()
         logging.info("主窗口初始化完成")
 
@@ -59,16 +59,16 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记 - Yunmo Note'))
         logging.debug("设置窗口标题: %s", self.windowTitle())
 
-        # 从配置中恢复窗口大小
+        #  从配置中恢复窗口大小
         width = config_manager.get("window_width", 800)
         height = config_manager.get("window_height", 600)
         self.resize(width, height)
         logging.debug("窗口大小设置为: %dx%d", width, height)
 
-        # 创建中央高级文本编辑区域
+        #  创建中央高级文本编辑区域
         self.text_edit = AdvancedTextEdit()
 
-        # 插件面板：供 Node.js 插件添加 GUI 控件
+        #  插件面板：供 Node.js 插件添加 GUI 控件
         self.plugin_panel_container = QScrollArea()
         self.plugin_panel_container.setWidgetResizable(True)
         self.plugin_panel_widget = QWidget()
@@ -79,7 +79,7 @@ class MainWindow(QMainWindow):
         self.plugin_panel_container.setMinimumWidth(240)
         self.plugin_panel_container.setVisible(False)
 
-        # 主分栏：编辑器 + 插件面板
+        #  主分栏：编辑器 + 插件面板
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(self.text_edit)
         self.splitter.addWidget(self.plugin_panel_container)
@@ -88,38 +88,38 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.splitter)
         self.splitter.setSizes([700, 260])
 
-        # 当前已启动的 Node 插件宿主（供停止管理）
+        #  当前已启动的 Node 插件宿主（供停止管理）
         self._node_plugin_hosts = []
         logging.debug("已创建中央文本编辑区域与插件面板")
 
-        # 从配置中恢复字体设置
+        #  从配置中恢复字体设置
         font_family = config_manager.get("font_family", "Microsoft YaHei")
         font_size = config_manager.get("font_size", 10)
         font = QFont(font_family, font_size)
         self.text_edit.setFont(font)
         logging.debug("字体设置: %s %dpt", font.family(), font.pointSize())
 
-        # 连接语法检查结果信号
+        #  连接语法检查结果信号
         self.text_edit.syntax_check_result.connect(self.on_syntax_check_result)
 
-        # 创建菜单栏
+        #  创建菜单栏
         self.createMenus()
 
-        # 创建工具栏
+        #  创建工具栏
         self.createToolBars()
 
-        # 创建状态栏
+        #  创建状态栏
         self.createStatusBar()
 
-        # 设置窗口图标
+        #  设置窗口图标
         self.setWindowIcon(QIcon('favicon.ico'))
         logging.debug("窗口图标已设置")
 
-        # 当前打开的文件路径
+        #  当前打开的文件路径
         self.current_file_path = ''
 
-        # 应用全局 QSS 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
-        # 'default' 主题等价于 src/style.qss；其余预设位于 src/QSS/*.qss。
+        #  应用全局 QSS 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
+        #  'default' 主题等价于 src/style.qss；其余预设位于 src/QSS/*.qss。
         try:
             from app.settings_dialog import current_theme_safe, load_theme_qss, get_src_dir
             theme = current_theme_safe()
@@ -131,7 +131,7 @@ class MainWindow(QMainWindow):
             else:
                 self.setStyleSheet(qss)
         except Exception:
-            # 主题读取失败也保证后续 build 正常（清空样式兜底）
+            #  主题读取失败也保证后续 build 正常（清空样式兜底）
             try:
                 app = QApplication.instance()
                 if app:
@@ -141,7 +141,7 @@ class MainWindow(QMainWindow):
             except Exception as err:
                 logging.error(err)
 
-        # 如果有指定文件需要打开，则打开它
+        #  如果有指定文件需要打开，则打开它
         if self.file_to_open and os.path.exists(self.file_to_open):
             self.openSpecificFile(self.file_to_open)
 
@@ -149,106 +149,106 @@ class MainWindow(QMainWindow):
         logging.debug("开始创建菜单栏")
         menubar = self.menuBar()
 
-        # 文件菜单
+        #  文件菜单
         file_menu = menubar.addMenu(self.lang_mgr.t('menus', 'file'))
 
-        # 新建文件
+        #  新建文件
         new_action = QAction(self.lang_mgr.t('file_menu', 'new'), self)
         new_action.setShortcut('Ctrl+N')
         new_action.triggered.connect(self.newFile)
         file_menu.addAction(new_action)
-        #我不要上学
-        # 打开文件
+        # 我不要上学
+        #  打开文件
         open_action = QAction(self.lang_mgr.t('file_menu', 'open'), self)
         open_action.setShortcut('Ctrl+O')
         open_action.triggered.connect(self.openFile)
         file_menu.addAction(open_action)
 
-        # 保存文件
+        #  保存文件
         save_action = QAction(self.lang_mgr.t('file_menu', 'save'), self)
         save_action.setShortcut('Ctrl+S')
         save_action.triggered.connect(self.saveFile)
         file_menu.addAction(save_action)
 
-        # 另存为
+        #  另存为
         save_as_action = QAction(self.lang_mgr.t('file_menu', 'save_as'), self)
         save_as_action.setShortcut('Ctrl+Shift+S')
         save_as_action.triggered.connect(self.saveAsFile)
         file_menu.addAction(save_as_action)
 
-        # 最近打开的文件
+        #  最近打开的文件
         file_menu.addSeparator()
         recent_menu = file_menu.addMenu(self.lang_mgr.t('file_menu', 'recent_files'))
         self.updateRecentFilesMenu(recent_menu)
 
-        # 分割线
+        #  分割线
         file_menu.addSeparator()
 
-        # 退出
+        #  退出
         exit_action = QAction(self.lang_mgr.t('file_menu', 'exit'), self)
         exit_action.setShortcut('Ctrl+Q')
 
-        #C你M的华*
+        # C你M的华*
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
-        # 编辑菜单
+        #  编辑菜单
         edit_menu = menubar.addMenu(self.lang_mgr.t('menus', 'edit'))
 
-        # 撤销
+        #  撤销
         undo_action = QAction(self.lang_mgr.t('edit_menu', 'undo'), self)
         undo_action.setShortcut('Ctrl+Z')
         undo_action.triggered.connect(self.text_edit.undo)
         edit_menu.addAction(undo_action)
 
-        # 重做
+        #  重做
         redo_action = QAction(self.lang_mgr.t('edit_menu', 'redo'), self)
         redo_action.setShortcut('Ctrl+Y')
         redo_action.triggered.connect(self.text_edit.redo)
-        edit_menu.addAction(redo_action)    #傻*学校提前开学
+        edit_menu.addAction(redo_action)    # 傻*学校提前开学
 
-        # 分割线
+        #  分割线
         edit_menu.addSeparator()
 
-        # 剪切
+        #  剪切
         cut_action = QAction(self.lang_mgr.t('edit_menu', 'cut'), self)
         cut_action.setShortcut('Ctrl+X')
         cut_action.triggered.connect(self.text_edit.cut)
         edit_menu.addAction(cut_action)
 
-        # 复制
+        #  复制
         copy_action = QAction(self.lang_mgr.t('edit_menu', 'copy'), self)
         copy_action.setShortcut('Ctrl+C')
         copy_action.triggered.connect(self.text_edit.copy)
         edit_menu.addAction(copy_action)
 
-        # 粘贴
+        #  粘贴
         paste_action = QAction(self.lang_mgr.t('edit_menu', 'paste'), self)
         paste_action.setShortcut('Ctrl+V')
         paste_action.triggered.connect(self.text_edit.paste)
         edit_menu.addAction(paste_action)
 
-        # 全选
+        #  全选
         select_all_action = QAction(self.lang_mgr.t('edit_menu', 'select_all'), self)
         select_all_action.setShortcut('Ctrl+A')
-        #中国人能飞~中国人能飞~黄皮肤才对~讲中文才飞~
+        # 中国人能飞~中国人能飞~黄皮肤才对~讲中文才飞~
         select_all_action.triggered.connect(self.text_edit.selectAll)
         edit_menu.addAction(select_all_action)
 
-        # 查找
+        #  查找
         find_action = QAction(self.lang_mgr.t('edit_menu', 'find', default='查找'), self)
         find_action.setShortcut('Ctrl+F')
         find_action.triggered.connect(self.findText)
         edit_menu.addAction(find_action)
 
-        # 替换
+        #  替换
         replace_action = QAction(self.lang_mgr.t('edit_menu', 'replace', default='替换'), self)
         replace_action.setShortcut('Ctrl+H')
         replace_action.triggered.connect(self.replaceText)
         edit_menu.addAction(replace_action)
 
-        # 注：字体、主题、插件、文件关联(默认打开方式)、语言、日志等设置已统一迁移
-        # 到单独设置窗口（见 _createSettingsCorner / SettingsDialog）。
+        #  注：字体、主题、插件、文件关联(默认打开方式)、语言、日志等设置已统一迁移
+        #  到单独设置窗口（见 _createSettingsCorner / SettingsDialog）。
         self._createSettingsCorner()
         logging.debug("菜单栏创建完成")
 
@@ -263,7 +263,7 @@ class MainWindow(QMainWindow):
 
         icon_path = get_theme_icon_path()
 
-        # 菜单栏最右侧使用 cornerWidget 承载图标按钮，保持原生菜单布局不被挤占。
+        #  菜单栏最右侧使用 cornerWidget 承载图标按钮，保持原生菜单布局不被挤占。
         corner_container = QWidget(self)
         corner_layout = QHBoxLayout(corner_container)
         corner_layout.setContentsMargins(0, 0, 6, 0)
@@ -290,7 +290,7 @@ class MainWindow(QMainWindow):
         corner_container.setVisible(True)
         logging.debug("已完成设置入口（菜单栏最右侧）")
 
-        # 记录图标路径供外部使用（如测试/主题刷新）
+        #  记录图标路径供外部使用（如测试/主题刷新）
         self._settings_icon_path = icon_path
     
     def _getFileFilters(self):
@@ -314,7 +314,7 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'bat') + ';;' +
             self.lang_mgr.t('file_filters', 'all_files')
         )
-            #你为什么要来看我这猎奇代码
+            # 你为什么要来看我这猎奇代码
     def _getPluginFilters(self):
         """获取插件文件过滤器字符串"""
         return (
@@ -324,20 +324,20 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'all_files')
         )
     
-    def changeLanguage(self, language_code):
+    def changeLanguage(self, language_code:str):
         """切换语言"""
         logging.info("用户切换语言: %s", language_code)
         if self.lang_mgr.change_language(language_code):
-            # 保存语言设置
+            #  保存语言设置
             config_manager.set("language", language_code)
-            # 提示用户重启应用
+            #  提示用户重启应用
             QMessageBox.information(
                 self,
                 self.lang_mgr.t('language_messages', 'language_changed_title', default='语言切换'),
                 self.lang_mgr.t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。'),
             )
-            # 优雅关闭：先停止 Node 插件子进程，再关闭窗口，避免 sys.exit 直接
-            # 退出导致子进程残留或未清理状态。
+            #  优雅关闭：先停止 Node 插件子进程，再关闭窗口，避免 sys.exit 直接
+            #  退出导致子进程残留或未清理状态。
             try:
                 self.stopActivePlugins()
             except Exception:
@@ -351,62 +351,62 @@ class MainWindow(QMainWindow):
                 app.quit()
             return
 
-        # 切换失败（如语言不受支持）：仅记录日志，不中断程序
+        #  切换失败（如语言不受支持）：仅记录日志，不中断程序
         logging.warning("语言切换失败: %s", language_code)
 
     def createToolBars(self):
         logging.debug("开始创建工具栏")
-        # 主工具栏
+        #  主工具栏
         toolbar = self.addToolBar('Main')
 
-        # 新建
+        #  新建
         new_btn = QAction(self.lang_mgr.t('toolbar', 'new'), self)
         new_btn.triggered.connect(self.newFile)
         toolbar.addAction(new_btn)
 
-        # 打开
+        #  打开
         open_btn = QAction(self.lang_mgr.t('toolbar', 'open'), self)
-        open_btn.triggered.connect(self.openFile)    #你知道吗这行代码是作者穿女装写的
+        open_btn.triggered.connect(self.openFile)    # 你知道吗这行代码是作者穿女装写的
         toolbar.addAction(open_btn)
 
-        # 保存
+        #  保存
         save_btn = QAction(self.lang_mgr.t('toolbar', 'save'), self)
         save_btn.triggered.connect(self.saveFile)
         toolbar.addAction(save_btn)
 
-        # 分割线
+        #  分割线
         toolbar.addSeparator()
 
-        # 撤销
+        #  撤销
         undo_btn = QAction(self.lang_mgr.t('toolbar', 'undo'), self)
         undo_btn.triggered.connect(self.text_edit.undo)
         toolbar.addAction(undo_btn)
 
-        # 重做
+        #  重做
         redo_btn = QAction(self.lang_mgr.t('toolbar', 'redo'), self)
         redo_btn.triggered.connect(self.text_edit.redo)
         toolbar.addAction(redo_btn)
 
-        # 分割线
+        #  分割线
         toolbar.addSeparator()
 
-        # 剪切
+        #  剪切
         cut_btn = QAction(self.lang_mgr.t('toolbar', 'cut'), self)
         cut_btn.triggered.connect(self.text_edit.cut)
 
         toolbar.addAction(cut_btn)
 
-        # 复制
+        #  复制
         copy_btn = QAction(self.lang_mgr.t('toolbar', 'copy'), self)
         copy_btn.triggered.connect(self.text_edit.copy)
         toolbar.addAction(copy_btn)
 
-        # 粘贴
+        #  粘贴
         paste_btn = QAction(self.lang_mgr.t('toolbar', 'paste'), self)
         paste_btn.triggered.connect(self.text_edit.paste)
         toolbar.addAction(paste_btn)
 
-        # 查找 / 替换
+        #  查找 / 替换
         find_btn = QAction(self.lang_mgr.t('toolbar', 'find', default='查找'), self)
         find_btn.triggered.connect(self.findText)
         toolbar.addAction(find_btn)
@@ -415,7 +415,7 @@ class MainWindow(QMainWindow):
         replace_btn.triggered.connect(self.replaceText)
         toolbar.addAction(replace_btn)
 
-        # 语法检查按钮
+        #  语法检查按钮
         syntax_check_btn = QAction(self.lang_mgr.t('toolbar', 'syntax_check'), self)
         syntax_check_btn.triggered.connect(self.performSyntaxCheck)
         toolbar.addAction(syntax_check_btn)
@@ -426,14 +426,14 @@ class MainWindow(QMainWindow):
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
 
-        # 添加状态标签
+        #  添加状态标签
         self.status_label = QLabel(self.lang_mgr.t('status_bar', 'ready'))
         self.status_bar.addWidget(self.status_label)
 
-        # 添加文件格式信息
+        #  添加文件格式信息
         self.format_label = QLabel(f"{self.lang_mgr.t('status_bar', 'format')}: {self.lang_mgr.t('formats','text', default='文本')}")
         self.status_bar.addWidget(self.format_label)
-        #你是Gay吗
+        # 你是Gay吗
 
         # 添加光标位置信息
         self.cursor_pos_label = QLabel(self.lang_mgr.t('status_bar', 'line_col', line=1, col=1))
@@ -600,7 +600,7 @@ class MainWindow(QMainWindow):
 
 
 
-    def _open_file_path(self, file_path, warn_on_failure=False):
+    def _open_file_path(self, file_path:str, warn_on_failure:bool=False):
         """统一加载文件：后台加载（HTML 同步加载以保证内容可见），成功后更新标题/状态栏/最近文件。"""
         def _load():
             return self.text_edit.load_file_with_highlighting(file_path)
@@ -630,7 +630,7 @@ class MainWindow(QMainWindow):
         else:
             run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
 
-    def openSpecificFile(self, file_path):
+    def openSpecificFile(self, file_path:str):
         """打开指定的文件。"""
         self._open_file_path(file_path)
 
@@ -710,7 +710,7 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda checked, fp=file_path: self.loadRecentFile(fp))
             menu.addAction(action)
 
-    def loadRecentFile(self, file_path):
+    def loadRecentFile(self, file_path:str):
         """加载最近打开的文件。"""
         if not os.path.exists(file_path):
             QMessageBox.warning(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','file_not_exist', path=file_path, default=f'文件不存在: {file_path}'))
@@ -823,7 +823,7 @@ class MainWindow(QMainWindow):
             msg_box.exec()
             logging.info("语法检查发现问题: " + '\n'.join(messages))
 
-    def on_syntax_check_result(self, is_valid, messages):
+    def on_syntax_check_result(self, is_valid:bool, messages:list):
         """语法检查结果回调"""
         # 可以在这里处理语法检查结果，比如在状态栏显示提示
         logging.debug("语法检查结果回调: is_valid=%s, messages_count=%d", is_valid, len(messages) if messages else 0)
@@ -967,7 +967,7 @@ class MainWindow(QMainWindow):
                 return ''
         return ''
 
-    def set_editor_text(self, text):
+    def set_editor_text(self, text:str):
         if self.text_edit:
             self.text_edit.setPlainText(text)
 
@@ -979,14 +979,14 @@ class MainWindow(QMainWindow):
                 return ''
         return ''
 
-    def replace_selected_text(self, text):
+    def replace_selected_text(self, text:str):
         if self.text_edit:
             cursor = self.text_edit.textCursor()
             if cursor.hasSelection():
                 cursor.insertText(text)
                 self.text_edit.setTextCursor(cursor)
 
-    def insert_text(self, text):
+    def insert_text(self, text:str):
         if self.text_edit:
             self.text_edit.textCursor().insertText(text)
 
@@ -1074,7 +1074,7 @@ class MainWindow(QMainWindow):
         end = cursor.selectionEnd()
         return start, end, cursor.selectedText()
 
-    def insert_text_at(self, position, text):
+    def insert_text_at(self, position:int, text:str):
         """在指定文档位置插入文本。"""
         if not self.text_edit:
             return
@@ -1092,7 +1092,7 @@ class MainWindow(QMainWindow):
             return False
         return self.text_edit.document().isModified()
 
-    def set_document_modified(self, modified):
+    def set_document_modified(self, modified:bool):
         if not self.text_edit:
             return False
         self.text_edit.document().setModified(bool(modified))
@@ -1104,7 +1104,7 @@ class MainWindow(QMainWindow):
         except Exception:
             return ''
 
-    def show_status_message(self, text, timeout=0):
+    def show_status_message(self, text:str, timeout:int=0):
         """在状态栏显示临时消息。"""
         if not hasattr(self, 'status_bar') or self.status_bar is None:
             return
@@ -1140,7 +1140,7 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, self.lang_mgr.t('dialogs', 'plugin_help_title', default='插件帮助'), help_text)
         logging.info("显示插件帮助信息")
 
-    def closeEvent(self, event):
+    def closeEvent(self, event:QCloseEvent):
         """关闭事件处理"""
         # 停止系统监控
         self.stop_system_monitoring()

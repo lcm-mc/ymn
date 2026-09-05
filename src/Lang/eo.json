@@ -255,7 +255,7 @@
         "css_invalid_rule": "Eraro pri CSS: nevalida regulo {rule}",
         "css_parse_error": "Eraro en CSS-analizo: {msg}",
         "ini_parse_error": "Eraro en INI-sintakso: {msg}",
-        "md_heading_suggestion": "Sugesto pri Markdown: la titolo en linio {line} estu en formato '# Titolo' aŭ '## Titolo' ktp",
+        "md_heading_suggestion": "Sugesto pri Markdown: la titolo en linio {line} estu en formato '#  Titolo' aŭ '# #  Titolo' ktp",
         "md_list_suggestion": "Sugesto pri Markdown: ero de listo en linio {line} devas havi enhavon post ĝi",
         "md_bracket_mismatch": "Averto pri Markdown: nekongrua kvanto de rektaj krampoj",
         "md_parenthesis_mismatch": "Averto pri Markdown: nekongrua kvanto de rondaj krampoj",

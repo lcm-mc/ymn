@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS syntax error: invalid rule {rule}",
         "css_parse_error": "CSS parse error: {msg}",
         "ini_parse_error": "INI syntax error: {msg}",
-        "md_heading_suggestion": "Markdown suggestion: line {line} heading format should be '# Heading' or '## Heading' etc.",
+        "md_heading_suggestion": "Markdown suggestion: line {line} heading format should be '#  Heading' or '# #  Heading' etc.",
         "md_list_suggestion": "Markdown suggestion: list item on line {line} should have content after it",
         "md_bracket_mismatch": "Markdown warning: mismatched number of square brackets",
         "md_parenthesis_mismatch": "Markdown warning: mismatched number of parentheses",

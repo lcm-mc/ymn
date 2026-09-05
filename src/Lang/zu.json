@@ -255,7 +255,7 @@
         "css_invalid_rule": "Iphutha le-CSS: umthetho ongavumelekile {rule}",
         "css_parse_error": "Iphutha lokuhlaziya i-CSS: {msg}",
         "ini_parse_error": "Iphutha le-INI: {msg}",
-        "md_heading_suggestion": "Isiphakamiso se-Markdown: isihloko kumugqa {line} kufanele sibe ngokuthi '# Isihloko' noma '## Isihloko'",
+        "md_heading_suggestion": "Isiphakamiso se-Markdown: isihloko kumugqa {line} kufanele sibe ngokuthi '#  Isihloko' noma '# #  Isihloko'",
         "md_list_suggestion": "Isiphakamiso se-Markdown: into yohlu kumugqa {line} kufanele ibe nokuqukethwe ngemuva kwayo",
         "md_bracket_mismatch": "Isixwayiso se-Markdown: inani labakaki abayisikwele alihambisani",
         "md_parenthesis_mismatch": "Isixwayiso se-Markdown: inani labakaki abayindilinga alihambisani",

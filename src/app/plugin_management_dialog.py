@@ -40,13 +40,13 @@ class PluginManagementDialog(QDialog):
 
         layout = QVBoxLayout()
 
-        # 插件列表
+        #  插件列表
         self.plugin_list = QListWidget()
         self.refreshPluginList()
-        layout.addWidget(self.plugin_list)#你的胆子真是肥嘟嘟的
+        layout.addWidget(self.plugin_list)# 你的胆子真是肥嘟嘟的
 
 
-        # 按钮布局
+        #  按钮布局
         button_layout = QHBoxLayout()
 
         self.refresh_btn = QPushButton(self.lang_mgr.t('dialogs','refresh', default='刷新'))
@@ -58,7 +58,7 @@ class PluginManagementDialog(QDialog):
         button_layout.addWidget(self.delete_btn)
 
         self.close_btn = QPushButton(self.lang_mgr.t('dialogs','close', default='关闭'))
-        self.close_btn.clicked.connect(self.close)              # ：）
+        self.close_btn.clicked.connect(self.close)              #  ：）
         button_layout.addWidget(self.close_btn)
 
         layout.addLayout(button_layout)
@@ -96,10 +96,10 @@ class PluginManagementDialog(QDialog):
             logging.info(f"用户尝试删除插件 {plugin_name}, 用户选择: {'Yes' if reply == QMessageBox.StandardButton.Yes else 'No'}")
 
             if reply == QMessageBox.StandardButton.Yes:
-                # 使用绝对插件目录（与 plugin_manager.PLUGINS_DIR 一致，不依赖 CWD）
+                #  使用绝对插件目录（与 plugin_manager.PLUGINS_DIR 一致，不依赖 CWD）
                 plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
                 try:
-                    os.remove(plugin_path)      #我The Lost Aria终于98%精准度了哈哈哈！
+                    os.remove(plugin_path)      # 我The Lost Aria终于98%精准度了哈哈哈！
                     self.plugin_list.takeItem(self.plugin_list.row(item))
                     QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_deleted', plugin=plugin_name, default=f'插件 {plugin_name} 已删除'))
                     logging.info(f"插件 {plugin_name} 已删除")

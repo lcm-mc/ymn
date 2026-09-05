@@ -1,23 +1,23 @@
-# Qt Style Sheet 完整教程
+#  Qt Style Sheet 完整教程
 
-### **_作者:LCM_MC_**
-##### **_整理来自[Qt官方文档](https://doc.qt.io/qt-6/zh/stylesheet.html)_**
+# # #  **_作者:LCM_MC_**
+# # # # #  **_整理来自[Qt官方文档](https://doc.qt.io/qt-6/zh/stylesheet.html)_**
 
-## 📖 目录
+# #  📖 目录
 
-1. [什么是QSS](#什么是qss)
-2. [基本语法规则](#基本语法规则)
-3. [选择器类型](#选择器类型)
-4. [属性大全](#属性大全)
-5. [子控件控制](#子控件控制)
-6. [伪状态](#伪状态)
-7. [冲突与优先级](#冲突与优先级)
-8. [高级技巧](#高级技巧)
-9. [完整示例](#完整示例)
+1. [什么是QSS](# 什么是qss)
+2. [基本语法规则](# 基本语法规则)
+3. [选择器类型](# 选择器类型)
+4. [属性大全](# 属性大全)
+5. [子控件控制](# 子控件控制)
+6. [伪状态](# 伪状态)
+7. [冲突与优先级](# 冲突与优先级)
+8. [高级技巧](# 高级技巧)
+9. [完整示例](# 完整示例)
 
 ---
 
-## 什么是QSS
+# #  什么是QSS
 
 **QSS（Qt Style Sheet）** 是Qt框架中用于美化界面的一种样式表语言。它的语法和CSS非常相似，如果你会CSS，那么学习QSS会非常轻松。
 
@@ -25,9 +25,9 @@
 
 ---
 
-## 基本语法规则
+# #  基本语法规则
 
-### 最简单的规则
+# # #  最简单的规则
 
 ```qss
 选择器 {
@@ -36,7 +36,7 @@
 }
 ```
 
-### 真实例子
+# # #  真实例子
 
 ```qss
 QPushButton {
@@ -51,7 +51,7 @@ QPushButton {
 > - 属性名和值之间用冒号 `:` 分隔
 > - 最后一行的分号可以省略（但建议都写上）
 
-### 注释
+# # #  注释
 
 ```qss
 /* 这是单行注释 */
@@ -67,9 +67,9 @@ QPushButton {
 
 ---
 
-## 选择器类型
+# #  选择器类型
 
-### 1. 通用选择器 `*`
+# # #  1. 通用选择器 `*`
 
 匹配所有控件。
 
@@ -79,21 +79,21 @@ QPushButton {
 }
 ```
 
-### 2. 类型选择器
+# # #  2. 类型选择器
 
 直接使用类名匹配该类型的所有控件。
 
 ```qss
 QPushButton {
-    background-color: #3498db;
+    background-color: # 3498db;
 }
 
 QLabel {
-    color: #2c3e50;
+    color: # 2c3e50;
 }
 ```
 
-### 3. 类选择器 `.类名`
+# # #  3. 类选择器 `.类名`
 
 匹配特定类的所有子类（包括派生类）。
 
@@ -105,16 +105,16 @@ QLabel {
 
 > 💡 **区别**：`QPushButton` 只匹配 `QPushButton` 本身，`.QPushButton` 匹配 `QPushButton` 及其所有子类（如 `QToolButton`）。
 
-### 4. ID选择器 `#objectName`
+# # #  4. ID选择器 `# objectName`
 
 匹配设置了 `objectName` 的特定控件。
 
 ```qss
-#saveButton {
+# saveButton {
     background-color: green;
 }
 
-#cancelButton {
+# cancelButton {
     background-color: red;
 }
 ```
@@ -124,7 +124,7 @@ QLabel {
 button.setObjectName("saveButton")
 ```
 
-### 5. 后代选择器
+# # #  5. 后代选择器
 
 匹配某个容器内部的所有指定控件。
 
@@ -136,11 +136,11 @@ QDialog QPushButton {
 
 QGroupBox QLineEdit {
     /* 只匹配QGroupBox内部的QLineEdit */
-    background-color: #f0f0f0;
+    background-color: # f0f0f0;
 }
 ```
 
-### 6. 子选择器 `>`
+# # #  6. 子选择器 `>`
 
 只匹配直接子控件，不匹配孙控件。
 
@@ -151,22 +151,22 @@ QTabWidget > QWidget {
 }
 ```
 
-### 7. 属性选择器 `[属性="值"]`
+# # #  7. 属性选择器 `[属性="值"]`
 
 根据控件的属性值进行匹配。
 
 ```qss
 QPushButton[flat="false"] {
-    border: 1px solid #ccc;
+    border: 1px solid # ccc;
 }
 
 QLineEdit[echoMode="2"] {
     /* 匹配密码模式的输入框 */
-    background-color: #fff5f5;
+    background-color: # fff5f5;
 }
 ```
 
-### 8. 多选择器组合
+# # #  8. 多选择器组合
 
 ```qss
 QPushButton, QToolButton {
@@ -182,41 +182,41 @@ QDialog QPushButton, QDialog QToolButton {
 
 ---
 
-## 属性大全
+# #  属性大全
 
-### 背景相关
+# # #  背景相关
 
 | 属性 | 说明 | 示例 |
 |------|------|------|
-| `background-color` | 背景颜色 | `background-color: #3498db;` |
+| `background-color` | 背景颜色 | `background-color: # 3498db;` |
 | `background-image` | 背景图片 | `background-image: url(:/images/bg.png);` |
 | `background-repeat` | 图片重复 | `background-repeat: no-repeat;` |
 | `background-position` | 图片位置 | `background-position: center;` |
-| `background` | 简写属性 | `background: #3498db url(bg.png) no-repeat;` |
+| `background` | 简写属性 | `background: # 3498db url(bg.png) no-repeat;` |
 
-### 边框相关
+# # #  边框相关
 
 | 属性 | 说明 | 示例 |
 |------|------|------|
-| `border` | 边框简写 | `border: 2px solid #2c3e50;` |
+| `border` | 边框简写 | `border: 2px solid # 2c3e50;` |
 | `border-width` | 边框宽度 | `border-width: 1px;` |
 | `border-style` | 边框样式 | `border-style: solid/dashed/dotted/none;` |
-| `border-color` | 边框颜色 | `border-color: #e74c3c;` |
+| `border-color` | 边框颜色 | `border-color: # e74c3c;` |
 | `border-radius` | 圆角 | `border-radius: 5px;` |
-| `border-top/right/bottom/left` | 单边边框 | `border-top: 1px solid #ccc;` |
+| `border-top/right/bottom/left` | 单边边框 | `border-top: 1px solid # ccc;` |
 
-### 文字相关
+# # #  文字相关
 
 | 属性 | 说明 | 示例 |
 |------|------|------|
-| `color` | 文字颜色 | `color: #ecf0f1;` |
+| `color` | 文字颜色 | `color: # ecf0f1;` |
 | `font-family` | 字体 | `font-family: "微软雅黑", Arial;` |
 | `font-size` | 字号 | `font-size: 12pt;` / `font-size: 14px;` |
 | `font-weight` | 粗细 | `font-weight: bold;` |
 | `font-style` | 样式 | `font-style: italic;` |
 | `font` | 简写属性 | `font: bold 12pt "微软雅黑";` |
 
-### 尺寸与间距
+# # #  尺寸与间距
 
 | 属性 | 说明 | 示例 |
 |------|------|------|
@@ -230,7 +230,7 @@ QDialog QPushButton, QDialog QToolButton {
 | `margin-top/right/bottom/left` | 单边外边距 | `margin-top: 5px;` |
 | `spacing` | 间距 | `spacing: 4px;` |
 
-### 其他常用属性
+# # #  其他常用属性
 
 | 属性 | 说明 | 示例 |
 |------|------|------|
@@ -239,19 +239,19 @@ QDialog QPushButton, QDialog QToolButton {
 | `image` | 图片 | `image: url(:/icons/icon.png);` |
 | `icon-size` | 图标大小 | `icon-size: 16px 16px;` |
 | `outline` | 轮廓线 | `outline: none;` |
-| `selection-background-color` | 选中背景 | `selection-background-color: #3498db;` |
+| `selection-background-color` | 选中背景 | `selection-background-color: # 3498db;` |
 | `selection-color` | 选中文字颜色 | `selection-color: white;` |
-| `alternate-background-color` | 交替行颜色 | `alternate-background-color: #f7f7f7;` |
+| `alternate-background-color` | 交替行颜色 | `alternate-background-color: # f7f7f7;` |
 
 ---
 
-## 子控件控制
+# #  子控件控制
 
 子控件是控件内部的可样式化部分，用双冒号 `::` 表示。
 
-### 常见子控件
+# # #  常见子控件
 
-#### QComboBox
+# # # #  QComboBox
 
 ```qss
 QComboBox {
@@ -275,12 +275,12 @@ QComboBox::down-arrow {
 QComboBox QAbstractItemView {
     /* 下拉列表 */
     background-color: white;
-    border: 1px solid #ccc;
-    selection-background-color: #3498db;
+    border: 1px solid # ccc;
+    selection-background-color: # 3498db;
 }
 ```
 
-#### QCheckBox / QRadioButton
+# # # #  QCheckBox / QRadioButton
 
 ```qss
 QCheckBox {
@@ -291,12 +291,12 @@ QCheckBox::indicator {
     width: 18px;
     height: 18px;
     border-radius: 3px;
-    border: 2px solid #bdc3c7;
+    border: 2px solid # bdc3c7;
 }
 
 QCheckBox::indicator:checked {
-    background-color: #3498db;
-    border-color: #3498db;
+    background-color: # 3498db;
+    border-color: # 3498db;
     image: url(:/icons/check.png);
 }
 
@@ -304,16 +304,16 @@ QRadioButton::indicator {
     width: 18px;
     height: 18px;
     border-radius: 9px;  /* 圆形 */
-    border: 2px solid #bdc3c7;
+    border: 2px solid # bdc3c7;
 }
 
 QRadioButton::indicator:checked {
-    background-color: #3498db;
-    border-color: #3498db;
+    background-color: # 3498db;
+    border-color: # 3498db;
 }
 ```
 
-#### QSpinBox / QDoubleSpinBox
+# ### QSpinBox / QDoubleSpinBox
 
 ```qss
 QSpinBox {

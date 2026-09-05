@@ -27,10 +27,10 @@ from lib_1.config_manager import config_manager
 from lib_1 import plugin_manager, system_integration
 
 
-# ---------------------------------------------------------------------------
-# 路径工具：资产（图标/图片）与 QSS 主题文件均在 src 目录内解析绝对路径，
-# 以便无论从哪个工作目录启动都能找到。
-# ---------------------------------------------------------------------------
+#  ---------------------------------------------------------------------------
+#  路径工具：资产（图标/图片）与 QSS 主题文件均在 src 目录内解析绝对路径，
+#  以便无论从哪个工作目录启动都能找到。
+#  ---------------------------------------------------------------------------
 def get_src_dir():
     """返回本模块所在的 src 目录（settings_dialog.py 位于 src/app 下，上溯一级）。"""
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,13 +46,13 @@ def get_theme_icon_path():
     return get_asset_path(os.path.join('assets', 'settings.jpg'))
 
 
-# ---------------------------------------------------------------------------
-# 主题模型。
-# 预设主题存放于 src/QSS/*.qss；入口保留一份 "default" 主题，对应于全局
-# src/style.qss（默认外观）。config['theme'] 保存当前主题名。
-# ---------------------------------------------------------------------------
+#  ---------------------------------------------------------------------------
+#  主题模型。
+#  预设主题存放于 src/QSS/*.qss；入口保留一份 "default" 主题，对应于全局
+#  src/style.qss（默认外观）。config['theme'] 保存当前主题名。
+#  ---------------------------------------------------------------------------
 BUILTIN_THEMES = {
-    # 主题名(存配置)  ->  (显示名, 对应 .qss 文件名)
+    #  主题名(存配置)  ->  (显示名, 对应 .qss 文件名)
     'default': ('默认主题', 'style.qss'),
     'light':   ('浅色主题', os.path.join('QSS', 'light.qss')),
     'dark':    ('深色主题', os.path.join('QSS', 'dark.qss')),
@@ -80,7 +80,7 @@ def get_available_themes():
 def load_theme_qss(theme_key):
     """读取指定主题的 QSS 内容；找不到时返回 None。"""
     info = BUILTIN_THEMES.get(theme_key)
-    if not info:            #awa
+    if not info:            # awa
         return None
     rel = info[1]
     path = os.path.join(get_src_dir(), rel)
@@ -121,7 +121,7 @@ def current_theme_safe():
     return theme
 
 
-# 语言切换时应用会重启，为了复用主窗口内原有的确认流程，交由回调处理。
+#  语言切换时应用会重启，为了复用主窗口内原有的确认流程，交由回调处理。
 class SettingsDialog(QDialog):
     """统一切换设置窗口。
 
@@ -131,14 +131,14 @@ class SettingsDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.parent_window = parent  # MainWindow，用于复用其行动作（执行插件等）
+        self.parent_window = parent  #  MainWindow，用于复用其行动作（执行插件等）
         self.lang_mgr = get_language_manager()
         logging.info('正在初始化统一样式设置窗口')
         self._build_ui()
         self.reload_all()
         self.resize(760, 560)
 
-    # ----------------------------- UI 构建 -----------------------------
+    #  ----------------------------- UI 构建 -----------------------------
     def _build_ui(self):
         self.setWindowTitle(self.lang_mgr.t('dialogs', 'settings', default='设置'))
 
@@ -151,7 +151,7 @@ class SettingsDialog(QDialog):
 
         self.stack = QStackedWidget()
 
-        # 各分栏页
+        #  各分栏页
         self.page_theme = self._build_theme_page()
         self.page_font = self._build_font_page()
         self.page_plugin = self._build_plugin_page()
@@ -170,7 +170,7 @@ class SettingsDialog(QDialog):
         top.addWidget(self.stack, 1)
         main_layout.addLayout(top)
 
-        # 底部关闭按钮
+        #  底部关闭按钮
         bottom = QHBoxLayout()
         bottom.addStretch(1)
         self.close_btn = QPushButton(self.lang_mgr.t('dialogs', 'close', default='关闭'))
@@ -206,7 +206,7 @@ class SettingsDialog(QDialog):
         lbl.setFont(f)
         return lbl
 
-    # helper translation shortcuts w/ defaults
+    #  helper translation shortcuts w/ defaults
     def _t(self, *keys, default=None):
         return self.lang_mgr.t(*keys, default=default)
 
@@ -234,13 +234,13 @@ class SettingsDialog(QDialog):
     def _t_lt_check(self):
         return self._t('settings', 'section_lt', default='语法检查 (LanguageTool)')
 
-    # --------------------- LanguageTool(LT) 语法检查页 ---------------------
+    #  --------------------- LanguageTool(LT) 语法检查页 ---------------------
     def _build_lt_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
         v.addWidget(self._section_title(self._t_lt_check()))
 
-        # 总开关 + 说明
+        #  总开关 + 说明
         self.chk_lt_auto = QCheckBox(
             self._t('settings', 'lt_auto', default='输入停顿后自动检查非代码文本（实时红色波浪线）'))
         self.chk_lt_auto.setChecked(bool(config_manager.get('lt_auto_check', True)))
@@ -255,12 +255,12 @@ class SettingsDialog(QDialog):
         hint.setWordWrap(True)
         v.addWidget(hint)
 
-        # 状态标签
+        #  状态标签
         self.lt_status = QLabel('...')
         self.lt_status.setWordWrap(True)
         v.addWidget(self.lt_status)
 
-        # 语言候选（checkbox 列表）
+        #  语言候选（checkbox 列表）
         v.addWidget(QLabel(self._t('settings', 'lt_pick', default='要启用 LanguageTool 检查的语言：')))
         self.lt_lang_list = QListWidget()
         self.lt_lang_list.setWordWrap(True)
@@ -278,7 +278,7 @@ class SettingsDialog(QDialog):
             self._lt_box_map[fmt] = it
         v.addWidget(self.lt_lang_list, 1)
 
-        # 操作行
+        #  操作行
         ops = QHBoxLayout()
         self.center_rich_btn = QPushButton(
             self._t('settings', 'lt_download_enable',
@@ -343,7 +343,7 @@ class SettingsDialog(QDialog):
             if hasattr(editor, 'clear_lt_marks'):
                 editor.clear_lt_marks()
             if not on:
-                # 关闭自动实时检查时，不再驻留 Java 服务器以省资源
+                #  关闭自动实时检查时，不再驻留 Java 服务器以省资源
                 shutdown_lt_checkers()
 
     def _on_lt_apply_enable(self):
@@ -359,7 +359,7 @@ class SettingsDialog(QDialog):
     def _on_lt_download_enable(self):
         """下载引擎（首次）并把所选语言设为启用。漫长操作在后台线程完成。"""
         from lib_1.advanced_text_edit import reset_lt_ready_flag
-        # 先在 UI 层面保存语言，避免用户等待
+        #  先在 UI 层面保存语言，避免用户等待
         sel = self._selected_formats()
         config_manager.set('lt_enabled_format_langs', sel)
         self.remove_btn.setEnabled(False)
@@ -382,7 +382,7 @@ class SettingsDialog(QDialog):
 
         def _done(res):
             self.center_rich_btn.setEnabled(True)
-            reset_lt_ready_flag()          # 让编辑器能立刻识别引擎就绪
+            reset_lt_ready_flag()          #  让编辑器能立刻识别引擎就绪
             from lib_2 import lt_integration as lti
             try:
                 ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
@@ -413,10 +413,10 @@ class SettingsDialog(QDialog):
         config_manager.set('lt_enabled_format_langs', [])
         from lib_1.advanced_text_edit import (reset_lt_ready_flag,
                                               shutdown_lt_checkers)
-        shutdown_lt_checkers()          # 关掉所有 Java server
+        shutdown_lt_checkers()          #  关掉所有 Java server
         reset_lt_ready_flag()
         from lib_2 import lt_integration as lti
-        # 清空 UI 勾选
+        #  清空 UI 勾选
         for it in self._lt_box_map.values():
             it.setCheckState(Qt.CheckState.Unchecked)
         try:
@@ -426,7 +426,7 @@ class SettingsDialog(QDialog):
         self._refresh_lt_status()
 
 
-    # --------------------- 主题页 ---------------------
+    #  --------------------- 主题页 ---------------------
     def _build_theme_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -466,7 +466,7 @@ class SettingsDialog(QDialog):
             if apply_theme(key):
                 logging.info('主题已切换并保存: %s', key)
 
-    # --------------------- 字体页 ---------------------
+    #  --------------------- 字体页 ---------------------
     def _build_font_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -511,7 +511,7 @@ class SettingsDialog(QDialog):
             logging.info('设置字体: %s %dpt', font.family(), font.pointSize())
             self._reload_font_page()
 
-    # --------------------- 插件页 ---------------------
+    #  --------------------- 插件页 ---------------------
     def _build_plugin_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -587,7 +587,7 @@ class SettingsDialog(QDialog):
                                      self._t('messages', 'delete_plugin_failed', error=str(e),
                                              default=f'删除插件失败: {e}'))
 
-    # --------------------- 文件关联页（默认打开方式） ---------------------
+    #  --------------------- 文件关联页（默认打开方式） ---------------------
     def _build_assoc_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -658,7 +658,7 @@ class SettingsDialog(QDialog):
             QMessageBox.critical(self, self._t('messages', 'failed', default='失败'),
                                  self._t('messages', 'unregister_assoc_failed'))
 
-    # --------------------- 语言页 ---------------------
+    #  --------------------- 语言页 ---------------------
     def _build_language_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -685,7 +685,7 @@ class SettingsDialog(QDialog):
         self._lang_codes = []
         langs = self.lang_mgr.get_available_languages()
         current = config_manager.get('language', 'zh-CN')
-        order = [c for c in langs]  # 保持语言管理器定义的顺序
+        order = [c for c in langs]  #  保持语言管理器定义的顺序
         for code in order:
             self._lang_codes.append(code)
             self.lang_combo.addItem(langs[code])
@@ -698,11 +698,11 @@ class SettingsDialog(QDialog):
             logging.warning('未选择语言')
             return
         code = self._lang_codes[idx]
-        # 复用主窗口的切换逻辑（确认 + 优雅重启）
+        #  复用主窗口的切换逻辑（确认 + 优雅重启）
         if getattr(self.parent_window, 'changeLanguage', None):
             self.parent_window.changeLanguage(code)
 
-    # --------------------- 日志页 ---------------------
+    #  --------------------- 日志页 ---------------------
     def _build_log_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -722,7 +722,7 @@ class SettingsDialog(QDialog):
         if getattr(self.parent_window, 'clearLogs', None):
             self.parent_window.clearLogs()
 
-    # --------------------- 高级/其它页 ---------------------
+    #  --------------------- 高级/其它页 ---------------------
     def _build_misc_page(self):
         page = QWidget()
         v = QVBoxLayout(page)
@@ -772,7 +772,7 @@ class SettingsDialog(QDialog):
         QMessageBox.information(self, self._t('messages', 'success', default='成功'),
                                 self._t('settings', 'misc_saved', default='高级选项已保存。'))
 
-    # --------------------- 统一刷新 ---------------------
+    #  --------------------- 统一刷新 ---------------------
     def reload_all(self):
         self._load_theme_page()
         self._reload_font_page()
@@ -781,7 +781,7 @@ class SettingsDialog(QDialog):
         self._reload_misc_page()
 
 
-# 便捷函数：弹出统一样式设置窗口（供菜单栏入口调用）。
+#  便捷函数：弹出统一样式设置窗口（供菜单栏入口调用）。
 def open_settings_dialog(parent=None):
     """弹出统一样式设置窗口。"""
     dialog = SettingsDialog(parent)

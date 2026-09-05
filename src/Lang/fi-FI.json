@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS-syntaksivirhe: virheellinen sääntö {rule}",
         "css_parse_error": "CSS-jäsennysvirhe: {msg}",
         "ini_parse_error": "INI-syntaksivirhe: {msg}",
-        "md_heading_suggestion": "Markdown-ehdotus: rivin {line} otsikon muodon tulisi olla '# Otsikko' tai '## Otsikko' jne.",
+        "md_heading_suggestion": "Markdown-ehdotus: rivin {line} otsikon muodon tulisi olla '#  Otsikko' tai '# #  Otsikko' jne.",
         "md_list_suggestion": "Markdown-ehdotus: rivin {line} luettelokohteen jälkeen tulisi olla sisältöä",
         "md_bracket_mismatch": "Markdown-varoitus: hakasulkeiden määrä ei täsmää",
         "md_parenthesis_mismatch": "Markdown-varoitus: sulkeiden määrä ei täsmää",

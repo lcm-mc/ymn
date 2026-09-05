@@ -284,7 +284,7 @@
         "css_invalid_rule": "CSS语法错误: 无效的规则 {rule}",
         "css_parse_error": "CSS解析错误: {msg}",
         "ini_parse_error": "INI语法错误: {msg}",
-        "md_heading_suggestion": "Markdown建议: 第{line}行标题格式应为 '# 标题' 或 '## 标题' 等",
+        "md_heading_suggestion": "Markdown建议: 第{line}行标题格式应为 '#  标题' 或 '# #  标题' 等",
         "md_list_suggestion": "Markdown建议: 第{line}行列表项后应有内容",
         "md_bracket_mismatch": "Markdown警告: 方括号数量不匹配",
         "md_parenthesis_mismatch": "Markdown警告: 圆括号数量不匹配",

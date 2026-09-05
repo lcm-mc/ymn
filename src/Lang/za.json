@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS loek: {rule} loek",
         "css_parse_error": "CSS loek: {msg}",
         "ini_parse_error": "INI loek: {msg}",
-        "md_heading_suggestion": "Markdown lwnh: hong {line} '#...' roxnaeuz '##...'",
+        "md_heading_suggestion": "Markdown lwnh: hong {line} '# ...' roxnaeuz '# # ...'",
         "md_list_suggestion": "Markdown lwnh: hong {line} aeu miz saw",
         "md_bracket_mismatch": "Markdown lwnh: [ ] mbouj doxdoengz",
         "md_parenthesis_mismatch": "Markdown lwnh: ( ) mbouj doxdoengz",

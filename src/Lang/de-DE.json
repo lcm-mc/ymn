@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS-Syntaxfehler: ungültige Regel {rule}",
         "css_parse_error": "CSS-Parsefehler: {msg}",
         "ini_parse_error": "INI-Syntaxfehler: {msg}",
-        "md_heading_suggestion": "Markdown-Hinweis: Überschrift in Zeile {line} sollte das Format '# Überschrift' oder '## Überschrift' haben",
+        "md_heading_suggestion": "Markdown-Hinweis: Überschrift in Zeile {line} sollte das Format '#  Überschrift' oder '# #  Überschrift' haben",
         "md_list_suggestion": "Markdown-Hinweis: Listenelement in Zeile {line} sollte Inhalt enthalten",
         "md_bracket_mismatch": "Markdown-Warnung: Anzahl der eckigen Klammern stimmt nicht überein",
         "md_parenthesis_mismatch": "Markdown-Warnung: Anzahl der runden Klammern stimmt nicht überein",

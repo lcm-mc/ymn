@@ -255,7 +255,7 @@
         "css_invalid_rule": "CSS構文エラー: 無効なルール {rule}",
         "css_parse_error": "CSS解析エラー: {msg}",
         "ini_parse_error": "INI構文エラー: {msg}",
-        "md_heading_suggestion": "Markdownの提案: {line}行目の見出しは '# 見出し' や '## 見出し' のような形式にしてください",
+        "md_heading_suggestion": "Markdownの提案: {line}行目の見出しは '#  見出し' や '# #  見出し' のような形式にしてください",
         "md_list_suggestion": "Markdownの提案: {line}行目のリスト項目の後に内容が必要です",
         "md_bracket_mismatch": "Markdown警告: 角括弧の数が一致しません",
         "md_parenthesis_mismatch": "Markdown警告: 丸括弧の数が一致しません",

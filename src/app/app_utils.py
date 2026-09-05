@@ -22,14 +22,14 @@ from logging.handlers import RotatingFileHandler
 from PyQt6.QtCore import QTimer
 
 
-# 帮助在后台运行阻塞任务并将结果传回主线程
+#  帮助在后台运行阻塞任务并将结果传回主线程
 def run_in_background(func, on_done=None, on_error=None):
     """
     可读性？不存在的
     """
     result = {'res': None, 'err': None}
 
-    def _worker():              #何意味
+    def _worker():              # 何意味
         try:
             result['res'] = func()
         except Exception as e:
@@ -51,7 +51,7 @@ def run_in_background(func, on_done=None, on_error=None):
         else:
             if on_done:
                 try:
-                    on_done(result.get('res'))              # 脑子靠耶
+                    on_done(result.get('res'))              #  脑子靠耶
                 except Exception:
                     logging.exception("on_done 回调执行时发生异常")
 
@@ -70,11 +70,11 @@ def clear_log_files(log_dir):
         errors: 清理过程中产生的错误信息列表
     """
     abs_log_dir = os.path.abspath(log_dir)
-    targets = []      # (logger, baseFilename, is_rotating, formatter)
+    targets = []      #  (logger, baseFilename, is_rotating, formatter)
     errors = []
     removed_files = []
 
-    # 1. 关闭并移除指向日志目录的文件处理器
+    #  1. 关闭并移除指向日志目录的文件处理器
     for logger in (logging.getLogger(), logging.getLogger('yunmo')):
         for handler in list(logger.handlers):
             if isinstance(handler, logging.FileHandler):
@@ -87,7 +87,7 @@ def clear_log_files(log_dir):
                 except Exception as e:
                     errors.append(f"关闭日志处理器失败: {e}")
 
-    # 2. 删除日志文件（失败时回退为截断清空）
+    #  2. 删除日志文件（失败时回退为截断清空）
     if os.path.isdir(log_dir):
         for name in sorted(os.listdir(log_dir)):
             file_path = os.path.join(log_dir, name)
@@ -105,7 +105,7 @@ def clear_log_files(log_dir):
                 except Exception as e2:
                     errors.append(f"清空 {name} 失败: {e2}")
 
-    # 3. 重建被关闭的文件处理器，保证后续日志仍然写入
+    #  3. 重建被关闭的文件处理器，保证后续日志仍然写入
     for logger, base_filename, rotating, formatter in targets:
         try:
             if rotating:
@@ -117,7 +117,7 @@ def clear_log_files(log_dir):
             logger.addHandler(handler)
             logging.debug("已重建日志处理器: %s", base_filename)
         except Exception as e:
-            errors.append(f"重建日志处理器 {base_filename} 失败: {e}")           #FUUUUUUUUUUUUUUUUUUUUCK
+            errors.append(f"重建日志处理器 {base_filename} 失败: {e}")           # FUUUUUUUUUUUUUUUUUUUUCK
 
     return removed_files, errors
 

@@ -255,7 +255,7 @@
         "css_invalid_rule": "Erreur de syntaxe CSS : règle invalide {rule}",
         "css_parse_error": "Erreur d'analyse CSS : {msg}",
         "ini_parse_error": "Erreur de syntaxe INI : {msg}",
-        "md_heading_suggestion": "Suggestion Markdown : le titre de la ligne {line} doit avoir le format '# Titre' ou '## Titre', etc.",
+        "md_heading_suggestion": "Suggestion Markdown : le titre de la ligne {line} doit avoir le format '#  Titre' ou '# #  Titre', etc.",
         "md_list_suggestion": "Suggestion Markdown : l'élément de liste de la ligne {line} doit être suivi d'un contenu",
         "md_bracket_mismatch": "Avertissement Markdown : nombre de crochets incohérent",
         "md_parenthesis_mismatch": "Avertissement Markdown : nombre de parenthèses incohérent",

@@ -33,7 +33,7 @@ from lib_2.syntax_checker import SyntaxChecker
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
 from lib_1 import plugin_manager
-from lib_1.preview_window import *
+from lib_1.preview_window import PreviewWindow
 from lib_1.system_integration import *
 from language_manager import *
 from language_manager import get_language_manager
@@ -246,6 +246,15 @@ class MainWindow(QMainWindow):
         replace_action.setShortcut('Ctrl+H')
         replace_action.triggered.connect(self.replaceText)
         edit_menu.addAction(replace_action)
+
+        #  预览菜单（QToolBox 实时预览：HTML / Markdown，见 previewContent / PreviewWindow）
+        preview_menu = menubar.addMenu(self.lang_mgr.t('menus', 'preview'))
+        preview_md = QAction(self.lang_mgr.t('preview_menu', 'markdown_preview'), self)
+        preview_md.triggered.connect(lambda: self.previewContent('markdown'))
+        preview_menu.addAction(preview_md)
+        preview_html = QAction(self.lang_mgr.t('preview_menu', 'html_preview'), self)
+        preview_html.triggered.connect(lambda: self.previewContent('html'))
+        preview_menu.addAction(preview_html)
 
         #  注：字体、主题、插件、文件关联(默认打开方式)、语言、日志等设置已统一迁移
         #  到单独设置窗口（见 _createSettingsCorner / SettingsDialog）。
@@ -633,6 +642,27 @@ class MainWindow(QMainWindow):
     def openSpecificFile(self, file_path:str):
         """打开指定的文件。"""
         self._open_file_path(file_path)
+
+    def previewContent(self, file_type='markdown'):
+        """打开 QToolBox 实时预览（HTML / Markdown 双页），监听当前编辑器内容自动刷新。
+
+        复用已有预览窗口：再次触发只切换页签并前置窗口，不重复创建。
+        """
+        existing = getattr(self, '_preview_window', None)
+        if existing is not None and existing.isVisible():
+            existing.toolbox.setCurrentIndex(0 if file_type in ('html', 'htm') else 1)
+            existing.raise_()
+            existing.activateWindow()
+            return
+        w = PreviewWindow(self, self.text_edit, file_type, auto_update=True)
+        # 关闭即销毁，避免残留隐藏窗口；destroyed 时清空引用
+        w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._preview_window = w
+        try:
+            w.destroyed.connect(lambda *_: setattr(self, '_preview_window', None))
+        except Exception:
+            pass
+        w.show()
 
     def newFile(self):
         """新建文件"""

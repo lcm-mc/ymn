@@ -313,8 +313,8 @@
         "misc_saved": "進階選項已儲存。"
     },
     "welcome": {
-        "morning": "??",
-        "noon": "??",
-        "evening": "??"
+        "morning": "早安",
+        "noon": "午安",
+        "evening": "晚安"
     }
 }

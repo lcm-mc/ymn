@@ -122,7 +122,7 @@ class LanguageManager:
         'sma': 'Åarjelsaemien gïele',  # 南萨米语
         'haw-US': 'Ōlelo Hawaiʻi',  # 夏威夷语（美国）
         'chr-US': 'ᏣᎳᎩ',  # 切罗基语（美国）
-        "ningbo-dialect":"Nin-poh-wo" # 宁波话（标准吴语拼音）
+        "wuu-NB":"Nin-poh-wo" # 宁波话（标准吴语拼音）
     }
     
     def __init__(self, default_language:str='zh-CN'):

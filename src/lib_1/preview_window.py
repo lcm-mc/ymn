@@ -16,13 +16,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-import re
 import html
 import logging
 
-from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QToolBox,
-                             QPushButton)
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton
+from PyQt6.QtCore import QTimer
 
 from language_manager import get_language_manager
 
@@ -33,11 +31,6 @@ def _ui_t(*keys, default=None, **kwargs):
         return get_language_manager().t(*keys, default=default, **kwargs)
     except Exception:
         return default or '.'.join(keys)
-
-
-def _strip_hotkey(text):
-    """去掉 Lang 文案里的快捷键后缀，如 'Markdown 预览 (&M)' -> 'Markdown 预览'。"""
-    return re.sub(r'\s*\(&[^)]*\)\s*$', '', text or '').strip()
 
 
 # 当 QWebEngine 缺失/出错时，预览视图回退到 QTextBrowser（两者都支持 setHtml）
@@ -120,17 +113,17 @@ def _to_html(content, kind):
 
 
 class PreviewPanel(QWidget):
-    """内嵌实时预览面板：QToolBox 承载 HTML / Markdown 两个渲染页。
+    """内嵌实时预览面板：单一渲染视图，无需手动选择渲染方式。
 
-    监听主编辑器（source）的 textChanged，防抖后自动渲染当前可见页；
-    不需要手动选择格式：文件/内容为 html 时自动停 HTML 页，其余停 Markdown 页，
-    两个抽屉随时可手动切换查看。
+    自动按当前文件格式决定引擎：html/htm → HTML 原样渲染，其余 → Markdown 渲染。
+    监听主编辑器（source）的 textChanged，防抖后自动刷新。
     """
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._source = None
-        self._disabled = False        # 大文件时自动预览被禁用
+        self._kind = 'markdown'   # 当前渲染引擎：'html' / 'markdown'
+        self._disabled = False    # 大文件时自动预览被禁用
 
         # 300ms 防抖定时器
         self._debounce = QTimer(self)
@@ -144,21 +137,9 @@ class PreviewPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        # QToolBox：HTML 页 + Markdown 页，标题直接取语言包 preview_menu 键
-        self.toolbox = QToolBox()
-        self._views = {
-            'html': _make_preview_view(),
-            'markdown': _make_preview_view(),
-        }
-        self.toolbox.addItem(self._views['html'],
-                             _strip_hotkey(_ui_t('preview_menu', 'html_preview',
-                                                default='HTML 预览')))
-        self.toolbox.addItem(self._views['markdown'],
-                             _strip_hotkey(_ui_t('preview_menu', 'markdown_preview',
-                                                default='Markdown 预览')))
-        self.toolbox.setCurrentIndex(1)  # 默认 Markdown 页
-        self.toolbox.currentChanged.connect(lambda _i: self.refresh_current())
-        layout.addWidget(self.toolbox, 1)
+        # 单个渲染视图（WebEngine，缺失时回退 QTextBrowser）
+        self._view = _make_preview_view()
+        layout.addWidget(self._view, 1)
 
         # 大文件禁用自动预览后，仍可用“强制渲染”手动出图
         btn_row = QHBoxLayout()
@@ -188,9 +169,11 @@ class PreviewPanel(QWidget):
                 logging.exception('连接编辑器 textChanged 失败')
 
     def set_format(self, file_format):
-        """按当前文件格式自动选择渲染页：html/htm → HTML 页，其余 → Markdown 页。"""
+        """按当前文件格式自动决定渲染引擎：html/htm → HTML 原样，其余 → Markdown。"""
         fmt = (file_format or '').lower()
-        self.toolbox.setCurrentIndex(0 if fmt in ('html', 'htm') else 1)
+        self._kind = 'html' if fmt in ('html', 'htm') else 'markdown'
+        if self.isVisible():
+            self.refresh_current()
 
     # ---------- 实时刷新 ----------
     def _schedule(self):
@@ -202,17 +185,16 @@ class PreviewPanel(QWidget):
         self._debounce.start(300)  # 300ms 延迟
 
     def _show_disabled_hint(self):
-        """两个渲染页显示“自动预览已禁用”提示。"""
+        """渲染视图显示“自动预览已禁用”提示。"""
         hint = _ui_t('preview', 'auto_preview_disabled',
                      default='自动预览已禁用：文件过大，使用“强制渲染”手动渲染。')
-        for view in self._views.values():
-            try:
-                view.setHtml(f"<p style='color:#c0392b;'>{html.escape(hint)}</p>")
-            except Exception:
-                pass
+        try:
+            self._view.setHtml(f"<p style='color:#c0392b;'>{html.escape(hint)}</p>")
+        except Exception:
+            pass
 
     def refresh_current(self, force=False):
-        """按源码最新内容渲染当前可见页。
+        """按源码最新内容渲染视图。
 
         force=True（强制渲染）可绕过“大文件禁用自动预览”的限制。
         文件过大时不自动渲染（避免卡顿），显示提示；面板隐藏时跳过渲染。
@@ -228,14 +210,10 @@ class PreviewPanel(QWidget):
             self._show_disabled_hint()
             return
         self._disabled = False
-        kind = 'html' if self.toolbox.currentIndex() == 0 else 'markdown'
-        view = self._views.get(kind)
-        if view is None:
-            return
         try:
-            view.setHtml(_wrap_html(_to_html(content, kind)))
+            self._view.setHtml(_wrap_html(_to_html(content, self._kind)))
         except Exception:
-            logging.exception('预览 setHtml 失败 (%s)', kind)
+            logging.exception('预览 setHtml 失败 (%s)', self._kind)
 
     def showEvent(self, event):
         """面板显示时立即按最新内容渲染（可能此前处于隐藏状态）。"""

@@ -65,10 +65,12 @@ class MainWindow(QMainWindow):
         self.resize(width, height)
         logging.debug("窗口大小设置为: %dx%d", width, height)
 
-        #  创建中央高级文本编辑区域
-        self.text_edit = AdvancedTextEdit()
+        #  --- 多标签：每个打开的文档一个 EditorTabPage（输入框 + 它专属的实时预览） ---
+        #  self.text_edit / self.preview_panel 始终指向“当前活动标签页”的对象，
+        #  以便既有方法(保存/语法检查/查找等)无需改动即可作用于当前文档。
 
-        #  插件面板：供 Node.js 插件添加 GUI 控件
+
+        #  插件面板：供 Node.js 插件添加 GUI 控件（全局，不被切标签影响）
         self.plugin_panel_container = QScrollArea()
         self.plugin_panel_container.setWidgetResizable(True)
         self.plugin_panel_widget = QWidget()
@@ -79,35 +81,41 @@ class MainWindow(QMainWindow):
         self.plugin_panel_container.setMinimumWidth(240)
         self.plugin_panel_container.setVisible(False)
 
-        #  实时预览面板：QToolBox 内嵌（HTML / Markdown 双页），监听主编辑器自动刷新
-        self.preview_panel = PreviewPanel()
-        self.preview_panel.set_source(self.text_edit)
-        self.preview_panel.setVisible(False)
+        #  文档标签容器
+        self.tabs = QTabWidget()
+        self.tabs.setTabsClosable(True)
+        self.tabs.setMovable(True)
+        self.tabs.tabCloseRequested.connect(self._close_tab)
+        self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        #  主分栏：编辑器 + 插件面板 + 实时预览面板
+        #  外层分栏：左侧文档标签页，右侧插件面板
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.splitter.addWidget(self.text_edit)
+        self.splitter.addWidget(self.tabs)
         self.splitter.addWidget(self.plugin_panel_container)
-        self.splitter.addWidget(self.preview_panel)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
-        self.splitter.setStretchFactor(2, 0)
         self.setCentralWidget(self.splitter)
-        self.splitter.setSizes([700, 260, 0])
+        self.splitter.setSizes([1000, 0])
+
+        #  打开第一个（空白）文档标签
+        self._titles_added = []       # 记录新建标签计数用于标题
+        self._add_new_document_tab(msg_new=self.lang_mgr.t('titles', 'new_file', default='新建文件'))
 
         #  当前已启动的 Node 插件宿主（供停止管理）
         self._node_plugin_hosts = []
-        logging.debug("已创建中央文本编辑区域与插件面板")
+        logging.debug("已创建多标签中央区域：%d 个文档标签", self.tabs.count())
 
         #  从配置中恢复字体设置
         font_family = config_manager.get("font_family", "Microsoft YaHei")
         font_size = config_manager.get("font_size", 10)
         font = QFont(font_family, font_size)
+        #  只对当前标签设置；新建标签沿用默认。为统一，后续存此字体供新标签使用
+        self._doc_font = font
         self.text_edit.setFont(font)
         logging.debug("字体设置: %s %dpt", font.family(), font.pointSize())
 
-        #  连接语法检查结果信号
-        self.text_edit.syntax_check_result.connect(self.on_syntax_check_result)
+        #  语法检查结果信号在 _make_page 中按每个编辑器连接，这里无需重复
+        #  self.text_edit.syntax_check_result.connect(self.on_syntax_check_result)
 
         #  创建菜单栏
         self.createMenus()
@@ -152,6 +160,254 @@ class MainWindow(QMainWindow):
         if self.file_to_open and os.path.exists(self.file_to_open):
             self.openSpecificFile(self.file_to_open)
 
+    # ================= 多标签页辅助 =================
+
+    def _new_editor(self):
+        """创建一个新 AdvancedTextEdit，并应用当前文档字体。"""
+        ed = AdvancedTextEdit()
+        try:
+            if getattr(self, '_doc_font', None):
+                ed.setFont(self._doc_font)
+        except Exception:
+            pass
+        return ed
+
+    def _make_page(self, editor=None):
+        """用一个编辑器创建一个 EditorTabPage（输入框 + 它专属的实时预览）。"""
+        from lib_1.preview_window import EditorTabPage
+        editor = editor or self._new_editor()
+        page = EditorTabPage(editor)
+        try:
+            editor.syntax_check_result.connect(self.on_syntax_check_result)
+            editor.cursorPositionChanged.connect(self.updateCursorPosition)
+        except Exception:
+            pass
+        return page, editor
+
+    def _add_new_document_tab(self, msg_new='新建文件'):
+        """追加一个空白文档标签并激活。"""
+        page, editor = self._make_page()
+        n = len(self._titles_added) + 1
+        self._titles_added.append(n)
+        title = f'{msg_new} {n}' if n > 1 else msg_new
+        self.tabs.addTab(page, title)
+        self.tabs.setCurrentWidget(page)
+        self._activate_page(page)
+        editor.current_file_path = ''
+        self.current_file_path = ''
+        self._update_window_title_from_state()
+        return editor
+
+    def _activate_page(self, page=None):
+        """使 self.text_edit / self.preview_panel 指向当前标签页对象。
+
+        既有方法（保存、语法检查、查找、预览等）均通过这两个属性作用于当前文档。
+        """
+        if page is None:
+            idx = self.tabs.currentIndex()
+            page = self.tabs.widget(idx) if idx >= 0 else None
+        if page is None:
+            return
+        self._page_widget = page
+        self.text_edit = getattr(page, 'source', None) or self.text_edit
+        self._page_text_edit = self.text_edit
+        self.preview_panel = getattr(page, 'preview_panel', None)
+        self._page_preview_panel = self.preview_panel
+        if self.preview_panel is not None:
+            self.preview_panel.refresh_current()
+            # 工具栏“预览”开关状态跟随当前页
+            if getattr(self, 'preview_btn', None) is not None:
+                self.preview_btn.blockSignals(True)
+                self.preview_btn.setChecked(self.preview_panel.isVisible())
+                self.preview_btn.blockSignals(False)
+
+    def _on_tab_changed(self, index):
+        """切换标签页：若切到设置页则停在那里；否则 re-point 活动编辑器/面板到该文档页并同步 UI。"""
+        if index < 0:
+            return
+        page = self.tabs.widget(index)
+        if page is None:
+            return
+        if self.is_settings_page_obj(page):
+            # 设置页不改变当前文档焦点
+            self._settings_active = True
+            try:
+                self.settings_page_is_active = True
+            except Exception:
+                pass
+            return
+        self._settings_active = False
+        try:
+            self.settings_page_is_active = False
+        except Exception:
+            pass
+        self._activate_page(page)
+        try:
+            fmt = self.text_edit.get_current_file_format()
+        except Exception:
+            fmt = 'text'
+        try:
+            self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {fmt}")
+        except Exception:
+            pass
+        try:
+            self.updateCursorPosition()
+        except Exception:
+            pass
+        self._update_window_title_from_state()
+        logging.debug('切换到标签页 %d (%s)', index, self.tabs.tabText(index))
+
+    def is_settings_page_obj(self, page):
+        return page is getattr(self, '_settings_page', None)
+
+    def _update_window_title_from_state(self):
+        """根据当前标签内容刷新主窗口标题。"""
+        appname = '云墨笔记'
+        try:
+            appname = self.lang_mgr.t('app', 'app_name', default='云墨笔记')
+        except Exception:
+            pass
+        path = getattr(self, 'current_file_path', '')
+        editor = self.get_current_editor()
+        if not path and editor is not None and getattr(editor, 'current_file_path', ''):
+            path = editor.current_file_path
+        idx = self.tabs.currentIndex()
+        tab_title = self.tabs.tabText(idx) if idx >= 0 else ''
+        shown = path if path else tab_title
+        self.setWindowTitle(f'{appname} - {shown}')
+
+    def _tab_title_for_path(self, path):
+        """由文件路径生成标签标题。"""
+        return os.path.basename(path)
+
+    def _settings_active_check(self):
+        return bool(getattr(self, '_settings_active', False))
+
+    def _is_doc_tab(self, index):
+        """该标签是否为文档标签（非设置页）。"""
+        if not (0 <= index < self.tabs.count()):
+            return False
+        return not self.is_settings_page_obj(self.tabs.widget(index))
+
+    def _close_active_tab(self):
+        """关闭当前标签页（设置页不关闭；文档标签至少保留一个）。"""
+        if self._settings_active_check():
+            self._back_to_documents()
+            return
+        # 统计文档（非设置）标签数量
+        doc_count = sum(1 for i in range(self.tabs.count()) if self._is_doc_tab(i))
+        if doc_count <= 1:
+            self.newFile()   # 最后一个文档标签转为新建空档（不清更多）
+            return
+        idx = self.tabs.currentIndex()
+        editor = self.get_current_editor()
+        if editor is not None and getattr(editor, 'document', None) and editor.document().isModified():
+            res = QMessageBox.question(
+                self, self.lang_mgr.t('dialogs', 'save_file', default='保存'),
+                self.lang_mgr.t('messages', 'save_before_close', default='文件已修改，是否保存？'),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes)
+            if res == QMessageBox.StandardButton.Yes:
+                self.saveFile()
+        page = self.tabs.widget(idx)
+        self.tabs.removeTab(idx)
+        if page is not None:
+            page.deleteLater()
+        if self.tabs.count():
+            self.tabs.setCurrentIndex(min(idx, self.tabs.count() - 1))
+            self._activate_page()
+        self._update_window_title_from_state()
+
+    def _close_tab(self, index):
+        """关闭指定标签页；若仅剩一个文档则走新建空档；设置页不可关。"""
+        if 0 <= index < self.tabs.count() and self.is_settings_page_obj(self.tabs.widget(index)):
+            # 设置页：切回上一文档而非关闭
+            if index > 0:
+                self.tabs.setCurrentIndex(index - 1)
+            else:
+                self._back_to_documents()
+            return
+        self.tabs.setCurrentIndex(index)
+        self._close_active_tab()
+
+    def get_current_editor(self):
+        return getattr(self, '_page_text_edit', None) or self.text_edit
+
+    #  ---- 针对当前标签的编辑器操作代理（供菜单/工具栏绑定，切换标签后仍指向当前编辑器） ----
+    def undo_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.undo()
+
+    def redo_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.redo()
+
+    def cut_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.cut()
+
+    def copy_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.copy()
+
+    def paste_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.paste()
+
+    def select_all_current(self):
+        ed = self.get_current_editor()
+        if ed is not None:
+            ed.selectAll()
+
+    def get_current_preview_panel(self):
+        return getattr(self, '_page_preview_panel', None)
+
+    def get_current_splitter(self):
+        page = getattr(self, '_page_widget', None)
+        return getattr(page, 'splitter', None) if page is not None else None
+
+    def any_editor(self):
+        return self.tabs.widget(0).source if self.tabs.count() else None
+
+    # ================= 设置做成标签页（不再单独弹窗） =================
+
+    def _open_settings_page(self):
+        """打开设置页：若无则加入一个“设置”标签页；否则直接切换过去。"""
+        # 懒创建设置页
+        if getattr(self, '_settings_page', None) is None:
+            from app.settings_dialog import SettingsDialog
+            settings_dlg = SettingsDialog(parent=self)
+            settings_dlg.setWindowFlags(settings_dlg.windowFlags() &
+                                        ~Qt.WindowType.Window &
+                                        ~Qt.WindowType.Dialog)  # 去掉顶层/对话框壳
+            settings_dlg.setWindowFlags(settings_dlg.windowFlags() | Qt.WindowType.Widget)
+            settings_dlg.setParent(self)
+            settings_dlg.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
+            self._settings_dialog_ref = settings_dlg   # 防 GC
+            settings_dlg.close_btn.clicked.connect(self._back_to_documents)
+            self._settings_page = settings_dlg
+            self.tabs.addTab(settings_dlg, self.lang_mgr.t('menus', 'settings', default='设置'))
+        # 定位并切换
+        i = self.tabs.indexOf(self._settings_page)
+        if i >= 0:
+            self.tabs.setCurrentIndex(i)
+        elif getattr(self, '_settings_page', None) is not None:
+            self._settings_page.reload_all()
+
+    def _back_to_documents(self):
+        """设置页“关闭”回到最近一个文档标签。"""
+        for i in range(self.tabs.count()):
+            w = self.tabs.widget(i)
+            if w is not self._settings_page:
+                self.tabs.setCurrentIndex(i)
+                return
+        self._add_new_document_tab()
+
     def createMenus(self):
         logging.debug("开始创建菜单栏")
         menubar = self.menuBar()
@@ -191,6 +447,12 @@ class MainWindow(QMainWindow):
         #  分割线
         file_menu.addSeparator()
 
+        #  关闭标签页（多标签）
+        close_tab_action = QAction(self.lang_mgr.t('file_menu', 'close_tab', default='关闭标签页'), self)
+        close_tab_action.setShortcut('Ctrl+Shift+W')
+        close_tab_action.triggered.connect(self._close_active_tab)
+        file_menu.addAction(close_tab_action)
+
         #  退出
         exit_action = QAction(self.lang_mgr.t('file_menu', 'exit'), self)
         exit_action.setShortcut('Ctrl+Q')
@@ -205,13 +467,13 @@ class MainWindow(QMainWindow):
         #  撤销
         undo_action = QAction(self.lang_mgr.t('edit_menu', 'undo'), self)
         undo_action.setShortcut('Ctrl+Z')
-        undo_action.triggered.connect(self.text_edit.undo)
+        undo_action.triggered.connect(self.undo_current)
         edit_menu.addAction(undo_action)
 
         #  重做
         redo_action = QAction(self.lang_mgr.t('edit_menu', 'redo'), self)
         redo_action.setShortcut('Ctrl+Y')
-        redo_action.triggered.connect(self.text_edit.redo)
+        redo_action.triggered.connect(self.redo_current)
         edit_menu.addAction(redo_action)    # 傻*学校提前开学
 
         #  分割线
@@ -220,26 +482,26 @@ class MainWindow(QMainWindow):
         #  剪切
         cut_action = QAction(self.lang_mgr.t('edit_menu', 'cut'), self)
         cut_action.setShortcut('Ctrl+X')
-        cut_action.triggered.connect(self.text_edit.cut)
+        cut_action.triggered.connect(self.cut_current)
         edit_menu.addAction(cut_action)
 
         #  复制
         copy_action = QAction(self.lang_mgr.t('edit_menu', 'copy'), self)
         copy_action.setShortcut('Ctrl+C')
-        copy_action.triggered.connect(self.text_edit.copy)
+        copy_action.triggered.connect(self.copy_current)
         edit_menu.addAction(copy_action)
 
         #  粘贴
         paste_action = QAction(self.lang_mgr.t('edit_menu', 'paste'), self)
         paste_action.setShortcut('Ctrl+V')
-        paste_action.triggered.connect(self.text_edit.paste)
+        paste_action.triggered.connect(self.paste_current)
         edit_menu.addAction(paste_action)
 
         #  全选
         select_all_action = QAction(self.lang_mgr.t('edit_menu', 'select_all'), self)
         select_all_action.setShortcut('Ctrl+A')
         # 中国人能飞~中国人能飞~黄皮肤才对~讲中文才飞~
-        select_all_action.triggered.connect(self.text_edit.selectAll)
+        select_all_action.triggered.connect(self.select_all_current)
         edit_menu.addAction(select_all_action)
 
         #  查找
@@ -265,7 +527,6 @@ class MainWindow(QMainWindow):
         图片文件（src/assets/settings.jpg）可能暂不存在，届时退回文字入口，
         用户自行放入图片后自动生效。
         """
-        from app.settings_dialog import open_settings_dialog
         from app.settings_dialog import get_theme_icon_path
 
         icon_path = get_theme_icon_path()
@@ -290,7 +551,7 @@ class MainWindow(QMainWindow):
         else:
             logging.debug('设置图标尚不存在，使用文字入口: %s', icon_path)
             self.settings_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.settings_btn.clicked.connect(lambda: open_settings_dialog(self))
+        self.settings_btn.clicked.connect(self._open_settings_page)
         corner_layout.addWidget(self.settings_btn)
 
         self.menuBar().setCornerWidget(corner_container, Qt.Corner.TopRightCorner)
@@ -386,12 +647,12 @@ class MainWindow(QMainWindow):
 
         #  撤销
         undo_btn = QAction(self.lang_mgr.t('toolbar', 'undo'), self)
-        undo_btn.triggered.connect(self.text_edit.undo)
+        undo_btn.triggered.connect(self.undo_current)
         toolbar.addAction(undo_btn)
 
         #  重做
         redo_btn = QAction(self.lang_mgr.t('toolbar', 'redo'), self)
-        redo_btn.triggered.connect(self.text_edit.redo)
+        redo_btn.triggered.connect(self.redo_current)
         toolbar.addAction(redo_btn)
 
         #  分割线
@@ -399,18 +660,18 @@ class MainWindow(QMainWindow):
 
         #  剪切
         cut_btn = QAction(self.lang_mgr.t('toolbar', 'cut'), self)
-        cut_btn.triggered.connect(self.text_edit.cut)
+        cut_btn.triggered.connect(self.cut_current)
 
         toolbar.addAction(cut_btn)
 
         #  复制
         copy_btn = QAction(self.lang_mgr.t('toolbar', 'copy'), self)
-        copy_btn.triggered.connect(self.text_edit.copy)
+        copy_btn.triggered.connect(self.copy_current)
         toolbar.addAction(copy_btn)
 
         #  粘贴
         paste_btn = QAction(self.lang_mgr.t('toolbar', 'paste'), self)
-        paste_btn.triggered.connect(self.text_edit.paste)
+        paste_btn.triggered.connect(self.paste_current)
         toolbar.addAction(paste_btn)
 
         #  查找 / 替换
@@ -461,8 +722,7 @@ class MainWindow(QMainWindow):
         self.ram_cpu_label = QLabel()
         self.status_bar.addPermanentWidget(self.ram_cpu_label)
 
-        # 连接文本变化事件以更新光标位置
-        self.text_edit.cursorPositionChanged.connect(self.updateCursorPosition)
+        # 每个标签的编辑器将在 _make_page 里连接 cursorPositionChanged
 
         # 启动系统监控定时器
         self.start_system_monitoring()
@@ -614,27 +874,52 @@ class MainWindow(QMainWindow):
 
 
     def _open_file_path(self, file_path:str, warn_on_failure:bool=False):
-        """统一加载文件：后台加载（HTML 同步加载以保证内容可见），成功后更新标题/状态栏/最近文件。"""
+        """在【新标签页】中打开指定文件：后台加载并按扩展名自动选预览引擎，成功后更新标签标题/标题栏/最近文件。
+
+        每次打开都会新开一个标签页，因此可同时打开多个文件。
+        """
+        # 预判：若已在某个标签打开同一文件，直接切到该标签而不重复打开
+        for i in range(self.tabs.count()):
+            pg = self.tabs.widget(i)
+            ed = getattr(pg, 'source', None)
+            if ed is not None and getattr(ed, 'current_file_path', '') == os.path.abspath(file_path):
+                self.tabs.setCurrentIndex(i)
+                return
+
+        # 建立专属于本文件的新页（输入框 + 预览），确保切标签后内容互不干扰
+        page, editor = self._make_page()
+        idx = self.tabs.addTab(page, os.path.basename(file_path))
+        self.tabs.setCurrentIndex(idx)
+        self._activate_page(page)
+
+        self.current_file_path = os.path.abspath(file_path)
+        editor.current_file_path = self.current_file_path
+
         def _load():
-            return self.text_edit.load_file_with_highlighting(file_path)
+            return editor.load_file_with_highlighting(file_path)
 
         def _on_done(result):
+            editor.current_file_path = self.current_file_path
             if result:
-                self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
+                # 更新所属标签标题与窗口标题
+                tab_i = self.tabs.indexOf(page)
+                if tab_i >= 0:
+                    self.tabs.setTabText(tab_i, os.path.basename(file_path))
                 self.setWindowTitle(f"{self.lang_mgr.t('app', 'app_name', default='云墨笔记')} - {file_path}")
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-                #  实时预览按扩展名自动选页（html→HTML 页，其余→Markdown 页）
-                self.preview_panel.set_format(file_ext)
-                logging.info(f"文件已加载: {file_path}")
+                if self.tabs.currentWidget() is page:
+                    # 当前标签是它，预览按格式选引擎
+                    page.preview_panel.set_format(file_ext)
                 config_manager.update_recent_files(file_path)
+                logging.info(f"文件已加载: {file_path} @ tab")
             else:
                 logging.warning(f"加载文件失败或被取消: {file_path}")
                 if warn_on_failure:
-                    QMessageBox.warning(self, self.lang_mgr.t('messages', 'warning', default='警告'), self.lang_mgr.t('messages', 'file_load_failed', default='加载文件失败'))
+                    QMessageBox.warning(self, self.lang_mgr.t('messages', 'warning', default='警告'),
+                                        self.lang_mgr.t('messages', 'file_load_failed', default='加载文件失败'))
 
-        # HTML 文件优先同步加载，确保编辑器立即显示内容（其余文件后台加载）
         file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
         if file_ext in ('html', 'htm'):
             try:
@@ -646,33 +931,35 @@ class MainWindow(QMainWindow):
             run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
 
     def openSpecificFile(self, file_path:str):
-        """打开指定的文件。"""
+        """打开指定的文件（新标签）。"""
         self._open_file_path(file_path)
 
     def toggle_preview(self, checked):
-        """工具栏“预览”开关：显示/隐藏内嵌 QToolBox 实时预览面板（HTML / Markdown 自动选页）。"""
-        panel = self.preview_panel
-        if checked:
-            panel.set_format(self.text_edit.get_current_file_format())
-            panel.setVisible(True)
-            # 重新分配分栏宽度：给右侧预览面板让出空间（插件面板若在显示则保留其宽度）
-            total = self.splitter.width() or self.width() or 1000
-            plugin_w = self.plugin_panel_container.width() if self.plugin_panel_container.isVisible() else 0
-            editor_w = max(total - plugin_w - 360, 200)
-            self.splitter.setSizes([editor_w, plugin_w, total - plugin_w - editor_w])
+        """工具栏“预览”开关：显示/隐藏当前标签页的实时预览面板。"""
+        if getattr(self, 'preview_btn', None) is not None:
+            self.preview_btn.blockSignals(True)
+            self.preview_btn.setChecked(bool(checked))
+            self.preview_btn.blockSignals(False)
+        page = self.tabs.currentWidget() if self.tabs.count() else None
+        if page is None:
+            return
+        if hasattr(page, 'toggle_preview'):
+            page.toggle_preview(checked)
         else:
-            panel.setVisible(False)
+            # 兼容旧结构（无 EditorTabPage 时的面板）
+            self.preview_panel.setVisible(bool(checked))
 
     def newFile(self):
-        """新建文件"""
-        self.text_edit.clear()
-        self.current_file_path = ''
-        self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {self.lang_mgr.t('titles','new_file', default='新建文件')}")
+        """新建文件：另开一个新标签页（不再复用当前编辑器）。"""
+        msg_new = self.lang_mgr.t('titles', 'new_file', default='新建文件')
+        editor = self._add_new_document_tab(msg_new=msg_new)
+        self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {msg_new}")
         self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))
         self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {self.lang_mgr.t('formats','text', default='文本')}")
-        #  实时预览回到默认 Markdown 页
-        self.preview_panel.set_format('text')
-        logging.info("用户选择新建文件")
+        if editor is not None:
+            editor.current_file_path = ''
+            editor.set_syntax_highlighting_for_format('text')
+        logging.info("用户选择新建文件（新标签）")
 
     def openFile(self):
         """打开文件（弹出文件选择对话框）。"""
@@ -685,20 +972,37 @@ class MainWindow(QMainWindow):
             return
         self._open_file_path(file_path, warn_on_failure=True)
 
+    def _update_active_tab_title(self, editor):
+        """以当前编辑器的文件名刷新其标签标题。"""
+        i = self.tabs.currentIndex()
+        if i < 0:
+            return
+        path = getattr(editor, 'current_file_path', '') or self.current_file_path
+        title = os.path.basename(path) if path else self.tabs.tabText(i)
+        self.tabs.setTabText(i, title)
+
     def saveFile(self):
-        """保存文件（后台保存以避免阻塞）。"""
-        if not self.current_file_path:
+        """保存文件（后台保存以避免阻塞）。作用于当前标签页的编辑器。"""
+        editor = self.get_current_editor()
+        if editor is None:
+            return
+        path = editor.current_file_path or self.current_file_path
+        if not path:
             logging.debug("当前无文件路径，转入另存为")
             self.saveAsFile()
             return
 
+        self.current_file_path = path
+
         def _save():
-            return self.text_edit.save_file()
+            return editor.save_file()
 
         def _on_done(result):
             if result:
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=self.current_file_path))
-                logging.info(f"文件已保存: {self.current_file_path}")
+                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=path))
+                self._update_active_tab_title(editor)
+                self._update_window_title_from_state()
+                logging.info(f"文件已保存: {path}")
             else:
                 QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
 
@@ -706,6 +1010,7 @@ class MainWindow(QMainWindow):
 
     def saveAsFile(self):
         """另存为文件（后台保存以避免阻塞）。"""
+        editor = self.get_current_editor()
         file_path, _ = QFileDialog.getSaveFileName(
             self, self.lang_mgr.t('dialogs', 'save_file'), '',
             self._getFileFilters()
@@ -715,15 +1020,20 @@ class MainWindow(QMainWindow):
             return
 
         def _save():
-            return self.text_edit.save_file(file_path)
+            return editor.save_file(file_path)
 
         def _on_done(result):
             if result:
+                editor.current_file_path = file_path
                 self.current_file_path = file_path
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self.setWindowTitle(f'{self.lang_mgr.t("app_name")} - {file_path}')
+                self._update_active_tab_title(editor)
+                self._update_window_title_from_state()
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
+                if self.tabs.currentWidget() is not None and hasattr(self.tabs.currentWidget(), 'preview_panel'):
+                    # 另存为后预览按新扩展名自动选引擎
+                    self.tabs.currentWidget().preview_panel.set_format(file_ext)
                 config_manager.update_recent_files(file_path)
                 logging.info(f"文件已保存: {file_path}")
             else:

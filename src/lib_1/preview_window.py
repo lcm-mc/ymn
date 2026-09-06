@@ -20,8 +20,8 @@ import html
 import re
 import logging
 
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton
-from PyQt6.QtCore import QTimer
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSplitter
+from PyQt6.QtCore import Qt, QTimer
 
 from language_manager import get_language_manager
 
@@ -264,3 +264,40 @@ class PreviewPanel(QWidget):
             return self._source.toPlainText()
         except Exception:
             return ''
+
+
+class EditorTabPage(QWidget):
+    """一个标签页的容器：输入框 + 它专属的实时预览（QSplitter 左右分栏）。
+
+    每个打开的文档对应一个 EditorTabPage；输入框（source）与 PreviewPanel 绑定
+    为同一页内的对象，切换标签页时各自保持各自的内容与预览，互不干扰。
+    """
+
+    def __init__(self, source, parent=None):
+        super().__init__(parent)
+        self.source = source                      # AdvancedTextEdit 实例
+        self.preview_panel = PreviewPanel()
+        self.preview_panel.set_source(source)     # 绑定到本页输入框
+        self.preview_panel.setVisible(False)      # 预览默认关闭（用工具栏开关开启）
+
+        self.splitter = QSplitter()
+        self.splitter.setOrientation(Qt.Orientation.Horizontal)
+        self.splitter.addWidget(source)
+        self.splitter.addWidget(self.preview_panel)
+        self.splitter.setStretchFactor(0, 1)
+        self.splitter.setStretchFactor(1, 0)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.splitter)
+
+    def toggle_preview(self, show):
+        """开/关本页的预览面板并合理分配宽度。"""
+        if show:
+            self.preview_panel.set_format(getattr(self.source, 'get_current_file_format',
+                                                  lambda: 'markdown')())
+            self.preview_panel.setVisible(True)
+            self.splitter.setSizes([max(self.splitter.width() - 360, 200), 360])
+        else:
+            self.preview_panel.setVisible(False)
+            self.splitter.setSizes([self.splitter.width(), 0])

@@ -28,5 +28,8 @@
         "py"
     ],
     "test_plugin_temp": null,
-    "e2e_toggle": null
+    "e2e_toggle": null,
+    "lt_enabled_format_langs": [],
+    "lt_auto_check": true,
+    "lt_pack_dir": ""
 }

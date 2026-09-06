@@ -33,7 +33,7 @@ from lib_2.syntax_checker import SyntaxChecker
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
 from lib_1 import plugin_manager
-from lib_1.preview_window import PreviewWindow
+from lib_1.preview_window import PreviewPanel
 from lib_1.system_integration import *
 from language_manager import *
 from language_manager import get_language_manager
@@ -79,14 +79,21 @@ class MainWindow(QMainWindow):
         self.plugin_panel_container.setMinimumWidth(240)
         self.plugin_panel_container.setVisible(False)
 
-        #  主分栏：编辑器 + 插件面板
+        #  实时预览面板：QToolBox 内嵌（HTML / Markdown 双页），监听主编辑器自动刷新
+        self.preview_panel = PreviewPanel()
+        self.preview_panel.set_source(self.text_edit)
+        self.preview_panel.setVisible(False)
+
+        #  主分栏：编辑器 + 插件面板 + 实时预览面板
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(self.text_edit)
         self.splitter.addWidget(self.plugin_panel_container)
+        self.splitter.addWidget(self.preview_panel)
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
+        self.splitter.setStretchFactor(2, 0)
         self.setCentralWidget(self.splitter)
-        self.splitter.setSizes([700, 260])
+        self.splitter.setSizes([700, 260, 0])
 
         #  当前已启动的 Node 插件宿主（供停止管理）
         self._node_plugin_hosts = []
@@ -246,15 +253,6 @@ class MainWindow(QMainWindow):
         replace_action.setShortcut('Ctrl+H')
         replace_action.triggered.connect(self.replaceText)
         edit_menu.addAction(replace_action)
-
-        #  预览菜单（QToolBox 实时预览：HTML / Markdown，见 previewContent / PreviewWindow）
-        preview_menu = menubar.addMenu(self.lang_mgr.t('menus', 'preview'))
-        preview_md = QAction(self.lang_mgr.t('preview_menu', 'markdown_preview'), self)
-        preview_md.triggered.connect(lambda: self.previewContent('markdown'))
-        preview_menu.addAction(preview_md)
-        preview_html = QAction(self.lang_mgr.t('preview_menu', 'html_preview'), self)
-        preview_html.triggered.connect(lambda: self.previewContent('html'))
-        preview_menu.addAction(preview_html)
 
         #  注：字体、主题、插件、文件关联(默认打开方式)、语言、日志等设置已统一迁移
         #  到单独设置窗口（见 _createSettingsCorner / SettingsDialog）。
@@ -428,6 +426,12 @@ class MainWindow(QMainWindow):
         syntax_check_btn = QAction(self.lang_mgr.t('toolbar', 'syntax_check'), self)
         syntax_check_btn.triggered.connect(self.performSyntaxCheck)
         toolbar.addAction(syntax_check_btn)
+
+        #  预览开关（唯一入口）：显示/隐藏内嵌 QToolBox 实时预览面板
+        self.preview_btn = QAction(self.lang_mgr.t('toolbar', 'preview'), self)
+        self.preview_btn.setCheckable(True)
+        self.preview_btn.triggered.connect(self.toggle_preview)
+        toolbar.addAction(self.preview_btn)
         logging.debug("工具栏创建完成")
 
     def createStatusBar(self):
@@ -621,6 +625,8 @@ class MainWindow(QMainWindow):
                 self.setWindowTitle(f"{self.lang_mgr.t('app', 'app_name', default='云墨笔记')} - {file_path}")
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
+                #  实时预览按扩展名自动选页（html→HTML 页，其余→Markdown 页）
+                self.preview_panel.set_format(file_ext)
                 logging.info(f"文件已加载: {file_path}")
                 config_manager.update_recent_files(file_path)
             else:
@@ -643,26 +649,19 @@ class MainWindow(QMainWindow):
         """打开指定的文件。"""
         self._open_file_path(file_path)
 
-    def previewContent(self, file_type='markdown'):
-        """打开 QToolBox 实时预览（HTML / Markdown 双页），监听当前编辑器内容自动刷新。
-
-        复用已有预览窗口：再次触发只切换页签并前置窗口，不重复创建。
-        """
-        existing = getattr(self, '_preview_window', None)
-        if existing is not None and existing.isVisible():
-            existing.toolbox.setCurrentIndex(0 if file_type in ('html', 'htm') else 1)
-            existing.raise_()
-            existing.activateWindow()
-            return
-        w = PreviewWindow(self, self.text_edit, file_type, auto_update=True)
-        # 关闭即销毁，避免残留隐藏窗口；destroyed 时清空引用
-        w.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self._preview_window = w
-        try:
-            w.destroyed.connect(lambda *_: setattr(self, '_preview_window', None))
-        except Exception:
-            pass
-        w.show()
+    def toggle_preview(self, checked):
+        """工具栏“预览”开关：显示/隐藏内嵌 QToolBox 实时预览面板（HTML / Markdown 自动选页）。"""
+        panel = self.preview_panel
+        if checked:
+            panel.set_format(self.text_edit.get_current_file_format())
+            panel.setVisible(True)
+            # 重新分配分栏宽度：给右侧预览面板让出空间（插件面板若在显示则保留其宽度）
+            total = self.splitter.width() or self.width() or 1000
+            plugin_w = self.plugin_panel_container.width() if self.plugin_panel_container.isVisible() else 0
+            editor_w = max(total - plugin_w - 360, 200)
+            self.splitter.setSizes([editor_w, plugin_w, total - plugin_w - editor_w])
+        else:
+            panel.setVisible(False)
 
     def newFile(self):
         """新建文件"""
@@ -671,6 +670,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {self.lang_mgr.t('titles','new_file', default='新建文件')}")
         self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))
         self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {self.lang_mgr.t('formats','text', default='文本')}")
+        #  实时预览回到默认 Markdown 页
+        self.preview_panel.set_format('text')
         logging.info("用户选择新建文件")
 
     def openFile(self):

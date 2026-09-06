@@ -20,13 +20,13 @@ import re
 import html
 import logging
 
-from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QToolBox,
+from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QToolBox,
                              QPushButton)
 from PyQt6.QtCore import Qt, QTimer
 
 from language_manager import get_language_manager
 
-# 预览窗口标题/按钮等文案全部取自语言包（Lang），无需硬编码。
+# 面板/按钮文案全部取自语言包（Lang），无需硬编码。
 def _ui_t(*keys, default=None, **kwargs):
     """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
     try:
@@ -119,104 +119,90 @@ def _to_html(content, kind):
     return html.escape(content).replace('\n', '<br>')
 
 
-class PreviewWindow(QDialog):
-    """QToolBox 实时预览窗口：同一份源码同时提供 Markdown / HTML 两种渲染页。
+class PreviewPanel(QWidget):
+    """内嵌实时预览面板：QToolBox 承载 HTML / Markdown 两个渲染页。
 
-    监听 source（编辑器）的 textChanged，防抖后自动刷新当前页；切页即刷。
-    UI 文案全部取自已有多语言包（Lang / language_manager）。
+    监听主编辑器（source）的 textChanged，防抖后自动渲染当前可见页；
+    不需要手动选择格式：文件/内容为 html 时自动停 HTML 页，其余停 Markdown 页，
+    两个抽屉随时可手动切换查看。
     """
 
-    def __init__(self, parent=None, source=None, file_type='markdown', auto_update=True):
+    def __init__(self, parent=None):
         super().__init__(parent)
-        self.source = source
-        self.auto_update = auto_update
+        self._source = None
         self._disabled = False        # 大文件时自动预览被禁用
-        self._views = {}
-
-        ft = (file_type or 'markdown').lower()
-        # QToolBox 页顺序固定：0 = HTML，1 = Markdown
-        self._default_index = 0 if ft in ('html', 'htm') else 1
 
         # 300ms 防抖定时器
-        self.update_timer = QTimer(self)
-        self.update_timer.setSingleShot(True)
-        self.update_timer.timeout.connect(self._render_current_page)
+        self._debounce = QTimer(self)
+        self._debounce.setSingleShot(True)
+        self._debounce.timeout.connect(self.refresh_current)
 
         self._build_ui()
-
-        if self.source is not None and self.auto_update:
-            try:
-                self.source.textChanged.connect(self._schedule_preview_update)
-            except Exception:
-                logging.exception('连接源码 textChanged 失败')
-
-        self._render_current_page()
 
     # ---------- UI ----------
     def _build_ui(self):
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
 
         # QToolBox：HTML 页 + Markdown 页，标题直接取语言包 preview_menu 键
         self.toolbox = QToolBox()
-        self._views['html'] = _make_preview_view()
-        self._views['markdown'] = _make_preview_view()
+        self._views = {
+            'html': _make_preview_view(),
+            'markdown': _make_preview_view(),
+        }
         self.toolbox.addItem(self._views['html'],
                              _strip_hotkey(_ui_t('preview_menu', 'html_preview',
                                                 default='HTML 预览')))
         self.toolbox.addItem(self._views['markdown'],
                              _strip_hotkey(_ui_t('preview_menu', 'markdown_preview',
                                                 default='Markdown 预览')))
-        self.toolbox.setCurrentIndex(self._default_index)
-        self.toolbox.currentChanged.connect(self._on_page_changed)
+        self.toolbox.setCurrentIndex(1)  # 默认 Markdown 页
+        self.toolbox.currentChanged.connect(lambda _i: self.refresh_current())
         layout.addWidget(self.toolbox, 1)
 
-        # 底部按钮行
+        # 大文件禁用自动预览后，仍可用“强制渲染”手动出图
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
-        if not self.auto_update:
-            update_btn = QPushButton(_ui_t('preview', 'update', default='更新预览'))
-            update_btn.clicked.connect(lambda: self._render_current_page(force=True))
-            btn_row.addWidget(update_btn)
-        else:
-            # 大文件禁用自动预览后，仍可用“强制渲染”手动出图
-            force_btn = QPushButton(_ui_t('preview', 'force_render', default='强制渲染'))
-            force_btn.clicked.connect(lambda: self._render_current_page(force=True))
-            btn_row.addWidget(force_btn)
-        close_btn = QPushButton(_ui_t('preview', 'close', default='关闭'))
-        close_btn.clicked.connect(self.close)
-        btn_row.addWidget(close_btn)
+        force_btn = QPushButton(_ui_t('preview', 'force_render', default='强制渲染'))
+        force_btn.clicked.connect(lambda: self.refresh_current(force=True))
+        btn_row.addWidget(force_btn)
         layout.addLayout(btn_row)
 
-        self._sync_title()
-        self.resize(900, 650)
+        self.setMinimumWidth(240)
 
-    def _sync_title(self):
-        """窗口标题跟随当前页类型（'HTML' / 'Markdown'）。"""
-        kind = 'HTML' if self.toolbox.currentIndex() == 0 else 'Markdown'
-        self.setWindowTitle(_ui_t('preview', 'title', type=kind,
-                                  default=f'{kind} 预览'))
+    # ---------- 绑定源码编辑器 ----------
+    def set_source(self, editor):
+        """绑定主编辑器：文本变化时自动（防抖）刷新预览。"""
+        if self._source is editor:
+            return
+        if self._source is not None:
+            try:
+                self._source.textChanged.disconnect(self._schedule)
+            except Exception:
+                pass
+        self._source = editor
+        if editor is not None:
+            try:
+                editor.textChanged.connect(self._schedule)
+            except Exception:
+                logging.exception('连接编辑器 textChanged 失败')
+
+    def set_format(self, file_format):
+        """按当前文件格式自动选择渲染页：html/htm → HTML 页，其余 → Markdown 页。"""
+        fmt = (file_format or '').lower()
+        self.toolbox.setCurrentIndex(0 if fmt in ('html', 'htm') else 1)
 
     # ---------- 实时刷新 ----------
-    def _schedule_preview_update(self):
-        """延迟更新预览，文件过大时禁用自动预览以防卡顿。"""
-        if not self.auto_update or not self.update_timer:
+    def _schedule(self):
+        """文本变化防抖（300ms）；面板隐藏时不启动定时器。"""
+        if self._source is None or not self.isVisible():
             return
-        try:
-            content = self.source.toPlainText()
-        except Exception:
-            return
-        if content.count('\n') > MAX_AUTO_PREVIEW_LINES:
-            self._disabled = True
-            if self.update_timer.isActive():
-                self.update_timer.stop()
-            self._show_disabled_hint()
-            return
-        if self.update_timer.isActive():
-            self.update_timer.stop()
-        self.update_timer.start(300)  # 300ms 延迟
+        if self._debounce.isActive():
+            self._debounce.stop()
+        self._debounce.start(300)  # 300ms 延迟
 
     def _show_disabled_hint(self):
-        """当前页显示“自动预览已禁用”提示。"""
+        """两个渲染页显示“自动预览已禁用”提示。"""
         hint = _ui_t('preview', 'auto_preview_disabled',
                      default='自动预览已禁用：文件过大，使用“强制渲染”手动渲染。')
         for view in self._views.values():
@@ -225,26 +211,23 @@ class PreviewWindow(QDialog):
             except Exception:
                 pass
 
-    def _on_page_changed(self, index):
-        self._sync_title()
-        # 切到某页时立即按最新源码渲染该页
-        if not self._disabled:
-            self._render_current_page()
+    def refresh_current(self, force=False):
+        """按源码最新内容渲染当前可见页。
 
-    def _render_current_page(self, force=False):
-        """按源码最新内容渲染当前可见页。"""
-        if not self.auto_update and not force:
+        force=True（强制渲染）可绕过“大文件禁用自动预览”的限制。
+        文件过大时不自动渲染（避免卡顿），显示提示；面板隐藏时跳过渲染。
+        """
+        if self._source is None or not self.isVisible():
             return
         try:
-            content = self.source.toPlainText()
+            content = self._source.toPlainText()
         except Exception:
             content = ''
-        if self._disabled and not force:
+        if not force and content.count('\n') > MAX_AUTO_PREVIEW_LINES:
+            self._disabled = True
             self._show_disabled_hint()
             return
-        if self._disabled and force:
-            # 强制渲染成功后恢复正常自动刷新判定
-            self._disabled = False
+        self._disabled = False
         kind = 'html' if self.toolbox.currentIndex() == 0 else 'markdown'
         view = self._views.get(kind)
         if view is None:
@@ -254,10 +237,16 @@ class PreviewWindow(QDialog):
         except Exception:
             logging.exception('预览 setHtml 失败 (%s)', kind)
 
-    # ---------- 兼容旧接口 ----------
+    def showEvent(self, event):
+        """面板显示时立即按最新内容渲染（可能此前处于隐藏状态）。"""
+        super().showEvent(event)
+        if self._source is not None:
+            self.refresh_current()
+
+    # ---------- 兼容接口 ----------
     def get_content(self):
-        """获取当前预览的内容（与旧接口保持一致）。"""
+        """获取当前预览的源码内容。"""
         try:
-            return self.source.toPlainText()
+            return self._source.toPlainText()
         except Exception:
             return ''

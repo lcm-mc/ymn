@@ -313,8 +313,8 @@
         "misc_saved": "The graver matters are saved."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Good morrow",
+        "noon": "Good day",
+        "evening": "Good eve"
     }
 }

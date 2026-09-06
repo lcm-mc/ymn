@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note zahtijeva pristup knjižnici slika za umetanje slika"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Dobro jutro",
+        "noon": "Dobar dan",
+        "evening": "Dobra ve?er"
     }
 }

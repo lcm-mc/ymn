@@ -313,8 +313,8 @@
         "misc_saved": "མཐོ་རིམ་གདམ་ཁ་ཉར་ཚགས་བྱས་ཟིན།"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "བཀྲ་ཤིས་བདེ་ལེགས་",
+        "noon": "བཀྲ་ཤིས་བདེ་ལེགས་",
+        "evening": "བཀྲ་ཤིས་བདེ་ལེགས་"
     }
 }

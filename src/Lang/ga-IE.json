@@ -313,8 +313,8 @@
         "photo_library_desc": "Teastaíonn rochtain ar an leabharlann grianghraf ó Yunmo Note chun íomhánna a chur isteach"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Maidin mhaith",
+        "noon": "Tr?thn?na maith",
+        "evening": "Tr?thn?na maith"
     }
 }

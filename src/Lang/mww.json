@@ -313,8 +313,8 @@
         "misc_saved": "Kev xaiv siab khaws lawm."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Nyob zoo sawv ntxov",
+        "noon": "Nyob zoo tav su",
+        "evening": "Pw zoo"
     }
 }

@@ -313,8 +313,8 @@
         "photo_library_desc": "Το Yunmo Note χρειάζεται πρόσβαση στη βιβλιοθήκη φωτογραφιών για την εισαγωγή εικόνων"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "????????",
+        "noon": "???? ????????",
+        "evening": "?????????"
     }
 }

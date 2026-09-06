@@ -313,8 +313,8 @@
         "photo_library_desc": "படங்களை செருகுவதற்காக யுன்மோ நோட் புகைப்பட நூலக அணுகல் தேவை"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "காலை வணக்கம்",
+        "noon": "நண்பகல் வணக்கம்",
+        "evening": "மாலை வணக்கம்"
     }
 }

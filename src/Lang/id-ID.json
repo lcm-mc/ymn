@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note memerlukan akses ke pustaka foto untuk menyisipkan gambar"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Selamat pagi",
+        "noon": "Selamat siang",
+        "evening": "Selamat malam"
     }
 }

@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note ന് ചിത്രങ്ങൾ ചേർക്കുന്നതിന് ഫോട്ടോ ലൈബ്രറി ആക്സസ് ആവശ്യമാണ്"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "ശുഭപ്രഭാതം",
+        "noon": "ശുഭ മദ്ധ്യാഹ്നം",
+        "evening": "ശുഭ സായാഹ്നം"
     }
 }

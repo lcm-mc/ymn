@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note ຕ້ອງການການເຂົ້າເຖິງຫໍສະໝຸດຮູບພາບເພື່ອໃສ່ຮູບພາບ"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "ສະບາຍດີຕອນເຊົ້າ",
+        "noon": "ສະບາຍດີຕອນທ່ຽງ",
+        "evening": "ສະບາຍດີຕອນແລງ"
     }
 }

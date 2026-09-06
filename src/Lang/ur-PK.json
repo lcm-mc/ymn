@@ -313,8 +313,8 @@
         "photo_library_desc": "یونمو نوٹ کو تصاویر داخل کرنے کے لیے فوٹو لائبریری تک رسائی کی ضرورت ہے"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "صبح بخير",
+        "noon": "دوپہر بخير",
+        "evening": "شام بخير"
     }
 }

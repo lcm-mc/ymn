@@ -313,8 +313,8 @@
         "misc_saved": "Advanced options saved."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "You alright?",
+        "noon": "You alright?",
+        "evening": "You alright?"
     }
 }

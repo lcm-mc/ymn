@@ -313,8 +313,8 @@
         "photo_library_desc": "云墨笔记需要访问照片库以插入图片"
     },
     "welcome": {
-        "morning": "早上好",
-        "noon": "中午好",
-        "evening": "晚上好"
+        "morning": "???",
+        "noon": "???",
+        "evening": "???"
     }
 }

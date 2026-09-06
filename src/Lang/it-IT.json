@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note necessita di accedere alla libreria fotografica per inserire immagini"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Buongiorno",
+        "noon": "Buon pomeriggio",
+        "evening": "Buonasera"
     }
 }

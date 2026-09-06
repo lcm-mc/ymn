@@ -293,8 +293,8 @@
         "python_syntax_error": "Python syntax error: {msg}"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "ᎣᏏᏲ",
+        "noon": "ᎣᏏᏲ",
+        "evening": "ᎣᏏᏲ"
     }
 }

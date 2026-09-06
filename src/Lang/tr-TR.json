@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note, resim eklemek için fotoğraf kitaplığına erişim gerektirir"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "G?nayd?n",
+        "noon": "?yi g?nler",
+        "evening": "?yi ak?amlar"
     }
 }

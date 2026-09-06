@@ -313,8 +313,8 @@
         "photo_library_desc": "युन्मो नोट को चित्र सम्मिलित करने के लिए फोटो लाइब्रेरी तक पहुँच की आवश्यकता है"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "????????",
+        "noon": "???????",
+        "evening": "??? ??????"
     }
 }

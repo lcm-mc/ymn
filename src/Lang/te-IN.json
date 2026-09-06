@@ -308,8 +308,8 @@
         "spell_hint": "అక్షరక్రమ సూచన: పంక్తి {line} వద్ద \"{word}\" అనే పదం తప్పుగా ఉండవచ్చు, \"{correct}\" అయి ఉండాలి"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "శుభోదయం",
+        "noon": "శుభ మధ్యాహ్నం",
+        "evening": "శుభ సాయంత్రం"
     }
 }

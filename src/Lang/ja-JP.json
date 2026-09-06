@@ -313,8 +313,8 @@
         "misc_saved": "詳細オプションを保存しました。"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "?????????",
+        "noon": "?????",
+        "evening": "?????"
     }
 }

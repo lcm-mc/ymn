@@ -313,8 +313,8 @@
         "photo_library_desc": "Mae angen mynediad at y llyfrgell lluniau ar Yunmo Note i fewnosod delweddau"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Bore da",
+        "noon": "Prynhawn da",
+        "evening": "Noswaith da"
     }
 }

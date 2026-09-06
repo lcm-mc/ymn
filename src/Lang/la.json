@@ -313,8 +313,8 @@
         "misc_saved": "Optiones provectae servatae sunt."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Bonum mane",
+        "noon": "Bonum meridiem",
+        "evening": "Bonum vesperum"
     }
 }

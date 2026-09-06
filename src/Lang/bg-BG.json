@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note се нуждае от достъп до библиотеката със снимки за вмъкване на изображения"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "????? ????",
+        "noon": "????? ???",
+        "evening": "????? ?????"
     }
 }

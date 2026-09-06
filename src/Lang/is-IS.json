@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note þarf aðgang að myndasafni til að setja inn myndir"
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Góðan morgun",
+        "noon": "Góðan dag",
+        "evening": "Gott kvöld"
     }
 }

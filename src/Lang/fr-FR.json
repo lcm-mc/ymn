@@ -313,8 +313,8 @@
         "misc_saved": "Options avancées enregistrées."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Bonjour",
+        "noon": "Bon apr?s-midi",
+        "evening": "Bonsoir"
     }
 }

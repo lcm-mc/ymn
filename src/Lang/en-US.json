@@ -313,8 +313,8 @@
         "misc_saved": "Advanced options saved."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "How's it going?",
+        "noon": "How's it going?",
+        "evening": "How's it going?"
     }
 }

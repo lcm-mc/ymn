@@ -313,8 +313,8 @@
         "misc_saved": "Altnivelaj agordoj konserviĝis."
     },
     "welcome": {
-        "morning": "Good morning",
-        "noon": "Good afternoon",
-        "evening": "Good evening"
+        "morning": "Bonan matenon",
+        "noon": "Bonan posttagmezon",
+        "evening": "Bonan vesperon"
     }
 }

@@ -104,6 +104,17 @@ def apply_theme(theme_key):
     qss = load_theme_qss(theme_key) or ''
     try:
         app.setStyleSheet(qss)
+        #  主题切换后让内嵌实时预览面板按新配色立即重渲染（低耦合：按属性查找）
+        try:
+            for w in app.topLevelWidgets():
+                panel = getattr(w, 'preview_panel', None)
+                if panel is not None:
+                    try:
+                        panel.refresh_current()
+                    except Exception:
+                        pass
+        except Exception:
+            pass
         logging.info('已应用主题: %s (%d 字符)', theme_key, len(qss))
         return True
     except Exception as e:

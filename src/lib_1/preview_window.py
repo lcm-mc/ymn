@@ -17,6 +17,7 @@ SOFTWARE.
 """
 
 import html
+import re
 import logging
 
 from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton
@@ -66,30 +67,61 @@ def _make_preview_view():
 
 MAX_AUTO_PREVIEW_LINES = 2000
 
-# 渲染外壳里的公共样式
+# 渲染外壳里的公共样式：<BG>/<FG> 由当前主题的编辑器配色填充，保证预览与输入框同底色。
 _BODY_STYLE = """
     body { font-family: Arial, sans-serif; line-height: 1.6; margin: 20px;
-           background-color: #ffffff; color: #333333; }
-    h1, h2, h3, h4, h5, h6 { color: #2c3e50; }
+           background-color: <BG>; color: <FG>; }
+    h1, h2, h3, h4, h5, h6 { color: <FG>; }
+    a { color: #1a73e8; }
     code { background-color: #f4f4f4; padding: 2px 4px; border-radius: 3px;
            font-family: monospace; }
     pre { background-color: #f4f4f4; padding: 10px; border-radius: 5px;
           overflow-x: auto; }
     blockquote { border-left: 4px solid #dddddd; padding-left: 10px;
-                 margin-left: 0; color: #666666; }
+                 margin-left: 0; color: <FG>; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
     th { background-color: #f2f2f2; }
 """
 
 
-def _wrap_html(body_html):
-    """把渲染后的片段包成完整 HTML 文档（含基础排版样式）。"""
+def _wrap_html(body_html, bg='#ffffff', fg='#333333'):
+    """把渲染后的片段包成完整 HTML 文档；bg/fg 使用当前主题的编辑器配色。"""
+    style = _BODY_STYLE.replace('<BG>', bg).replace('<FG>', fg)
     return (
         "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n"
-        f"<title>Preview</title>\n<style>{_BODY_STYLE}</style>\n</head>\n"
-        f"<body>\n{body_html}\n</body>\n</html>"
+        f"<title>Preview</title>\n<style>{style}</style>\n"
+        f"</head>\n<body>\n{body_html}\n</body>\n</html>"
     )
+
+
+def _editor_theme_colors():
+    """返回当前主题下编辑器的 (背景色, 文字色)，供预览外壳使用。
+
+    解析主题 QSS 中 QPlainTextEdit（缺失时回退 QTextEdit）规则的
+    background-color / color；取不到时回退默认白底黑字。
+    """
+    qss = ''
+    try:
+        from app.settings_dialog import load_theme_qss, current_theme_safe
+        qss = load_theme_qss(current_theme_safe()) or ''
+    except Exception:
+        pass
+
+    def _block(selector):
+        m = re.search(selector + r'\s*\{([^}]*)\}', qss)
+        return m.group(1) if m else ''
+
+    block = _block(r'QPlainTextEdit') or _block(r'QTextEdit')
+
+    def _pick(prop):
+        m = re.search(prop + r'\s*:\s*([^;]+)', block)
+        return m.group(1).strip() if m else ''
+
+    bg = _pick('background-color') or '#ffffff'
+    m = re.search(r'(?<![\w-])color\s*:\s*([^;]+)', block)   # 排除 selection-/border- 等带前缀的 color
+    fg = m.group(1).strip() if m else '#333333'
+    return bg, fg
 
 
 def _to_html(content, kind):
@@ -185,11 +217,14 @@ class PreviewPanel(QWidget):
         self._debounce.start(300)  # 300ms 延迟
 
     def _show_disabled_hint(self):
-        """渲染视图显示“自动预览已禁用”提示。"""
+        """渲染视图显示“自动预览已禁用”提示（白底红字卡片，任何主题下可读）。"""
         hint = _ui_t('preview', 'auto_preview_disabled',
                      default='自动预览已禁用：文件过大，使用“强制渲染”手动渲染。')
         try:
-            self._view.setHtml(f"<p style='color:#c0392b;'>{html.escape(hint)}</p>")
+            self._view.setHtml(
+                "<p style='background-color:#ffffff;color:#c0392b;padding:8px;'>"
+                f"{html.escape(hint)}</p>"
+            )
         except Exception:
             pass
 
@@ -211,7 +246,8 @@ class PreviewPanel(QWidget):
             return
         self._disabled = False
         try:
-            self._view.setHtml(_wrap_html(_to_html(content, self._kind)))
+            bg, fg = _editor_theme_colors()
+            self._view.setHtml(_wrap_html(_to_html(content, self._kind), bg, fg))
         except Exception:
             logging.exception('预览 setHtml 失败 (%s)', self._kind)
 

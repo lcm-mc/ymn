@@ -111,7 +111,7 @@ class FindReplaceDialog(QDialog):
         layout.addLayout(form)
 
         self.status_label = QLabel(self.lang_mgr.t('status_bar', 'ready', default='就绪'))
-        self.status_label.setStyleSheet('color: # 5f6c7b;')
+        self.status_label.setStyleSheet('color: #5f6c7b;')
         layout.addWidget(self.status_label)
 
         button_layout = QHBoxLayout()
@@ -406,7 +406,7 @@ class FindReplaceDialog(QDialog):
             s, e = self._matches[i]
             extra = QTextEdit.ExtraSelection()
             fmt = QTextCharFormat()
-            fmt.setBackground(QColor('# ffd54f'))
+            fmt.setBackground(QColor('#ffd54f'))
             extra.format = fmt
             cur = QTextCursor(doc)
             cur.setPosition(s)
@@ -450,8 +450,8 @@ class FindReplaceDialog(QDialog):
             indexes.append(current)
 
         selections = []
-        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('# ffd54f'))
-        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('# fff59d'))
+        cur_fmt_amber = QTextCharFormat(); cur_fmt_amber.setBackground(QColor('#ffd54f'))
+        fmt_yellow = QTextCharFormat(); fmt_yellow.setBackground(QColor('#fff59d'))
         for i in indexes:
             s, e = matches[i]
             extra = QTextEdit.ExtraSelection()

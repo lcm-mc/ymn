@@ -311,5 +311,10 @@
         "misc_interval": "Intervallum servationis sponte factae (secunda):",
         "save_misc_btn": "Serva optiones",
         "misc_saved": "Optiones provectae servatae sunt."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

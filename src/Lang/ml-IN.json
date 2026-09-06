@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note ന് മറ്റ് ആപ്ലിക്കേഷനുകളുമായി സംവദിക്കുന്നതിന് Apple Events ആക്സസ് ആവശ്യമാണ്",
         "calendar_desc": "Yunmo Note ന് ഓർമ്മപ്പെടുത്തൽ സവിശേഷതയ്ക്കായി കലണ്ടർ ആക്സസ് ആവശ്യമാണ്",
         "photo_library_desc": "Yunmo Note ന് ചിത്രങ്ങൾ ചേർക്കുന്നതിന് ഫോട്ടോ ലൈബ്രറി ആക്സസ് ആവശ്യമാണ്"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

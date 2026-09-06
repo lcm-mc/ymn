@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note þarf aðgang að Apple Events til að hafa samskipti við önnur forrit",
         "calendar_desc": "Yunmo Note þarf aðgang að dagatali fyrir áminningaraðgerð",
         "photo_library_desc": "Yunmo Note þarf aðgang að myndasafni til að setja inn myndir"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

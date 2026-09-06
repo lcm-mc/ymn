@@ -21,14 +21,6 @@
         "recent_files": "Datotecas avertas recentamain",
         "exit": "Sortir (&X)"
     },
-    "file_menu": {
-        "new": "Nov (&N)",
-        "open": "Avrir (&O)",
-        "save": "Salvegar (&S)",
-        "save_as": "Salvegar sco (&A)...",
-        "recent_files": "Datotecas avertas recentamain",
-        "exit": "Sortir (&X)"
-    },
     "edit_menu": {
         "undo": "Reverter (&U)",
         "redo": "Refar (&R)",
@@ -319,5 +311,10 @@
         "apple_events_desc": "Yunmo Note dovra access a Apple Events per interagir cun autras applicaziuns",
         "calendar_desc": "Yunmo Note dovra access al chalender per la funcziun da regurdar",
         "photo_library_desc": "Yunmo Note dovra access a la biblioteca da fotografias per inserir maletgs"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

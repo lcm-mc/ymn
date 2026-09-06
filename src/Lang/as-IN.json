@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note এ অন্যান্য এপ্লিকেশ্যনৰ সৈতে যোগাযোগ কৰিবলৈ Apple Events প্ৰৱেশৰ প্ৰয়োজন",
         "calendar_desc": "Yunmo Note এ মনত পেলোৱা বৈশিষ্ট্যৰ বাবে কেলেণ্ডাৰ প্ৰৱেশৰ প্ৰয়োজন",
         "photo_library_desc": "Yunmo Note এ ছবি সন্নিবিষ্ট কৰিবলৈ ফটো লাইব্ৰেৰী প্ৰৱেশৰ প্ৰয়োজন"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note သည် အခြားအက်ပလီကေးရှင်းများနှင့် အပြန်အလှန်ဆက်သွယ်ရန် Apple Events သို့ ဝင်ရောက်ခွင့် လိုအပ်သည်",
         "calendar_desc": "Yunmo Note သည် သတိပေးချက် လုပ်ဆောင်ချက်အတွက် ပြက္ခဒိန်သို့ ဝင်ရောက်ခွင့် လိုအပ်သည်",
         "photo_library_desc": "Yunmo Note သည် ပုံများထည့်သွင်းရန် ဓာတ်ပုံစာကြည့်တိုက်သို့ ဝင်ရောက်ခွင့် လိုအပ်သည်"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

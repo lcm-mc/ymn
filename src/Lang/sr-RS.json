@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note zahteva pristup Apple Events‑u za komunikaciju sa drugim aplikacijama",
         "calendar_desc": "Yunmo Note zahteva pristup kalendaru za funkciju podsetnika",
         "photo_library_desc": "Yunmo Note zahteva pristup biblioteci slika za umetanje slika"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

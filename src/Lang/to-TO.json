@@ -21,14 +21,6 @@
         "recent_files": "Ngaahi Faile naʻe Fakaava Talu Ai",
         "exit": "Haʻu ki tuʻa (&X)"
     },
-    "file_menu": {
-        "new": "Foʻou (&N)",
-        "open": "Fakaava (&O)",
-        "save": "Fakapolopolo (&S)",
-        "save_as": "Fakapolopolo ko (&A)...",
-        "recent_files": "Ngaahi Faile naʻe Fakaava Talu Ai",
-        "exit": "Haʻu ki tuʻa (&X)"
-    },
     "edit_menu": {
         "undo": "Fakafoki (&U)",
         "redo": "Toe Fai (&R)",
@@ -319,5 +311,10 @@
         "apple_events_desc": "ʻOku fiemaʻu ʻe he Yunmo Note ke hū ki he Apple Events ke fekumi mo e ngaahi polokalama kehe",
         "calendar_desc": "ʻOku fiemaʻu ʻe he Yunmo Note ke hū ki he kalena ʻo e fakamanatu",
         "photo_library_desc": "ʻOku fiemaʻu ʻe he Yunmo Note ke hū ki he falekolepa ʻata ke tānaki atu e ngaahi ʻata"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

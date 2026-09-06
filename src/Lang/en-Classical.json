@@ -311,5 +311,10 @@
         "misc_interval": "The space betwixt saveth of itself (seconds):",
         "save_misc_btn": "Save Options",
         "misc_saved": "The graver matters are saved."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

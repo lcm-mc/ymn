@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note vyžaduje přístup k událostem Apple pro interakci s jinými aplikacemi",
         "calendar_desc": "Yunmo Note vyžaduje přístup ke kalendáři pro funkci připomenutí",
         "photo_library_desc": "Yunmo Note vyžaduje přístup ke knihovně fotografií pro vkládání obrázků"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

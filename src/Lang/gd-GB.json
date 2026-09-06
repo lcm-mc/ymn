@@ -311,5 +311,10 @@
         "apple_events_desc": "Feumaidh Yunmo Note ruigsinneachd air Apple Events gus eadar-obrachadh le aplacaidean eile",
         "calendar_desc": "Feumaidh Yunmo Note ruigsinneachd air a' mhìosachan airson gnìomh nan cuimhneachain",
         "photo_library_desc": "Feumaidh Yunmo Note ruigsinneachd air leabharlann nan dealbhan gus ìomhaighean a chur a-steach"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

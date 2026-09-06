@@ -311,5 +311,10 @@
         "apple_events_desc": "یونمو نوت برای تعامل با سایر برنامه‌ها به دسترسی به Apple Events نیاز دارد",
         "calendar_desc": "یونمو نوت برای عملکرد یادآوری به دسترسی به تقویم نیاز دارد",
         "photo_library_desc": "یونمو نوت برای درج تصاویر به دسترسی به کتابخانه عکس نیاز دارد"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

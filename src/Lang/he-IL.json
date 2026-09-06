@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note דורש גישה ל-Apple Events כדי ליצור אינטראקציה עם יישומים אחרים",
         "calendar_desc": "Yunmo Note דורש גישה ללוח השנה עבור פונקציית התזכורות",
         "photo_library_desc": "Yunmo Note דורש גישה לספריית התמונות כדי להכניס תמונות"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note krevur atgongd til Apple Events fyri at samvirka við aðrar applikatiónir",
         "calendar_desc": "Yunmo Note krevur atgongd til kalendaran fyri áminningarvirkið",
         "photo_library_desc": "Yunmo Note krevur atgongd til myndasavnið fyri at seta myndir inn"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

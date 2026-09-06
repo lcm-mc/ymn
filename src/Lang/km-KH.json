@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note ត្រូវការចូលប្រើ Apple Events ដើម្បីធ្វើអន្តរកម្មជាមួយកម្មវិធីផ្សេងទៀត",
         "calendar_desc": "Yunmo Note ត្រូវការចូលប្រើប្រតិទិនសម្រាប់មុខងាររំលឹក",
         "photo_library_desc": "Yunmo Note ត្រូវការចូលប្រើបណ្ណាល័យរូបថតដើម្បីបញ្ចូលរូបភាព"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

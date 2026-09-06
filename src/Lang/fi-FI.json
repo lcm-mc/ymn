@@ -311,5 +311,10 @@
         "misc_interval": "Automaattisen tallennuksen väli (sekunteina):",
         "save_misc_btn": "Tallenna asetukset",
         "misc_saved": "Lisäasetukset tallennettu."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

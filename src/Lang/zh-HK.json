@@ -311,5 +311,10 @@
         "misc_interval": "自動儲存間隔(秒)：",
         "save_misc_btn": "儲存選項",
         "misc_saved": "進階選項已儲存。"
+    },
+    "welcome": {
+        "morning": "早晨",
+        "noon": "午安 ",
+        "evening": "晚上好"
     }
 }

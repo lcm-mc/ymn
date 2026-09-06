@@ -306,5 +306,10 @@
         "bat_percent": "BAT సింటాక్స్ హెచ్చరిక: పంక్తి {line} వద్ద జత కాని % గుర్తు",
         "zh_misspell": "చైనీస్ అక్షరక్రమ సూచన: పంక్తి {line} వద్ద \"{word}\" అనే పదం తప్పుగా ఉండవచ్చు, \"{correct}\" అయి ఉండాలి",
         "spell_hint": "అక్షరక్రమ సూచన: పంక్తి {line} వద్ద \"{word}\" అనే పదం తప్పుగా ఉండవచ్చు, \"{correct}\" అయి ఉండాలి"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

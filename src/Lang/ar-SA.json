@@ -311,5 +311,10 @@
         "misc_interval": "الفاصل الزمني للحفظ التلقائي (ثوانٍ):",
         "save_misc_btn": "حفظ الخيارات",
         "misc_saved": "تم حفظ الخيارات المتقدمة."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

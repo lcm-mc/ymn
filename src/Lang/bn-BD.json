@@ -311,5 +311,10 @@
         "apple_events_desc": "অন্যান্য অ্যাপ্লিকেশনের সাথে ইন্টারঅ্যাক্ট করতে Yunmo Note-এর Apple Events-এ অ্যাক্সেস প্রয়োজন",
         "calendar_desc": "রিমাইন্ডার বৈশিষ্ট্যের জন্য Yunmo Note-এর ক্যালেন্ডারে অ্যাক্সেস প্রয়োজন",
         "photo_library_desc": "ছবি সন্নিবেশ করার জন্য Yunmo Note-এর ফটো লাইব্রেরিতে অ্যাক্সেস প্রয়োজন"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

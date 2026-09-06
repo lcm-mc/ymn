@@ -311,5 +311,10 @@
         "apple_events_desc": "युन्मो नोट को दूसरा एप्लिकेशन से बातचीत करे खातिर Apple Events के एक्सेस चाहीं",
         "calendar_desc": "युन्मो नोट को रिमाइंडर सुविधा खातिर कैलेंडर एक्सेस चाहीं",
         "photo_library_desc": "युन्मो नोट को तस्वीर डाले खातिर फोटो लाइब्रेरी एक्सेस चाहीं"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

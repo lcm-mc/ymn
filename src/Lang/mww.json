@@ -311,5 +311,10 @@
         "misc_interval": "Lub sijhawm khaws tsis siv neeg (pliag):",
         "save_misc_btn": "Khaws Kev Xaiv",
         "misc_saved": "Kev xaiv siab khaws lawm."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

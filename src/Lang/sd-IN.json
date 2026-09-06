@@ -311,5 +311,10 @@
         "apple_events_desc": "يونمو نوٽ کي ٻين ايپليڪيشنن سان رابطو ڪرڻ لاءِ Apple Events تائين رسائي گھرجي",
         "calendar_desc": "يونمو نوٽ کي ياد ڏياريندڙ فيچر لاءِ ڪئلينڊر تائين رسائي گھرجي",
         "photo_library_desc": "يونمو نوٽ کي تصويرون داخل ڪرڻ لاءِ فوٽو لائبريري تائين رسائي گھرجي"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

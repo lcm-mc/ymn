@@ -206,7 +206,7 @@
         "file_open_failed": "Kan bestand niet openen: {error}",
         "file_save_failed_detail": "Kan bestand niet opslaan: {error}",
         "plugin_file_not_exist": "Het plug-inbestand bestaat niet",
-        "plugin_copy_failed": "Kopi\u00ebren van plug-in mislukt: {error}",
+        "plugin_copy_failed": "Kopiëren van plug-in mislukt: {error}",
         "plugin_loaded_recorded": "Plug-in geladen en geregistreerd",
         "plugin_node_missing": "Node.js is niet geïnstalleerd of niet beschikbaar",
         "plugin_node_not_found": "Node.js niet gevonden. Zorg ervoor dat Node.js is geïnstalleerd en is toegevoegd aan de PATH-omgevingsvariabele.",
@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note heeft toegang tot Apple Events nodig om met andere toepassingen te kunnen communiceren",
         "calendar_desc": "Yunmo Note heeft toegang tot de agenda nodig voor de herinneringsfunctie",
         "photo_library_desc": "Yunmo Note heeft toegang tot de fotobibliotheek nodig om afbeeldingen in te voegen"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -52,10 +52,6 @@
         "default_theme": "Tem dre ziouer",
         "dark_theme": "Tem teñval"
     },
-    "theme_menu": {
-        "default_theme": "Tem dre ziouer",
-        "dark_theme": "Tem teñval"
-    },
     "settings": {
         "section_theme": "Neuz ha tem",
         "section_font": "Mod skritur",
@@ -315,5 +311,10 @@
         "apple_events_desc": "Ret eo da Yunmo Note mont d'Apple Events evit kehentiñ gant meziantoù all",
         "calendar_desc": "Ret eo da Yunmo Note mont d'ar marilh-deizioù evit an arc'hwel koun",
         "photo_library_desc": "Ret eo da Yunmo Note mont d'al levraoueg luc'hskeudennoù evit lakaat skeudennoù"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

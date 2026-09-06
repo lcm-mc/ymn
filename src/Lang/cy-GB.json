@@ -311,5 +311,10 @@
         "apple_events_desc": "Mae angen mynediad at Apple Events ar Yunmo Note i ryngweithio â rhaglenni eraill",
         "calendar_desc": "Mae angen mynediad at y calendr ar Yunmo Note ar gyfer y swyddogaeth atgoffa",
         "photo_library_desc": "Mae angen mynediad at y llyfrgell lluniau ar Yunmo Note i fewnosod delweddau"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

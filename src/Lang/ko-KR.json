@@ -311,5 +311,10 @@
         "misc_interval": "자동 저장 간격(초):",
         "save_misc_btn": "옵션 저장",
         "misc_saved": "고급 옵션이 저장되었습니다."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

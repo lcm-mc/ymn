@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note jeħtieġ aċċess għal Apple Events biex jinteraġixxi ma' applikazzjonijiet oħra",
         "calendar_desc": "Yunmo Note jeħtieġ aċċess għall-kalendarju għall-funzjoni ta' tfakkir",
         "photo_library_desc": "Yunmo Note jeħtieġ aċċess għall-librerija tar-ritratti biex iddaħħal stampi"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

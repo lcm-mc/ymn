@@ -32,6 +32,7 @@ class ConfigManager:
         self.config_file_path = config_file_path
         self._lock = threading.RLock()
         self.default_config = {
+            "language": "zh-CN",
             "theme": "default",
             "font_family": "Microsoft YaHei",
             "font_size": 10,

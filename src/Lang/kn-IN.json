@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note ಇತರ ಅಪ್ಲಿಕೇಶನ್ಗಳೊಂದಿಗೆ ಸಂವಹನ ಮಾಡಲು Apple Events ಪ್ರವೇಶದ ಅಗತ್ಯವಿದೆ",
         "calendar_desc": "Yunmo Note ಜ್ಞಾಪನಾ ವೈಶಿಷ್ಟ್ಯಕ್ಕಾಗಿ ಕ್ಯಾಲೆಂಡರ್ ಪ್ರವೇಶದ ಅಗತ್ಯವಿದೆ",
         "photo_library_desc": "Yunmo Note ಚಿತ್ರಗಳನ್ನು ಸೇರಿಸಲು ಫೋಟೋ ಲೈಬ್ರರಿ ಪ್ರವೇಶದ ಅಗತ್ಯವಿದೆ"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -311,5 +311,10 @@
         "apple_events_desc": "युन्मो नोट को अन्य अनुप्रयोगों के साथ इंटरैक्ट करने के लिए Apple Events तक पहुँच की आवश्यकता है",
         "calendar_desc": "युन्मो नोट को रिमाइंडर सुविधा के लिए कैलेंडर तक पहुँच की आवश्यकता है",
         "photo_library_desc": "युन्मो नोट को चित्र सम्मिलित करने के लिए फोटो लाइब्रेरी तक पहुँच की आवश्यकता है"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

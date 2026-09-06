@@ -311,5 +311,10 @@
         "misc_interval": "Intervalle d'enregistrement automatique (secondes) :",
         "save_misc_btn": "Enregistrer les options",
         "misc_saved": "Options avancées enregistrées."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

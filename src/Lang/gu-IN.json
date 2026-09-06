@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note ને અન્ય એપ્લિકેશનો સાથે ક્રિયાપ્રતિક્રિયા કરવા માટે Apple Events ઍક્સેસની જરૂર છે",
         "calendar_desc": "Yunmo Note ને રિમાઇન્ડર સુવિધા માટે કૅલેન્ડર ઍક્સેસની જરૂર છે",
         "photo_library_desc": "Yunmo Note ને ચિત્રો દાખલ કરવા માટે ફોટો લાઇબ્રેરી ઍક્સેસની જરૂર છે"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

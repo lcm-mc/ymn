@@ -311,5 +311,10 @@
         "misc_interval": "Интервал автосохранения (секунды):",
         "save_misc_btn": "Сохранить параметры",
         "misc_saved": "Дополнительные параметры сохранены."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

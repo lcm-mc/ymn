@@ -290,4 +290,11 @@
         "md_parenthesis_mismatch": "Markdown ᏬᏂᏛᏗ: ᏗᏓᏟᏗ ᏱᏍᏗ ᏗᏍᏙᏗ",
         "md_backtick_mismatch": "Markdown ᏬᏂᏛᏗ: backtick ᏗᏓᏟᏗ ᏱᏍᏗ ᏗᏍᏙᏗ",
         "unsupported_format": "ᏍᏂᏦᏓ ᏓᏍᏗᏍᏗ: ᎠᏓᏅᏙ «{file_format}» ᏱᏍᏗ ᏧᏂᏎᏍᏗ, ᏓᏍᏗᏍᏗ ᏗᏍᏙᏗᏍᎬ",
-        "python_syntax_error": "
+        "python_syntax_error": "Python syntax error: {msg}"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
+    }
+}

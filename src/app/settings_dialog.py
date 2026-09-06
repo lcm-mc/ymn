@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import *
 from PyQt6.QtGui import *
 from PyQt6.QtCore import *
 
-from language_manager import get_language_manager
+from language_manager import get_language_manager, init_language_manager
 from lib_1.config_manager import config_manager
 from lib_1 import plugin_manager, system_integration
 
@@ -685,6 +685,7 @@ class SettingsDialog(QDialog):
         self.lang_combo = QComboBox()
         row.addWidget(self.lang_combo, 1)
         self.apply_language_btn = QPushButton(self._t('settings', 'apply_language_btn', default='应用并重启'))
+        logging.debug("连接语言应用按钮")
         self.apply_language_btn.clicked.connect(self.apply_language_selection)
         row.addWidget(self.apply_language_btn)
         v.addLayout(row)
@@ -704,14 +705,27 @@ class SettingsDialog(QDialog):
             self.lang_combo.setCurrentIndex(self._lang_codes.index(current))
 
     def apply_language_selection(self):
+        logging.debug("函数调用成功")
         idx = self.lang_combo.currentIndex()
         if idx < 0 or idx >= len(self._lang_codes):
             logging.warning('未选择语言')
             return
         code = self._lang_codes[idx]
+        config_manager.set('language', code)
+        try:
+            init_language_manager(code)
+        except Exception:
+            logging.exception('立即初始化语言管理器失败: %s', code)
         #  复用主窗口的切换逻辑（确认 + 优雅重启）
         if getattr(self.parent_window, 'changeLanguage', None):
             self.parent_window.changeLanguage(code)
+            return
+        if self.lang_mgr.change_language(code):
+            QMessageBox.information(
+                self,
+                self._t('settings', 'section_language', default='语言'),
+                self._t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。')
+            )
 
     #  --------------------- 日志页 ---------------------
     def _build_log_page(self):

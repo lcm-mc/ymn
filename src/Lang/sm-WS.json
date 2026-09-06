@@ -311,5 +311,10 @@
         "apple_events_desc": "E manaomia e Yunmo Note le avanoa i Apple Events e fesootai ai ma isi talosaga",
         "calendar_desc": "E manaomia e Yunmo Note le avanoa i le kalena mo le galuega faamanatu",
         "photo_library_desc": "E manaomia e Yunmo Note le avanoa i le faletusi ata e faaopoopo ai ata"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

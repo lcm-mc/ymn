@@ -311,5 +311,10 @@
         "apple_events_desc": "மற்ற பயன்பாடுகளுடன் தொடர்புகொள்ள யுன்மோ நோட் Apple Events அணுகல் தேவை",
         "calendar_desc": "நினைவூட்டல் அம்சத்திற்காக யுன்மோ நோட் காலண்டர் அணுகல் தேவை",
         "photo_library_desc": "படங்களை செருகுவதற்காக யுன்மோ நோட் புகைப்பட நூலக அணுகல் தேவை"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

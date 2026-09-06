@@ -311,5 +311,10 @@
         "apple_events_desc": "Το Yunmo Note χρειάζεται πρόσβαση στα Apple Events για αλληλεπίδραση με άλλες εφαρμογές",
         "calendar_desc": "Το Yunmo Note χρειάζεται πρόσβαση στο ημερολόγιο για τη λειτουργία υπενθυμίσεων",
         "photo_library_desc": "Το Yunmo Note χρειάζεται πρόσβαση στη βιβλιοθήκη φωτογραφιών για την εισαγωγή εικόνων"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

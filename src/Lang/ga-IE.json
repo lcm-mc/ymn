@@ -311,5 +311,10 @@
         "apple_events_desc": "Teastaíonn rochtain ar Apple Events ó Yunmo Note chun idirghníomhú le feidhmchláir eile",
         "calendar_desc": "Teastaíonn rochtain ar an bhféilire ó Yunmo Note don fheidhm meabhrúcháin",
         "photo_library_desc": "Teastaíonn rochtain ar an leabharlann grianghraf ó Yunmo Note chun íomhánna a chur isteach"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

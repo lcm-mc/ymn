@@ -311,5 +311,10 @@
         "apple_events_desc": "云墨笔记需要访问Apple Events以实现与其他应用的交互",
         "calendar_desc": "云墨笔记需要访问日历以实现提醒功能",
         "photo_library_desc": "云墨笔记需要访问照片库以插入图片"
+    },
+    "welcome": {
+        "morning": "早上好",
+        "noon": "中午好",
+        "evening": "晚上好"
     }
 }

@@ -311,5 +311,10 @@
         "misc_interval": "རང་འགུལ་ཉར་ཚགས་བར་ཐག (སྐར་ཆ།):",
         "save_misc_btn": "གདམ་ཁ་ཉར་ཚགས།",
         "misc_saved": "མཐོ་རིམ་གདམ་ཁ་ཉར་ཚགས་བྱས་ཟིན།"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

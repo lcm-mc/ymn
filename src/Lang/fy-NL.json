@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note hat tagong ta Apple Events nedich om mei oare applikaasjes te kommunisearjen",
         "calendar_desc": "Yunmo Note hat tagong ta de kalinder nedich foar de herinneringsfunksje",
         "photo_library_desc": "Yunmo Note hat tagong ta de ôfbyldingsbibleteek nedich om ôfbyldings yn te foegjen"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

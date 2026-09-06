@@ -21,6 +21,7 @@ import re
 import threading
 import time
 import logging
+import subprocess
 import shutil
 import platform
 from logging.handlers import RotatingFileHandler
@@ -494,12 +495,13 @@ class MainWindow(QMainWindow):
             settings_dlg.setParent(self)
             settings_dlg.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
             self._settings_dialog_ref = settings_dlg   # 防 GC
-            # 页内“关闭”：关闭整个设置标签（可再开）
-            for btn in getattr(settings_dlg, 'findChildren', lambda: [])((type(settings_dlg.close_btn),)):
-                try:
-                    btn.clicked.disconnect()
-                except Exception:
-                    pass
+            # 页内“关闭”：仅重绑设置页自己的关闭按钮，不要误伤其他按钮的 clicked 信号。
+            try:
+                settings_dlg.close_btn.clicked.disconnect()
+            except TypeError:
+                pass
+            except Exception:
+                pass
             settings_dlg.close_btn.clicked.connect(self._close_settings_tab_by_button)
             self._settings_page = settings_dlg
             self.tabs.addTab(settings_dlg, self.lang_mgr.t('menus', 'settings', default='设置'))
@@ -718,34 +720,44 @@ class MainWindow(QMainWindow):
         )
     
     def changeLanguage(self, language_code:str):
-        """切换语言"""
+        """切换语言并立即重启应用，避免弹框阻塞导致看起来像“点击了但没有反应”。"""
         logging.info("用户切换语言: %s", language_code)
-        if self.lang_mgr.change_language(language_code):
-            #  保存语言设置
-            config_manager.set("language", language_code)
-            #  提示用户重启应用
-            QMessageBox.information(
-                self,
-                self.lang_mgr.t('language_messages', 'language_changed_title', default='语言切换'),
-                self.lang_mgr.t('language_messages', 'language_changed_message', default='语言已切换，需要重启应用程序才能完全生效。'),
-            )
-            #  优雅关闭：先停止 Node 插件子进程，再关闭窗口，避免 sys.exit 直接
-            #  退出导致子进程残留或未清理状态。
-            try:
-                self.stopActivePlugins()
-            except Exception:
-                logging.exception("切换语言时停止插件失败")
-            try:
-                self.close()
-            except Exception:
-                pass
-            app = QApplication.instance()
-            if app:
-                app.quit()
+        if not self.lang_mgr.change_language(language_code):
+            logging.warning("语言切换失败: %s", language_code)
             return
 
-        #  切换失败（如语言不受支持）：仅记录日志，不中断程序
-        logging.warning("语言切换失败: %s", language_code)
+        config_manager.set("language", language_code)
+        logging.info("语言已写入配置，准备立即重启应用: %s", language_code)
+
+        try:
+            self.stopActivePlugins()
+        except Exception:
+            logging.exception("切换语言时停止插件失败")
+
+        # 立即重启，不再弹出模态消息框阻塞主事件循环；否则点击后会出现
+        # “看起来没有反应”的假象，且新进程启动会被延后。
+        try:
+            cmd = [sys.executable] + sys.argv[1:]
+            if not cmd or not cmd[0]:
+                cmd = [sys.argv[0]] if sys.argv else []
+            if cmd:
+                subprocess.Popen(cmd, cwd=os.getcwd(), close_fds=True)
+                logging.info("已发起重启命令: %s", cmd)
+        except Exception:
+            logging.exception("语言切换后重启应用失败")
+
+        try:
+            app = QApplication.instance()
+            if app is not None:
+                app.closeAllWindows()
+                app.quit()
+        except Exception:
+            logging.exception("退出当前 Qt 应用失败")
+
+        try:
+            self.close()
+        except Exception:
+            pass
 
     def createToolBars(self):
         logging.debug("开始创建工具栏")

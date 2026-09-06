@@ -311,5 +311,10 @@
         "apple_events_desc": "Yunmo Note hà bisognu di accessu à Apple Events per interagisce cù altre applicazioni",
         "calendar_desc": "Yunmo Note hà bisognu di accessu à u calendariu per a funzione di ricordu",
         "photo_library_desc": "Yunmo Note hà bisognu di accessu à a libreria di foto per inserisce immagini"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

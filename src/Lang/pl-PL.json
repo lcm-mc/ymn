@@ -311,5 +311,10 @@
         "misc_interval": "Interwał autozapisu (sekundy):",
         "save_misc_btn": "Zapisz opcje",
         "misc_saved": "Opcje zaawansowane zostały zapisane."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

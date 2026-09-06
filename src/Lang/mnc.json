@@ -311,5 +311,10 @@
         "misc_interval": "Beye ejere andande (miaoga):",
         "save_misc_btn": "Toktobun be eje",
         "misc_saved": "Geli toktobun ejehe."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

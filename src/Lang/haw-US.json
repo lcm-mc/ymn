@@ -311,5 +311,10 @@
         "apple_events_desc": "Pono ʻo Yunmo Note i ke komo ʻana i Apple Events no ka launa pū ʻana me nā polokalamu ʻē aʻe",
         "calendar_desc": "Pono ʻo Yunmo Note i ke komo ʻana i ka kalena no ka hana hoʻomanaʻo",
         "photo_library_desc": "Pono ʻo Yunmo Note i ke komo ʻana i ka waihona kiʻi no ka hoʻokomo ʻana i nā kiʻi"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

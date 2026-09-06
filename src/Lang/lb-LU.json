@@ -21,14 +21,6 @@
         "recent_files": "Rezent opgemaach Fichieren",
         "exit": "Verloossen (&X)"
     },
-    "file_menu": {
-        "new": "Nei (&N)",
-        "open": "Opmaachen (&O)",
-        "save": "Späicheren (&S)",
-        "save_as": "Späicheren als (&A)...",
-        "recent_files": "Rezent opgemaach Fichieren",
-        "exit": "Verloossen (&X)"
-    },
     "edit_menu": {
         "undo": "Réckgängeg maachen (&U)",
         "redo": "Widderhuelen (&R)",
@@ -319,5 +311,10 @@
         "apple_events_desc": "Yunmo Note brauch Zougrëff op Apple Events, fir mat aneren Applikatiounen ze interagéieren",
         "calendar_desc": "Yunmo Note brauch Zougrëff op de Kalenner fir d'Erënnerungs-Funktioun",
         "photo_library_desc": "Yunmo Note brauch Zougrëff op d'Fotobibliothéik, fir Biller anzefügen"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

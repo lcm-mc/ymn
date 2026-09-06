@@ -311,5 +311,10 @@
         "misc_interval": "自動保存の間隔（秒）：",
         "save_misc_btn": "オプションを保存",
         "misc_saved": "詳細オプションを保存しました。"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

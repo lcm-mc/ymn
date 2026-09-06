@@ -311,5 +311,10 @@
         "misc_interval": "Auto-save interval (seconds):",
         "save_misc_btn": "Save Options",
         "misc_saved": "Advanced options saved."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -311,5 +311,10 @@
         "apple_events_desc": "یونمو نوٹ کو دوسری ایپلیکیشنز کے ساتھ تعامل کے لیے Apple Events تک رسائی کی ضرورت ہے",
         "calendar_desc": "یونمو نوٹ کو یاد دہانی کی خصوصیت کے لیے کیلنڈر تک رسائی کی ضرورت ہے",
         "photo_library_desc": "یونمو نوٹ کو تصاویر داخل کرنے کے لیے فوٹو لائبریری تک رسائی کی ضرورت ہے"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

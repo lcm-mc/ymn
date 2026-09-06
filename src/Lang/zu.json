@@ -311,5 +311,10 @@
         "misc_interval": "Isikhathi sokulondoloza okuzenzakalelayo (imizuzwana):",
         "save_misc_btn": "Londoloza Izinketho",
         "misc_saved": "Izinketho ezithuthukisiwe zigcinwe."
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

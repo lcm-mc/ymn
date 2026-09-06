@@ -311,5 +311,10 @@
         "apple_events_desc": "E fia mai te Yunmo Note ke ulu ki te Apple Events ke fekumi mo nā polokalama kehe",
         "calendar_desc": "E fia mai te Yunmo Note ke ulu ki te kalena o te fakamanatu",
         "photo_library_desc": "E fia mai te Yunmo Note ke ulu ki te falekolepa ata ke tānaki atu nā ata"
+    },
+    "welcome": {
+        "morning": "Good morning",
+        "noon": "Good afternoon",
+        "evening": "Good evening"
     }
 }

@@ -488,3 +488,13 @@ main();
 ## 捐助
  如果你觉得云墨笔记对你有帮助，欢迎[捐助](https://afdian.com/a/hotsmp)支持开发。
  同时如果你有任何建议或意见，也欢迎通过[作者个人邮箱](mailto://liuchimo@outlook.com)告诉我
+ 
+
+#### 许可证
+###### Apache License 2.0
+
+
+---
+
+
+###### Copyright (C) LCM_MC 2026

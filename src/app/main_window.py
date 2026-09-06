@@ -81,41 +81,45 @@ class MainWindow(QMainWindow):
         self.plugin_panel_container.setMinimumWidth(240)
         self.plugin_panel_container.setVisible(False)
 
-        #  文档标签容器
+        #  文档标签容器（无标签时显示欢迎页）
         self.tabs = QTabWidget()
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
         self.tabs.tabCloseRequested.connect(self._close_tab)
         self.tabs.currentChanged.connect(self._on_tab_changed)
 
-        #  外层分栏：左侧文档标签页，右侧插件面板
-        self.splitter = QSplitter(Qt.Orientation.Horizontal)
-        self.splitter.addWidget(self.tabs)
-        self.splitter.addWidget(self.plugin_panel_container)
-        self.splitter.setStretchFactor(0, 1)
-        self.splitter.setStretchFactor(1, 0)
-        self.setCentralWidget(self.splitter)
-        self.splitter.setSizes([1000, 0])
+        #  欢迎页：无任何文档/设置标签时居中显示“早上/中午/晚上好，<用户名>”
+        self.welcome_page = self._build_welcome_page()
 
-        #  打开第一个（空白）文档标签
+        #  中央堆叠：0=文档工作区(tabs+插件)，1=欢迎页
+        self.content_stack = QStackedWidget()
+        self.workspace = QSplitter(Qt.Orientation.Horizontal)
+        self.workspace.addWidget(self.tabs)
+        self.workspace.addWidget(self.plugin_panel_container)
+        self.workspace.setStretchFactor(0, 1)
+        self.workspace.setStretchFactor(1, 0)
+        self.content_stack.addWidget(self.workspace)     # index 0
+        self.content_stack.addWidget(self.welcome_page)  # index 1
+        self.setCentralWidget(self.content_stack)
+        self.workspace.setSizes([1000, 0])
+
+        #  不再自动创建“新建文件”空文档标签；标签页栏默认无标签(显示欢迎页)。
         self._titles_added = []       # 记录新建标签计数用于标题
-        self._add_new_document_tab(msg_new=self.lang_mgr.t('titles', 'new_file', default='新建文件'))
-
-        #  当前已启动的 Node 插件宿主（供停止管理）
         self._node_plugin_hosts = []
-        logging.debug("已创建多标签中央区域：%d 个文档标签", self.tabs.count())
+        self._doc_font = None
+        logging.debug("多标签中央区域就绪（无默认空标签）")
 
-        #  从配置中恢复字体设置
+        #  从配置中恢复字体设置，供后续新标签使用
         font_family = config_manager.get("font_family", "Microsoft YaHei")
         font_size = config_manager.get("font_size", 10)
-        font = QFont(font_family, font_size)
-        #  只对当前标签设置；新建标签沿用默认。为统一，后续存此字体供新标签使用
-        self._doc_font = font
-        self.text_edit.setFont(font)
-        logging.debug("字体设置: %s %dpt", font.family(), font.pointSize())
+        self._doc_font = QFont(font_family, font_size)
 
-        #  语法检查结果信号在 _make_page 中按每个编辑器连接，这里无需重复
-        #  self.text_edit.syntax_check_result.connect(self.on_syntax_check_result)
+        #  初始展示欢迎页（除非带文件参数启动）
+        self._refresh_central_view(show_welcome=self.file_to_open is None)
+        #  无文档时给 self.text_edit 一个兜底空白编辑器，避免空引用
+        if self.tabs.count() == 0:
+            self.text_edit = self._blank_editor()
+            self.preview_panel = None
 
         #  创建菜单栏
         self.createMenus()
@@ -160,6 +164,76 @@ class MainWindow(QMainWindow):
         if self.file_to_open and os.path.exists(self.file_to_open):
             self.openSpecificFile(self.file_to_open)
 
+    # ================= 欢迎页 & 中央视图切换 =================
+
+    def _system_username(self):
+        """返回当前系统用户名。"""
+        try:
+            import getpass
+            name = getpass.getuser()
+        except Exception:
+            name = ''
+        if not name:
+            for var in ('USERNAME', 'USER', 'LOGNAME'):
+                try:
+                    v = os.environ.get(var)
+                    if v:
+                        name = v
+                        break
+                except Exception:
+                    pass
+        return name or ''
+
+    def _greeting_text(self):
+        """按系统时间返回问候语前缀：<12 早上好 / <18 中午好 / 其余晚上好。"""
+        try:
+            import datetime
+            hour = datetime.datetime.now().hour
+        except Exception:
+            hour = 12
+        if hour < 12:
+            return self.lang_mgr.t('welcome', 'morning', default='早上好')
+        if hour < 18:
+            return self.lang_mgr.t('welcome', 'noon', default='中午好')
+        return self.lang_mgr.t('welcome', 'evening', default='晚上好')
+
+    def _build_welcome_page(self):
+        """构造居中欢迎页：'早上/中午/晚上好，<用户名>'。"""
+        page = QWidget()
+        lay = QVBoxLayout(page)
+        greet = self._greeting_text()
+        user = self._system_username()
+        text = f'{greet}，{user}' if user else greet
+        label = QLabel(text, page)
+        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        label.setObjectName('welcomeGreetingLabel')
+        label.setStyleSheet(
+            'font-size: 34pt; font-weight: 600; color: palette(WindowText); background: transparent;')
+        lay.addStretch(2)
+        lay.addWidget(label)
+        lay.addStretch(3)
+        self.welcome_label = label
+        return page
+
+    def _refresh_central_view(self, show_welcome=None):
+        """根据当前是否有标签决定显示工作区(tabs)还是欢迎页。
+
+        show_welcome 可显式指定；缺省则：无任何标签(含设置页)时显示欢迎页，
+        否则显示工作区。
+        """
+        if not hasattr(self, 'content_stack'):
+            return
+        if show_welcome is None:
+            show_welcome = self.tabs.count() == 0
+        if show_welcome:
+            self.content_stack.setCurrentWidget(self.welcome_page)
+        else:
+            self.content_stack.setCurrentWidget(self.workspace)
+
+    def _welcome_if_empty(self):
+        """当且仅当既无文档也无设置页时回到欢迎页。"""
+        self._refresh_central_view()
+
     # ================= 多标签页辅助 =================
 
     def _new_editor(self):
@@ -171,6 +245,12 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         return ed
+
+    def _blank_editor(self):
+        """供“无任何打开文件”状态使用的兜底编辑器（不加入标签，避免空引用崩溃）。"""
+        if getattr(self, '_blank_editor_obj', None) is None:
+            self._blank_editor_obj = AdvancedTextEdit()
+        return self._blank_editor_obj
 
     def _make_page(self, editor=None):
         """用一个编辑器创建一个 EditorTabPage（输入框 + 它专属的实时预览）。"""
@@ -191,6 +271,7 @@ class MainWindow(QMainWindow):
         self._titles_added.append(n)
         title = f'{msg_new} {n}' if n > 1 else msg_new
         self.tabs.addTab(page, title)
+        self._refresh_central_view(show_welcome=False)
         self.tabs.setCurrentWidget(page)
         self._activate_page(page)
         editor.current_file_path = ''
@@ -283,23 +364,51 @@ class MainWindow(QMainWindow):
     def _settings_active_check(self):
         return bool(getattr(self, '_settings_active', False))
 
-    def _is_doc_tab(self, index):
-        """该标签是否为文档标签（非设置页）。"""
+    def _close_tab(self, index):
+        """关闭指定标签页；设置页与文档都可关；若关空标签则显示欢迎页。"""
         if not (0 <= index < self.tabs.count()):
-            return False
-        return not self.is_settings_page_obj(self.tabs.widget(index))
+            return
+        target = self.tabs.widget(index)
+        was_settings = self.is_settings_page_obj(target)
+        # 先切到该页，统一走 _close_active_tab；设置页需允许真正移除
+        self.tabs.setCurrentIndex(index)
+        # settings 页 special removal: 不触发保存询问
+        if was_settings:
+            self._settings_active = True   # 让 _close_active_tab 走设置分支
+        self._close_active_tab()
+        if was_settings:
+            self._settings_active = False
 
     def _close_active_tab(self):
-        """关闭当前标签页（设置页不关闭；文档标签至少保留一个）。"""
+        """关闭当前标签页(含设置页/文档)。关闭后若标签清空则退回欢迎页。"""
+        # 设置页：只移除设置页，不关闭任何文档
         if self._settings_active_check():
-            self._back_to_documents()
+            idx = self.tabs.currentIndex()
+            sp = self.tabs.widget(idx) if idx >= 0 else None
+            if sp is not None:
+                self.tabs.removeTab(idx)
+                sp.deleteLater()
+            self._settings_page = None
+            self._settings_dialog_ref = None
+            self._settings_active = False
+            if self.tabs.count():
+                self.tabs.setCurrentIndex(min(idx, self.tabs.count() - 1))
+                self._activate_page()
+                self._refresh_central_view(show_welcome=False)
+            else:
+                self.text_edit = self._blank_editor()
+                self._page_text_edit = self.text_edit
+                self.preview_panel = None
+                self._refresh_central_view(show_welcome=True)
+                self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记'))
+            self._update_window_title_from_state()
             return
-        # 统计文档（非设置）标签数量
-        doc_count = sum(1 for i in range(self.tabs.count()) if self._is_doc_tab(i))
-        if doc_count <= 1:
-            self.newFile()   # 最后一个文档标签转为新建空档（不清更多）
-            return
+
         idx = self.tabs.currentIndex()
+        if idx < 0:
+            self._refresh_central_view(show_welcome=True)
+            self._update_window_title_from_state()
+            return
         editor = self.get_current_editor()
         if editor is not None and getattr(editor, 'document', None) and editor.document().isModified():
             res = QMessageBox.question(
@@ -313,22 +422,18 @@ class MainWindow(QMainWindow):
         self.tabs.removeTab(idx)
         if page is not None:
             page.deleteLater()
+        # 若还有标签，切到相邻；否则退回欢迎页
         if self.tabs.count():
             self.tabs.setCurrentIndex(min(idx, self.tabs.count() - 1))
             self._activate_page()
+            self._refresh_central_view(show_welcome=False)
+        else:
+            self.text_edit = self._blank_editor()
+            self._page_text_edit = self.text_edit
+            self.preview_panel = None
+            self._refresh_central_view(show_welcome=True)
+            self.setWindowTitle(self.lang_mgr.t('app', 'title', default='云墨笔记'))
         self._update_window_title_from_state()
-
-    def _close_tab(self, index):
-        """关闭指定标签页；若仅剩一个文档则走新建空档；设置页不可关。"""
-        if 0 <= index < self.tabs.count() and self.is_settings_page_obj(self.tabs.widget(index)):
-            # 设置页：切回上一文档而非关闭
-            if index > 0:
-                self.tabs.setCurrentIndex(index - 1)
-            else:
-                self._back_to_documents()
-            return
-        self.tabs.setCurrentIndex(index)
-        self._close_active_tab()
 
     def get_current_editor(self):
         return getattr(self, '_page_text_edit', None) or self.text_edit
@@ -377,8 +482,8 @@ class MainWindow(QMainWindow):
     # ================= 设置做成标签页（不再单独弹窗） =================
 
     def _open_settings_page(self):
-        """打开设置页：若无则加入一个“设置”标签页；否则直接切换过去。"""
-        # 懒创建设置页
+        """打开设置页：以标签形式打开（懒建一次），并切到工作区。"""
+        # 懒创建唯一的设置页标签
         if getattr(self, '_settings_page', None) is None:
             from app.settings_dialog import SettingsDialog
             settings_dlg = SettingsDialog(parent=self)
@@ -389,24 +494,44 @@ class MainWindow(QMainWindow):
             settings_dlg.setParent(self)
             settings_dlg.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
             self._settings_dialog_ref = settings_dlg   # 防 GC
-            settings_dlg.close_btn.clicked.connect(self._back_to_documents)
+            # 页内“关闭”：关闭整个设置标签（可再开）
+            for btn in getattr(settings_dlg, 'findChildren', lambda: [])((type(settings_dlg.close_btn),)):
+                try:
+                    btn.clicked.disconnect()
+                except Exception:
+                    pass
+            settings_dlg.close_btn.clicked.connect(self._close_settings_tab_by_button)
             self._settings_page = settings_dlg
             self.tabs.addTab(settings_dlg, self.lang_mgr.t('menus', 'settings', default='设置'))
-        # 定位并切换
+        # 切换为工作区并选中设置页
+        self._refresh_central_view(show_welcome=False)
         i = self.tabs.indexOf(self._settings_page)
         if i >= 0:
             self.tabs.setCurrentIndex(i)
-        elif getattr(self, '_settings_page', None) is not None:
-            self._settings_page.reload_all()
+        else:
+            try:
+                self._settings_page.reload_all()
+            except Exception:
+                pass
+
+    def _close_settings_tab_by_button(self):
+        """设置页内“关闭”按钮：关闭设置标签页(可再次打开)。"""
+        if getattr(self, '_settings_page', None) is not None:
+            i = self.tabs.indexOf(self._settings_page)
+            if i >= 0:
+                self._close_tab(i)
 
     def _back_to_documents(self):
-        """设置页“关闭”回到最近一个文档标签。"""
-        for i in range(self.tabs.count()):
-            w = self.tabs.widget(i)
-            if w is not self._settings_page:
-                self.tabs.setCurrentIndex(i)
+        """设置页“关闭”回到最近一个文档标签/欢迎页。"""
+        if getattr(self, '_settings_page', None) is not None:
+            i = self.tabs.indexOf(self._settings_page)
+            if i >= 0:
+                self._close_tab(i)
                 return
-        self._add_new_document_tab()
+        if self.tabs.count() == 0:
+            self._refresh_central_view(show_welcome=True)
+        else:
+            self._refresh_central_view(show_welcome=False)
 
     def createMenus(self):
         logging.debug("开始创建菜单栏")
@@ -889,6 +1014,7 @@ class MainWindow(QMainWindow):
         # 建立专属于本文件的新页（输入框 + 预览），确保切标签后内容互不干扰
         page, editor = self._make_page()
         idx = self.tabs.addTab(page, os.path.basename(file_path))
+        self._refresh_central_view(show_welcome=False)
         self.tabs.setCurrentIndex(idx)
         self._activate_page(page)
 
@@ -951,7 +1077,7 @@ class MainWindow(QMainWindow):
 
     def newFile(self):
         """新建文件：另开一个新标签页（不再复用当前编辑器）。"""
-        msg_new = self.lang_mgr.t('titles', 'new_file', default='新建文件')
+        msg_new = self.lang_mgr.t('titles', 'new_file', default='+')
         editor = self._add_new_document_tab(msg_new=msg_new)
         self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {msg_new}")
         self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))

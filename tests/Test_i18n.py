@@ -40,7 +40,7 @@ def test_language_manager():
     
     # 测试中文翻译
     print("\n--- 简体中文 (zh-CN) ---")
-    print(f"应用名称：{lang_mgr.t('app_name')}")
+    print(f"应用名称：{lang_mgr.t('window_title')}")
     print(f"文件菜单：{lang_mgr.t('menus', 'file')}")
     print(f"新建：{lang_mgr.t('file_menu', 'new')}")
     print(f"状态栏就绪：{lang_mgr.t('status_bar', 'ready')}")
@@ -48,7 +48,7 @@ def test_language_manager():
     # 切换到英文
     print("\n--- 切换到 English (US) ---")
     lang_mgr.change_language('en-US')
-    print(f"应用名称：{lang_mgr.t('app_name')}")
+    print(f"应用名称：{lang_mgr.t('window_title')}")
     print(f"文件菜单：{lang_mgr.t('menus', 'file')}")
     print(f"新建：{lang_mgr.t('file_menu', 'new')}")
     print(f"状态栏就绪：{lang_mgr.t('status_bar', 'ready')}")
@@ -56,7 +56,7 @@ def test_language_manager():
     # 切换到繁体中文（台湾）
     print("\n--- 切换到 繁體中文 (台灣) ---")
     lang_mgr.change_language('zh-TW')
-    print(f"应用名称：{lang_mgr.t('app_name')}")
+    print(f"应用名称：{lang_mgr.t('window_title')}")
     print(f"文件菜单：{lang_mgr.t('menus', 'file')}")
     print(f"新建：{lang_mgr.t('file_menu', 'new')}")
     print(f"状态栏就绪：{lang_mgr.t('status_bar', 'ready')}")
@@ -64,7 +64,7 @@ def test_language_manager():
     # 切换到粤语（香港）
     print("\n--- 切换到 粵語 (香港) ---")
     lang_mgr.change_language('zh-HK')
-    print(f"应用名称：{lang_mgr.t('app_name')}")
+    print(f"应用名称：{lang_mgr.t('window_title')}")
     print(f"文件菜单：{lang_mgr.t('menus', 'file')}")
     print(f"新建：{lang_mgr.t('file_menu', 'new')}")
     print(f"状态栏就绪：{lang_mgr.t('status_bar', 'ready')}")
@@ -72,7 +72,7 @@ def test_language_manager():
     # 切换到英式英语
     print("\n--- 切换到 English (UK) ---")
     lang_mgr.change_language('en-UK')
-    print(f"应用名称：{lang_mgr.t('app_name')}")
+    print(f"应用名称：{lang_mgr.t('window_title')}")
     print(f"文件菜单：{lang_mgr.t('menus', 'file')}")
     print(f"新建：{lang_mgr.t('file_menu', 'new')}")
     print(f"状态栏就绪：{lang_mgr.t('status_bar', 'ready')}")
@@ -86,7 +86,7 @@ def test_language_manager():
     # 测试全局函数
     print("\n--- 测试全局函数 ---")
     init_language_manager('zh-CN')
-    print(f"使用全局函数 t: {t('app_name')}")
+    print(f"使用全局函数 t: {t('window_title')}")
     print(f"使用全局函数 t: {t('menus', 'file')}")
     
     print("\n" + "=" * 60)

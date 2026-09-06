@@ -112,8 +112,8 @@ class SystemIntegration:
                 try:
                     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, open_with_ext_path) as key:
                         # 添加应用到打开方式列表
-                        app_name = os.path.basename(exe_path).split('"')[1] if '"' in exe_path else exe_path
-                        winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, "")
+                        window_title = os.path.basename(exe_path).split('"')[1] if '"' in exe_path else exe_path
+                        winreg.SetValueEx(key, window_title, 0, winreg.REG_SZ, "")
                 except:
                     pass  # 忽略错误
             

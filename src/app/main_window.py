@@ -346,7 +346,7 @@ class MainWindow(QMainWindow):
         """根据当前标签内容刷新主窗口标题。"""
         appname = '云墨笔记'
         try:
-            appname = self.lang_mgr.t('app', 'app_name', default='云墨笔记')
+            appname = self.lang_mgr.t('app', 'window_title', default='云墨笔记')
         except Exception:
             pass
         path = getattr(self, 'current_file_path', '')
@@ -1044,7 +1044,7 @@ class MainWindow(QMainWindow):
                 tab_i = self.tabs.indexOf(page)
                 if tab_i >= 0:
                     self.tabs.setTabText(tab_i, os.path.basename(file_path))
-                self.setWindowTitle(f"{self.lang_mgr.t('app', 'app_name', default='云墨笔记')} - {file_path}")
+                self.setWindowTitle(f"{self.lang_mgr.t('app', 'window_title', default='云墨笔记')} - {file_path}")
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
                 if self.tabs.currentWidget() is page:
@@ -1091,7 +1091,7 @@ class MainWindow(QMainWindow):
         """新建文件：另开一个新标签页（不再复用当前编辑器）。"""
         msg_new = self.lang_mgr.t('titles', 'new_file', default='+')
         editor = self._add_new_document_tab(msg_new=msg_new)
-        self.setWindowTitle(f"{self.lang_mgr.t('app','app_name', default='云墨笔记')} - {msg_new}")
+        self.setWindowTitle(f"{self.lang_mgr.t('app','window_title', default='云墨笔记')} - {msg_new}")
         self.status_label.setText(self.lang_mgr.t('status_bar','new', default='新建文件'))
         self.format_label.setText(f"{self.lang_mgr.t('status_bar','format')}: {self.lang_mgr.t('formats','text', default='文本')}")
         if editor is not None:

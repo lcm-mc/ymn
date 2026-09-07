@@ -18,7 +18,7 @@ SOFTWARE.
 Node.js 插件宿主（Python 侧）。
 
 负责启动 node 子进程，并以「JSON 行协议」与之通信，为 Node.js 插件提供：
-  - GUI 控件桥：在主窗口的插件面板中创建 / 操控 PyQt6 控件。
+  - GUI 控件桥：在主窗口的插件面板中创建 / 操控 PySide6 控件。
   - 编辑器访问：读取 / 写入当前编辑器内容。
   - 外部 Python 库桥：pyImport / pyGetAttr / pyCall，让插件调用任意已安装的
     Python 库（numpy、openpyxl、requests……）。
@@ -34,8 +34,8 @@ import os
 import shutil
 import sys
 
-from PyQt6.QtCore import QObject, QProcess, QProcessEnvironment
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QObject, QProcess, QProcessEnvironment
+from PySide6.QtWidgets import (
     QVBoxLayout, QPushButton, QLabel, QLineEdit, QPlainTextEdit,
     QCheckBox, QComboBox, QSpinBox, QHBoxLayout, QListWidget, QTextEdit,
 )
@@ -399,7 +399,7 @@ class NodePluginHost(QObject):
         return True
 
     def _m_showMessage(self, params):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         level = params.get('level', 'info')
         title = params.get('title', 'Yunmo Note')
         text = params.get('text', '')
@@ -549,7 +549,7 @@ class NodePluginHost(QObject):
 
     def _m_getAppTitle(self, params):
         w = self._get_main_window()
-        from PyQt6.QtWidgets import QWidget
+        from PySide6.QtWidgets import QWidget
         return w.windowTitle() if isinstance(w, QWidget) else ''
 
     # -- 控件桥 ------------------------------------------------------------
@@ -691,7 +691,7 @@ class NodePluginHost(QObject):
 
     @staticmethod
     def _as_combo_or_list(w):
-        from PyQt6.QtWidgets import QComboBox, QListWidget
+        from PySide6.QtWidgets import QComboBox, QListWidget
         return w if isinstance(w, (QComboBox, QListWidget)) else None
 
     def _m_setWidgetItems(self, params):
@@ -700,7 +700,7 @@ class NodePluginHost(QObject):
         if target is None:
             raise ValueError('该控件不支持设置条目')
         items = params.get('items') or []
-        from PyQt6.QtWidgets import QComboBox
+        from PySide6.QtWidgets import QComboBox
         if isinstance(target, QComboBox):
             target.clear()
             target.addItems([str(i) for i in items])
@@ -754,7 +754,7 @@ class NodePluginHost(QObject):
         w = self._widgets.get(params.get('handle'))
         if w is None:
             raise ValueError('无效控件句柄')
-        from PyQt6.QtWidgets import QCheckBox
+        from PySide6.QtWidgets import QCheckBox
         if not isinstance(w, QCheckBox):
             raise ValueError('该控件不支持选中状态')
         w.setChecked(bool(params.get('checked')))
@@ -764,7 +764,7 @@ class NodePluginHost(QObject):
         w = self._widgets.get(params.get('handle'))
         if w is None:
             raise ValueError('无效控件句柄')
-        from PyQt6.QtWidgets import QCheckBox
+        from PySide6.QtWidgets import QCheckBox
         if not isinstance(w, QCheckBox):
             return False
         return w.isChecked()
@@ -806,12 +806,12 @@ class NodePluginHost(QObject):
 
     # -- 系统能力（受权限保护） ---------------------------------------------
     def _m_clipboardRead(self, params):
-        from PyQt6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         cb = QApplication.clipboard()
         return cb.text() if cb else ''
 
     def _m_clipboardWrite(self, params):
-        from PyQt6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         cb = QApplication.clipboard()
         if cb:
             cb.setText(str(params.get('text', '')))
@@ -951,7 +951,7 @@ class NodePluginHost(QObject):
 
     # -- UI 增强（受权限保护） ---------------------------------------------
     def _m_openFileDialog(self, params):
-        from PyQt6.QtWidgets import QFileDialog
+        from PySide6.QtWidgets import QFileDialog
         parent = self._get_main_window()
         kwargs = {}
         if params.get('filter'):
@@ -965,7 +965,7 @@ class NodePluginHost(QObject):
         return path or ''
 
     def _m_saveFileDialog(self, params):
-        from PyQt6.QtWidgets import QFileDialog
+        from PySide6.QtWidgets import QFileDialog
         parent = self._get_main_window()
         path, _ = QFileDialog.getSaveFileName(parent,
                                               str(params.get('title', '保存文件')),
@@ -974,7 +974,7 @@ class NodePluginHost(QObject):
         return path or ''
 
     def _m_inputDialog(self, params):
-        from PyQt6.QtWidgets import QInputDialog
+        from PySide6.QtWidgets import QInputDialog
         parent = self._get_main_window()
         label = str(params.get('label', '输入:'))
         title = str(params.get('title', '输入'))
@@ -990,7 +990,7 @@ class NodePluginHost(QObject):
         return True
 
     def _m_showAlert(self, params):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         parent = self._get_main_window()
         level = params.get('level', 'info')
         icon = {
@@ -1120,12 +1120,12 @@ class NodePluginHost(QObject):
 
     def _m_getWindowTitle(self, params):
         w = self._get_main_window()
-        from PyQt6.QtWidgets import QWidget
+        from PySide6.QtWidgets import QWidget
         return w.windowTitle() if isinstance(w, QWidget) else ''
 
     def _m_setWindowTitle(self, params):
         w = self._get_main_window()
-        from PyQt6.QtWidgets import QWidget
+        from PySide6.QtWidgets import QWidget
         if isinstance(w, QWidget):
             w.setWindowTitle(str(params.get('title', '')))
             return True

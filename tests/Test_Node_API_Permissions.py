@@ -9,7 +9,7 @@
   4) 通过真实 Node 子进程端到端调用新 API。
 
 用法： python tests/Test_Node_API_Permissions.py
-需要可用的 PyQt6（headless 使用 QT_QPA_PLATFORM=offscreen）与 node。
+需要可用的 PySide6（headless 使用 QT_QPA_PLATFORM=offscreen）与 node。
 """
 
 # Copyright LCM_MC 2026
@@ -22,7 +22,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 _PASS = 0               #Noway 我不要去上学！
 _FAIL = 0
@@ -202,7 +202,7 @@ def _run_node_plugin(prog, timeout=20):
     host.start()
     # 等插件 finish 或超时
     import time
-    from PyQt6.QtCore import QCoreApplication
+    from PySide6.QtCore import QCoreApplication
     deadline = time.time() + timeout
     while time.time() < deadline:
         app.processEvents()

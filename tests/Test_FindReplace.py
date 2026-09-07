@@ -11,7 +11,7 @@ Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 查找与替换功能测试（含性能/高亮上限/代丢弃/循环导航）。
 
 用法：  python tests/Test_FindReplace.py
-需要可用的 PyQt6（headless 使用 QT_QPA_PLATFORM=offscreen）。
+需要可用的 PySide6（headless 使用 QT_QPA_PLATFORM=offscreen）。
 """
 
 import os
@@ -22,7 +22,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-from PyQt6.QtWidgets import QApplication, QPlainTextEdit
+from PySide6.QtWidgets import QApplication, QPlainTextEdit
 
 _PASS = 0
 _FAIL = 0

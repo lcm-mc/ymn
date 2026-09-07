@@ -26,7 +26,7 @@ import subprocess
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-# 确保 PYTHON 侧能看到 lib_1（PyQt6 可能未安装时，仅测试 JS 部分）
+# 确保 PYTHON 侧能看到 lib_1（PySide6 可能未安装时，仅测试 JS 部分）
 _PASS_CTR = 0
 _FAIL_CTR = 0
 
@@ -79,10 +79,10 @@ def test_host_dispatch():
         os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
         from lib_1.node_plugin_host import NodePluginHost
     except Exception as e:
-        check('导入 NodePluginHost', False, '（PyQt6 不可用即可跳过）%s' % e)
+        check('导入 NodePluginHost', False, '（PySide6 不可用即可跳过）%s' % e)
         return
 
-    from PyQt6.QtWidgets import QApplication as _QApp
+    from PySide6.QtWidgets import QApplication as _QApp
     _app_ = _QApp.instance() or _QApp(sys.argv)
 
     class FakeController:
@@ -151,7 +151,7 @@ def test_host_dispatch():
         check('pyRelease 后句柄失效', True)
 
     # 新增 API：setWidgetChecked / getWidgetChecked / getSystemInfo / getPluginInfo
-    from PyQt6.QtWidgets import QCheckBox
+    from PySide6.QtWidgets import QCheckBox
     cb = QCheckBox()
     cb_handle = id(cb)
     host._widgets[cb_handle] = cb
@@ -202,7 +202,7 @@ def test_host_dispatch():
     pos = host._m_getCursorPosition({})
     check('getCursorPosition（无实现降级）', isinstance(pos, dict) and 'block' in pos, repr(pos))
     # setWidgetItems / current index：需要一个真实 QComboBox
-    from PyQt6.QtWidgets import QApplication, QComboBox
+    from PySide6.QtWidgets import QApplication, QComboBox
     _app = QApplication.instance() or QApplication(sys.argv)
     cb = QComboBox()
     handle = host._widgets_key(cb) if hasattr(host, '_widgets_key') else id(cb)

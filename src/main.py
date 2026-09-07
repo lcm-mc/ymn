@@ -20,7 +20,7 @@ import os
 import platform
 import logging
 from logging.handlers import RotatingFileHandler
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 from lib_1.config_manager import config_manager
 from lib_1 import plugin_manager
 from language_manager import init_language_manager

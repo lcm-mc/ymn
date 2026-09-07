@@ -25,9 +25,9 @@ import subprocess
 import shutil
 import platform
 from logging.handlers import RotatingFileHandler
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 from lib_1.advanced_text_edit import *
 from lib_2.syntax_checker import *
 from lib_2.syntax_checker import SyntaxChecker

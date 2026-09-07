@@ -5,7 +5,7 @@
  * 该文件通过 `node -r node_api.js <插件.js>` 预加载到每个插件进程中。
  * 预加载后，插件可访问全局对象 `globalThis.yunmo`，通过它与 Python 主进程
  * 以「JSON 行协议」通信（stdout 发请求 / stdin 收响应），从而：
- *   - 创建并操控 PyQt6 控件（往主窗口添加 GUI 控件）
+ *   - 创建并操控 PySide6 控件（往主窗口添加 GUI 控件）
  *   - 调用外部 Python 库（pyImport / pyCall）
  *   - 读取 / 写入当前编辑器内容（getEditorText / setEditorText / setCursorText…）
  *   - 使用 Node.js 扩展（原生 require：fs、path、http、npm 模块等）
@@ -149,7 +149,7 @@ const bridge = (globalThis.yunmo = {
   },
 
   // ---- 控件（widget）管理 ----
-  // 创建控件，返回控件句柄（数字 id）。type 为 PyQt6 控件类名（如 QLabel、QPushButton、QLineEdit）。
+  // 创建控件，返回控件句柄（数字 id）。type 为 PySide6 控件类名（如 QLabel、QPushButton、QLineEdit）。
   createWidget: (type, props) => rpc('createWidget', { type: String(type), props: props || {} }),
   setText: (handle, text) => rpc('setWidgetText', { handle, text: String(text) }),
   getText: (handle) => rpc('getWidgetText', { handle }),

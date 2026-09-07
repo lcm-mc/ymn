@@ -20,7 +20,7 @@ SOFTWARE.
 import sys
 import os
 import platform
-from PyQt6.QtCore import QSettings
+from PySide6.QtCore import QSettings
 from language_manager import get_language_manager
 
 

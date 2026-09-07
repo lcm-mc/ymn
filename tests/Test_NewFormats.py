@@ -12,8 +12,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-from PyQt6.QtWidgets import QApplication
-from PyQt6.QtGui import QTextDocument, QTextCharFormat
+from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QTextDocument, QTextCharFormat
 
 app = QApplication(sys.argv)
 

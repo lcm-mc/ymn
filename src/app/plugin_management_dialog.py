@@ -17,8 +17,8 @@ SOFTWARE.
 
 import os
 import logging
-from PyQt6.QtWidgets import *
-from PyQt6.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtCore import *
 from language_manager import get_language_manager
 from lib_1 import plugin_manager
 from app.app_utils import run_in_background

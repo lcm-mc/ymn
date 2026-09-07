@@ -19,7 +19,7 @@ import os
 import logging
 import threading
 from logging.handlers import RotatingFileHandler
-from PyQt6.QtCore import QTimer
+from PySide6.QtCore import QTimer
 
 
 #  帮助在后台运行阻塞任务并将结果传回主线程

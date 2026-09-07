@@ -19,17 +19,17 @@ import re
 import threading
 import time
 import logging
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 from language_manager import get_language_manager
 
 
 class FindReplaceDialog(QDialog):
     """查找/替换对话框，搜索与替换在后台线程执行以免卡顿。"""
 
-    search_result_ready = pyqtSignal(object)
-    replace_result_ready = pyqtSignal(object)
+    search_result_ready = Signal(object)
+    replace_result_ready = Signal(object)
 
     def __init__(self, parent=None, editor=None, replace_mode=False):
         super().__init__(parent)
@@ -178,7 +178,7 @@ class FindReplaceDialog(QDialog):
         except Exception:
             pass
         if not hasattr(self, '_research_timer'):
-            from PyQt6.QtCore import QTimer
+            from PySide6.QtCore import QTimer
             self._research_timer = QTimer(self)
             self._research_timer.setSingleShot(True)
             self._research_timer.timeout.connect(self._do_research)

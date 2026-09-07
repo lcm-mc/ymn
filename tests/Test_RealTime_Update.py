@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
 
 def test_advanced_text_edit():
     """测试高级文本编辑器的实时更新功能"""
-    from PyQt6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
     from lib_1.advanced_text_edit import AdvancedTextEdit
     
     app = QApplication(sys.argv)
@@ -66,7 +66,7 @@ def test_advanced_text_edit():
 
 def test_preview_window():
     """测试预览窗口的分屏实时预览功能"""
-    from PyQt6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
     from lib_1.preview_window import PreviewWindow
     
     app = QApplication(sys.argv)

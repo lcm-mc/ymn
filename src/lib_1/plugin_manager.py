@@ -164,7 +164,7 @@ def execute_plugin(plugin_path: str) -> (bool, str):
                 logger.error('复制插件失败: %s', e)
                 return False, _ui_t('messages', 'plugin_copy_failed', error=str(e), default=f'复制插件失败: {e}')
         add_loaded_plugin(name)
-        from PyQt6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication
         app = QApplication.instance()
         if app:
             load_plugins(app)

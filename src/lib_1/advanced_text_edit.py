@@ -17,10 +17,10 @@ SOFTWARE.
 """
 import logging
 
-from PyQt6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
-from PyQt6.QtCore import pyqtSignal, QTimer, Qt
-from PyQt6.QtWidgets import QCompleter
-from PyQt6.QtCore import QStringListModel
+from PySide6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
+from PySide6.QtCore import Signal, QTimer, Qt
+from PySide6.QtWidgets import QCompleter
+from PySide6.QtCore import QStringListModel
 import threading
 
 MAX_AUTO_HIGHLIGHT_LINES = 5000
@@ -34,7 +34,7 @@ WRITE_SLICE_SIZE = 8 * 1024 * 1024  # 写入编辑器的切片：8 MB（比 1MB 
 LONG_LINE_SOFTWRAP_THRESHOLD = 4096      # 超过 4096 字符的单行视为超长行
 SOFTWRAP_WIDTH = 2048                    # 软分段每段宽度（字符）
 
-from PyQt6.QtGui import QTextCursor
+from PySide6.QtGui import QTextCursor
 import os
 import sys
 import re
@@ -238,7 +238,7 @@ class AdvancedTextEdit(QPlainTextEdit):
     增强补充：支持后台加载、自动类型识别、受控自动刷新与简单补全
     """
     # 用于将任意可调用调度到主线程执行（线程安全）
-    run_in_main_signal = pyqtSignal(object)
+    run_in_main_signal = Signal(object)
 
     def _run_in_main(self, func):
         """把任意可调用安全地调度到主线程执行；若已身处主线程则直接执行。
@@ -264,7 +264,7 @@ class AdvancedTextEdit(QPlainTextEdit):
     增强型文本编辑器，支持语法高亮和语法检查
     """
     # 定义信号，用于通知语法检查结果
-    syntax_check_result = pyqtSignal(bool, list)  # (is_valid, messages)
+    syntax_check_result = Signal(bool, list)  # (is_valid, messages)
     
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -457,7 +457,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 如果仍有大量未高亮的块，安排后台分批高亮（使用 QTimer 允许事件循环响应）
         remaining_start = last_block + 1
         chunk = 500
-        from PyQt6.QtCore import QTimer
+        from PySide6.QtCore import QTimer
 
         def schedule_chunk(start):
             if start >= total_blocks:
@@ -534,7 +534,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                     cursor.movePosition(QTextCursor.MoveOperation.End)
                     cursor.insertText(display[pos:end])
                     pos = end
-                    from PyQt6.QtCore import QCoreApplication
+                    from PySide6.QtCore import QCoreApplication
                     QCoreApplication.processEvents()
                 if paused:
                     self.textChanged.connect(self._on_text_changed)
@@ -739,7 +739,7 @@ class AdvancedTextEdit(QPlainTextEdit):
 
     def keyPressEvent(self, event):
         """增强：Tab → 插入 4 个空格，Shift+Tab 反向缩进，回车保留缩进；同时在 HTML/JSON 模式下提供简易补全提示。"""
-        from PyQt6.QtCore import Qt as _Qt
+        from PySide6.QtCore import Qt as _Qt
         # 处理 Tab / Shift+Tab
         if event.key() == _Qt.Key.Key_Tab and not (event.modifiers() & _Qt.KeyboardModifier.ShiftModifier):
             cursor = self.textCursor()
@@ -811,7 +811,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         pairs = {'{': '}', '[': ']', '(': ')', '"': '"', "'": "'"}
         rev_pairs = {v:k for k,v in pairs.items()}
         # Backspace 自动删除配对
-        from PyQt6.QtCore import Qt as _Qt
+        from PySide6.QtCore import Qt as _Qt
         if event.key() == _Qt.Key.Key_Backspace and not cursor.hasSelection():
             doc = self.document()
             pos = cursor.position()

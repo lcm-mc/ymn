@@ -20,8 +20,8 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-from PyQt6.QtWidgets import QApplication
-from PyQt6.QtCore import QTimer, QEventLoop
+from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QTimer, QEventLoop
 
 PI_PATH = os.path.join(SRC, 'pi.txt')
 EXPECTED = 100_000_000  # pi.txt 为 1 亿字符

@@ -9,8 +9,8 @@ Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 """
 
 import re
-from PyQt6.QtCore import QRegularExpression
-from PyQt6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
+from PySide6.QtCore import QRegularExpression
+from PySide6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
 # 各语言拼写/语法规则表（与 syntax_checker 共用，纯代码无第三方依赖）
 try:

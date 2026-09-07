@@ -20,8 +20,8 @@ import html
 import re
 import logging
 
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSplitter
-from PyQt6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QSplitter
+from PySide6.QtCore import Qt, QTimer
 
 from language_manager import get_language_manager
 
@@ -47,9 +47,9 @@ def _get_preview_view_class():
     if _webengine_view is not None:
         return _webengine_view
     try:
-        from PyQt6.QtWebEngineWidgets import QWebEngineView
+        from PySide6.QtWebEngineWidgets import QWebEngineView
     except Exception:
-        from PyQt6.QtWidgets import QTextBrowser
+        from PySide6.QtWidgets import QTextBrowser
         _webengine_view = QTextBrowser
         return _webengine_view
     _webengine_view = QWebEngineView
@@ -61,7 +61,7 @@ def _make_preview_view():
     try:
         return _get_preview_view_class()()
     except Exception:
-        from PyQt6.QtWidgets import QTextBrowser
+        from PySide6.QtWidgets import QTextBrowser
         return QTextBrowser()
 
 

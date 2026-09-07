@@ -18,9 +18,9 @@ SOFTWARE.
 
 import os
 import logging
-from PyQt6.QtWidgets import *
-from PyQt6.QtGui import *
-from PyQt6.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from language_manager import get_language_manager, init_language_manager
 from lib_1.config_manager import config_manager
@@ -97,7 +97,7 @@ def load_theme_qss(theme_key):
 
 def apply_theme(theme_key):
     """把指定主题应用到整个应用；返回是否成功。主题 'default' 对应全局 style.qss。"""
-    from PyQt6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication
     app = QApplication.instance()
     if app is None:
         return False
@@ -508,7 +508,7 @@ class SettingsDialog(QDialog):
         self.font_info.setText(f'{fam} {size}pt')
 
     def choose_font(self):
-        from PyQt6.QtWidgets import QFontDialog
+        from PySide6.QtWidgets import QFontDialog
         cur = None
         if getattr(self.parent_window, 'text_edit', None) is not None:
             cur = self.parent_window.text_edit.font()
@@ -570,7 +570,7 @@ class SettingsDialog(QDialog):
         self.plugin_list.addItems(plugins)
 
     def delete_selected_plugin(self):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         items = self.plugin_list.selectedItems()
         if not items:
             QMessageBox.warning(self,
@@ -628,7 +628,7 @@ class SettingsDialog(QDialog):
         return page
 
     def register_assoc(self):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         reply = QMessageBox.question(
             self,
             self._t('messages', 'confirm_register_assoc_title', default='确认注册'),
@@ -649,7 +649,7 @@ class SettingsDialog(QDialog):
                                  self._t('messages', 'register_assoc_failed'))
 
     def unregister_assoc(self):
-        from PyQt6.QtWidgets import QMessageBox
+        from PySide6.QtWidgets import QMessageBox
         reply = QMessageBox.question(
             self,
             self._t('messages', 'confirm_unregister_assoc_title', default='确认注销'),

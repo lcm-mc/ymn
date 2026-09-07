@@ -13,15 +13,15 @@ import sys
 import os
 import time
 
-# 尝试导入 PyQt6 WebEngine，回退到 QTextBrowser
-from PyQt6.QtWidgets import QApplication, QTextBrowser
+# 尝试导入 PySide6 WebEngine，回退到 QTextBrowser
+from PySide6.QtWidgets import QApplication, QTextBrowser
 try:
-    from PyQt6.QtWebEngineWidgets import QWebEngineView
+    from PySide6.QtWebEngineWidgets import QWebEngineView
     use_webengine = True
 except Exception:
     use_webengine = False
 
-from PyQt6.QtCore import QTimer
+from PySide6.QtCore import QTimer
 
 # 你猜为啥这文件用PyCharm打开全是报错但是真用的时候没事？
 # 英文Pycharm眼瞎

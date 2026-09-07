@@ -1,4 +1,4 @@
-# 云墨笔记 (Yunmo Note) - PyQt6 文本编辑器
+# 云墨笔记 (Yunmo Note) - PySide6 文本编辑器
 
 ***真的只是文本编辑器吗?***
 

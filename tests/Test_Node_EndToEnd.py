@@ -26,7 +26,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 SRC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src'))
 sys.path.insert(0, SRC)
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 _PASS = 0
 _FAIL = 0
@@ -66,7 +66,7 @@ def write_plugin(declarations, body):
 
 
 def wait_for_finish(host, deadline=15):
-    from PyQt6.QtCore import QCoreApplication  # noqa
+    from PySide6.QtCore import QCoreApplication  # noqa
     end = time.time() + deadline
     while time.time() < end:
         app.processEvents()

@@ -3,7 +3,7 @@
 ***真的只是文本编辑器吗?***
 
 
-**云墨笔记版本17.1已经开始开发，将在2027/1/1前发布正式版,将会有非常大的功能改进**
+**此版本基于原云墨笔记进行重构**
 
 ## 功能特性
 
@@ -77,10 +77,7 @@
 13. 日语 
 14. 韩语 
 15. 芬兰语 
-16. 波兰语 
-
-(注：以下语言均在17.1及更晚的版本中添加)
-
+16. 波兰语
 17. 拉丁文 
 18. 藏文 
 19. 阿拉伯语 
@@ -173,48 +170,6 @@
 | **加泰罗尼亚语 (ca)** | 巴利阿里 (Balearic), 瓦伦西亚 (Valencian) |
 
 
-## 安装依赖
-
-```bash
-pip install -r requirements.txt
-```
-
-
-
-## 使用方法
-
-### Windows:
-1.下载安装包（测试版为可执行文件压缩包）
-[[下载](https://github.com/LCMLCMLCMLCM/yunmo_note_/releases/latest)]
-
-2.解压/启动安装包
-
-3.启动：
-双击快捷方式启动。/运行yunmonote.exe
-
-### Linux:
-我们不提供Linux安装包
-
-1. 克隆仓库
-```bash
-git clone https://gitee.com/liu-chimo/yunmonote.git
-cd yunmo_note_
-python -m venv venv
-pip install -r requirements.txt
-cd src
-python3 main.py
-```
-
-### Mac
-我们不提供Mac安装包
-
-```bash
-git clone https://gitee.com/liu-chimo/yunmonote.git
-cd yunmo_note_
-python -m venv venv
-pip install -r requirements.txt
-python3 src/main.py
-```
 
 
 ## 插件编写指南

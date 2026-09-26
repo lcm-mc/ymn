@@ -16,7 +16,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-/*==== 浅色模式 · 现代版 ====*/
+/*==== 浅色模式 · 现代版（修复文字/图标不可见问题） ====*/
 
 QWidget {
     background-color: #ffffff;
@@ -29,6 +29,15 @@ QWidget {
 
 QMainWindow, QDialog {
     background-color: #ffffff;
+}
+
+/* ========== 兜底：确保基础控件文字为深色 ========== */
+QLabel, QCheckBox, QRadioButton, QGroupBox,
+QMenuBar, QMenu, QStatusBar, QToolBar, QToolButton,
+QPushButton, QComboBox, QLineEdit, QTextEdit, QPlainTextEdit,
+QListWidget, QTreeWidget, QTableWidget, QHeaderView::section,
+QTabBar::tab, QAbstractSpinBox, QAbstractItemView {
+    color: #1f2328;
 }
 
 /* ========== 按钮 ========== */
@@ -93,7 +102,8 @@ QCheckBox::indicator:hover, QRadioButton::indicator:hover {
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {
     background-color: #0969da;
     border-color: #0969da;
-    image: url(:/icons/check.png);
+    /* 浅色主题使用深色勾选图标；若没有该资源，请改为 image: none; */
+    image: url(:/icons/check_light.png);
 }
 
 QCheckBox::indicator:checked { border-radius: 4px; }
@@ -113,6 +123,7 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QDateTimeEdit {
     color: #1f2328;
     min-height: 20px;
     selection-background-color: #0969da;
+    selection-color: #ffffff;
 }
 
 QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QDateTimeEdit:hover {
@@ -136,6 +147,7 @@ QTextEdit, QPlainTextEdit {
     padding: 8px;
     color: #1f2328;
     selection-background-color: #0969da;
+    selection-color: #ffffff;
 }
 
 QTextEdit:focus, QPlainTextEdit:focus {
@@ -169,7 +181,8 @@ QComboBox::drop-down {
 }
 
 QComboBox::down-arrow {
-    image: url(:/icons/down_arrow.png);
+    /* 浅色主题使用深色箭头；若没有该资源，请改为 image: none; */
+    image: url(:/icons/down_arrow_light.png);
     width: 10px;
     height: 10px;
 }
@@ -208,6 +221,7 @@ QListWidget::item, QTreeWidget::item, QTableWidget::item {
     padding: 5px 6px;
     border-radius: 4px;
     min-height: 20px;
+    color: #1f2328;
 }
 
 QListWidget::item:hover, QTreeWidget::item:hover, QTableWidget::item:hover {
@@ -239,8 +253,8 @@ QHeaderView::section:hover {
     color: #1f2328;
 }
 
-QTreeWidget::branch:open { image: url(:/icons/expand.png); }
-QTreeWidget::branch:closed { image: url(:/icons/collapse.png); }
+QTreeWidget::branch:open { image: url(:/icons/expand_light.png); }
+QTreeWidget::branch:closed { image: url(:/icons/collapse_light.png); }
 
 /* ========== 标签 ========== */
 QLabel {
@@ -266,6 +280,7 @@ QGroupBox::title {
     left: 12px;
     padding: 0 6px;
     color: #0969da;
+    background-color: transparent;
 }
 
 /* ========== 选项卡 ========== */
@@ -414,30 +429,33 @@ QMenuBar {
     background-color: #ffffff;
     color: #1f2328;
     border-bottom: 1px solid #d8dee4;
-    padding: 2px;
+    padding: 0px;
+    spacing: 0px;
 }
 
 QMenuBar::item {
-    padding: 6px 12px;
+    padding: 3px 8px;
     background-color: transparent;
     border-radius: 4px;
+    color: #1f2328;
 }
 
-QMenuBar::item:selected { background-color: #f6f8fa; }
+QMenuBar::item:selected { background-color: #f6f8fa; color: #1f2328; }
 QMenuBar::item:pressed { background-color: #0969da; color: #ffffff; }
 
 QMenu {
     background-color: #ffffff;
     border: 1px solid #d0d7de;
     border-radius: 8px;
-    padding: 6px;
+    padding: 4px;
     color: #1f2328;
 }
 
 QMenu::item {
-    padding: 6px 32px 6px 16px;
+    padding: 4px 28px 4px 14px;
     border-radius: 4px;
-    min-height: 20px;
+    min-height: 18px;
+    color: #1f2328;
 }
 
 QMenu::item:selected {
@@ -450,7 +468,7 @@ QMenu::item:disabled { color: #8c959f; }
 QMenu::separator {
     height: 1px;
     background-color: #d8dee4;
-    margin: 4px 8px;
+    margin: 3px 6px;
 }
 
 /* ========== 状态栏 / 工具栏 ========== */
@@ -466,29 +484,30 @@ QToolBar {
     background-color: #ffffff;
     border: none;
     border-bottom: 1px solid #d8dee4;
-    padding: 4px 6px;
-    spacing: 2px;
+    padding: 0px 2px;
+    spacing: 0px;
 }
 
 QToolBar::separator {
     width: 1px;
     background-color: #d8dee4;
-    margin: 6px 6px;
+    margin: 2px 3px;
 }
 
 QToolButton {
     background-color: transparent;
     border: 1px solid transparent;
-    padding: 5px;
-    border-radius: 6px;
+    padding: 2px;
+    border-radius: 4px;
     color: #1f2328;
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 18px;
+    min-height: 18px;
 }
 
 QToolButton:hover {
     background-color: #f6f8fa;
     border-color: #d0d7de;
+    color: #1f2328;
 }
 
 QToolButton:pressed, QToolButton:checked {
@@ -588,6 +607,7 @@ QFrame[frameShape="5"] { border: none; border-bottom: 1px solid #d0d7de; }
 
 QMessageBox, QInputDialog, QColorDialog, QFontDialog, QFileDialog {
     background-color: #ffffff;
+    color: #1f2328;
 }
 
 QToolTip {

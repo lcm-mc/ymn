@@ -415,11 +415,12 @@ QMenuBar {
     background-color: #1a1a1a;
     color: #e0e0e0;
     border-bottom: 1px solid #2e2e2e;
-    padding: 2px;
+    padding: 0px;
+    spacing: 0px;
 }
 
 QMenuBar::item {
-    padding: 6px 12px;
+    padding: 3px 8px;
     background-color: transparent;
     border-radius: 4px;
 }
@@ -431,14 +432,14 @@ QMenu {
     background-color: #222222;
     border: 1px solid #3a3a3a;
     border-radius: 8px;
-    padding: 6px;
+    padding: 4px;
     color: #e0e0e0;
 }
 
 QMenu::item {
-    padding: 6px 32px 6px 16px;
+    padding: 4px 28px 4px 14px;
     border-radius: 4px;
-    min-height: 20px;
+    min-height: 18px;
 }
 
 QMenu::item:selected {
@@ -451,7 +452,7 @@ QMenu::item:disabled { color: #5a5a5a; }
 QMenu::separator {
     height: 1px;
     background-color: #3a3a3a;
-    margin: 4px 8px;
+    margin: 3px 6px;
 }
 
 /* ========== 状态栏 / 工具栏 ========== */
@@ -467,24 +468,24 @@ QToolBar {
     background-color: #1a1a1a;
     border: none;
     border-bottom: 1px solid #2e2e2e;
-    padding: 4px 6px;
-    spacing: 2px;
+    padding: 0px 2px;
+    spacing: 0px;
 }
 
 QToolBar::separator {
     width: 1px;
     background-color: #3a3a3a;
-    margin: 6px 6px;
+    margin: 3px 4px;
 }
 
 QToolButton {
     background-color: transparent;
     border: 1px solid transparent;
-    padding: 5px;
-    border-radius: 6px;
+    padding: 2px;
+    border-radius: 4px;
     color: #e0e0e0;
-    min-width: 22px;
-    min-height: 22px;
+    min-width: 18px;
+    min-height: 18px;
 }
 
 QToolButton:hover {

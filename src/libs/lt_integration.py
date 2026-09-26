@@ -256,9 +256,7 @@ def remove_all_packs() -> int:
 # ---------------------------------------------------------------------------
 def _canonical_release_url():
     """构造 6.8 官方 GitHub release zip 链接（与库内 BASE_URL_NEW_RELEASES 一致）。"""
-    return ("https://github.com/jxmorris12/language_tool_python/"
-            f"releases/download/LanguageTool-{_DOWNLOAD_VERSION}/"
-            f"LanguageTool-{_DOWNLOAD_VERSION}.zip")
+    return ("https://github.com/jxmorris12/language_tool_python/releases/download/LanguageTool-6.8/LanguageTool-6.8.zip")
 
 
 def _extract_zip_into(zip_path: str, pack_dir: str) -> bool:

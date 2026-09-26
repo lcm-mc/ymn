@@ -23,8 +23,8 @@ from PySide6.QtGui import *
 from PySide6.QtCore import *
 
 from language_manager import get_language_manager, init_language_manager
-from lib_1.config_manager import config_manager
-from lib_1 import plugin_manager, system_integration
+from libs.config_manager import config_manager
+from libs import plugin_manager, system_integration
 
 
 #  ---------------------------------------------------------------------------
@@ -275,7 +275,7 @@ class SettingsDialog(QDialog):
         v.addWidget(QLabel(self._t('settings', 'lt_pick', default='要启用 LanguageTool 检查的语言：')))
         self.lt_lang_list = QListWidget()
         self.lt_lang_list.setWordWrap(True)
-        from lib_1 import lt_integration as _lti
+        from libs import lt_integration as _lti
         self._lt_offered = list(getattr(_lti, 'OFFERED_FORMAT_LANGS', []))
         self._lt_box_map = {}
         enabled = set(config_manager.get('lt_enabled_format_langs', []) or [])
@@ -312,7 +312,7 @@ class SettingsDialog(QDialog):
     def _refresh_lt_status(self):
         """刷新状态标签与按钮可用性（在主线程）。"""
         try:
-            from lib_1 import lt_integration as lti
+            from libs import lt_integration as lti
             inst = lti.is_installed()
             size = lti.pack_size_mb()
             save = self.lang_mgr.t('messages', 'success', default='成功')
@@ -348,7 +348,7 @@ class SettingsDialog(QDialog):
         config_manager.set('lt_auto_check', bool(on))
         editor = getattr(self.parent_window, 'text_edit', None)
         if editor is not None:
-            from lib_1.advanced_text_edit import (reset_lt_ready_flag,
+            from libs.advanced_text_edit import (reset_lt_ready_flag,
                                                   shutdown_lt_checkers)
             reset_lt_ready_flag()
             if hasattr(editor, 'clear_lt_marks'):
@@ -361,7 +361,7 @@ class SettingsDialog(QDialog):
         """仅保存所选语言启用与否（引擎需已下载才真正生效）。"""
         sel = self._selected_formats()
         config_manager.set('lt_enabled_format_langs', sel)
-        from lib_1.advanced_text_edit import reset_lt_ready_flag
+        from libs.advanced_text_edit import reset_lt_ready_flag
         reset_lt_ready_flag()
         QMessageBox.information(
             self, self._t('settings', 'section_lt', default='语法检查'),
@@ -369,7 +369,7 @@ class SettingsDialog(QDialog):
 
     def _on_lt_download_enable(self):
         """下载引擎（首次）并把所选语言设为启用。漫长操作在后台线程完成。"""
-        from lib_1.advanced_text_edit import reset_lt_ready_flag
+        from libs.advanced_text_edit import reset_lt_ready_flag
         #  先在 UI 层面保存语言，避免用户等待
         sel = self._selected_formats()
         config_manager.set('lt_enabled_format_langs', sel)
@@ -384,7 +384,7 @@ class SettingsDialog(QDialog):
         from app.app_utils import run_in_background
 
         def _work():
-            from lib_1 import lt_integration as lti
+            from libs import lt_integration as lti
             try:
                 ok = lti.download_lt_now()
             except Exception as e:
@@ -394,7 +394,7 @@ class SettingsDialog(QDialog):
         def _done(res):
             self.center_rich_btn.setEnabled(True)
             reset_lt_ready_flag()          #  让编辑器能立刻识别引擎就绪
-            from lib_1 import lt_integration as lti
+            from libs import lt_integration as lti
             try:
                 ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
                 err = res[1] if isinstance(res, tuple) and len(res) > 1 else ''
@@ -422,11 +422,11 @@ class SettingsDialog(QDialog):
         if reply != QMessageBox.StandardButton.Yes:
             return
         config_manager.set('lt_enabled_format_langs', [])
-        from lib_1.advanced_text_edit import (reset_lt_ready_flag,
+        from libs.advanced_text_edit import (reset_lt_ready_flag,
                                               shutdown_lt_checkers)
         shutdown_lt_checkers()          #  关掉所有 Java server
         reset_lt_ready_flag()
-        from lib_1 import lt_integration as lti
+        from libs import lt_integration as lti
         #  清空 UI 勾选
         for it in self._lt_box_map.values():
             it.setCheckState(Qt.CheckState.Unchecked)

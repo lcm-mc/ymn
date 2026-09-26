@@ -29,8 +29,8 @@ from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
 from lib_1.advanced_text_edit import *
-from lib_2.syntax_checker import *
-from lib_2.syntax_checker import SyntaxChecker
+from lib_1.syntax_checker import *
+from lib_1.syntax_checker import SyntaxChecker
 from lib_1.config_manager import *
 from lib_1.plugin_manager import *
 from lib_1 import plugin_manager
@@ -192,9 +192,9 @@ class MainWindow(QMainWindow):
             hour = datetime.datetime.now().hour
         except Exception:
             hour = 12
-        if hour < 12:
+        if hour < 11:
             return self.lang_mgr.t('welcome', 'morning', default='早上好')
-        if hour < 18:
+        if hour < 16:
             return self.lang_mgr.t('welcome', 'noon', default='中午好')
         return self.lang_mgr.t('welcome', 'evening', default='晚上好')
 

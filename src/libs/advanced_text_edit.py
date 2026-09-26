@@ -49,8 +49,8 @@ def _ui_t(*keys, default=None, **kwargs):
         return default or '.'.join(keys)
 
 # 普通 import（用户明确要求不使用动态导入 import_module_from_path）
-from lib_1.syntax_highlighter import SyntaxHighlighter, get_syntax_highlighter_for_file
-from lib_2.syntax_checker import SyntaxChecker
+from libs.syntax_highlighter import SyntaxHighlighter, get_syntax_highlighter_for_file
+from libs.syntax_checker import SyntaxChecker
 
 # ---------------------------------------------------------------------------
 # LanguageTool(LT) 可选第三方：模块级仅在惰性路径 import 库；避免在无 LT/未启用时
@@ -64,7 +64,7 @@ def config_lt_ready_flag():
     try:
         global _lt_ready_cached
         if _lt_ready_cached is None:
-            from lib_2 import lt_integration
+            from libs import lt_integration
             _lt_ready_cached = lt_integration.is_installed()
         return _lt_ready_cached
     except Exception:
@@ -87,7 +87,7 @@ def _get_lt_checker(lt_tag, fmt):
     chk = _lt_checker_cache.get(key)
     if chk is not None:
         return chk
-    from lib_2.lt_integration import LanguageToolChecker
+    from libs.lt_integration import LanguageToolChecker
     chk = LanguageToolChecker(lt_tag, fmt)
     # 简单 LRU：键序保活；最多保 3 个 server，超出则关掉最旧的腾出内存
     _lt_checker_cache[key] = chk
@@ -327,7 +327,7 @@ class AdvancedTextEdit(QPlainTextEdit):
     def _lt_enabled_for(self, fmt):
         """当前格式是否属于启用 LT 的语言（配置读取 + 是否已安装 pack）。"""
         try:
-            from lib_1.config_manager import config_manager
+            from libs.config_manager import config_manager
         except Exception:
             return False
         try:
@@ -351,7 +351,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         fmt = getattr(self, 'current_file_format', 'text') or 'text'
         low = fmt.lower()
         try:
-            from lib_2.lt_integration import is_code_format, format_to_lt
+            from libs.lt_integration import is_code_format, format_to_lt
         except Exception:
             return
         if is_code_format(low):
@@ -375,7 +375,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         def _worker():
             ranges = []
             try:
-                from lib_2 import lt_integration
+                from libs import lt_integration
                 chk = _get_lt_checker(lt_tag, low)
                 raw = chk.check_text(content_snapshot)
                 ranges = [(s, ln) for (s, ln, _m) in raw]

@@ -14,7 +14,7 @@ from PySide6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
 # 各语言拼写/语法规则表（与 syntax_checker 共用，纯代码无第三方依赖）
 try:
-    from lib_2.spell_rules import COMPILED as _SPELL_COMPILED
+    from libs.spell_rules import COMPILED as _SPELL_COMPILED
 except Exception:
     _SPELL_COMPILED = {}
 

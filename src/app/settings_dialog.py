@@ -275,7 +275,7 @@ class SettingsDialog(QDialog):
         v.addWidget(QLabel(self._t('settings', 'lt_pick', default='要启用 LanguageTool 检查的语言：')))
         self.lt_lang_list = QListWidget()
         self.lt_lang_list.setWordWrap(True)
-        from lib_2 import lt_integration as _lti
+        from lib_1 import lt_integration as _lti
         self._lt_offered = list(getattr(_lti, 'OFFERED_FORMAT_LANGS', []))
         self._lt_box_map = {}
         enabled = set(config_manager.get('lt_enabled_format_langs', []) or [])
@@ -312,7 +312,7 @@ class SettingsDialog(QDialog):
     def _refresh_lt_status(self):
         """刷新状态标签与按钮可用性（在主线程）。"""
         try:
-            from lib_2 import lt_integration as lti
+            from lib_1 import lt_integration as lti
             inst = lti.is_installed()
             size = lti.pack_size_mb()
             save = self.lang_mgr.t('messages', 'success', default='成功')
@@ -384,7 +384,7 @@ class SettingsDialog(QDialog):
         from app.app_utils import run_in_background
 
         def _work():
-            from lib_2 import lt_integration as lti
+            from lib_1 import lt_integration as lti
             try:
                 ok = lti.download_lt_now()
             except Exception as e:
@@ -394,7 +394,7 @@ class SettingsDialog(QDialog):
         def _done(res):
             self.center_rich_btn.setEnabled(True)
             reset_lt_ready_flag()          #  让编辑器能立刻识别引擎就绪
-            from lib_2 import lt_integration as lti
+            from lib_1 import lt_integration as lti
             try:
                 ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
                 err = res[1] if isinstance(res, tuple) and len(res) > 1 else ''
@@ -426,7 +426,7 @@ class SettingsDialog(QDialog):
                                               shutdown_lt_checkers)
         shutdown_lt_checkers()          #  关掉所有 Java server
         reset_lt_ready_flag()
-        from lib_2 import lt_integration as lti
+        from lib_1 import lt_integration as lti
         #  清空 UI 勾选
         for it in self._lt_box_map.values():
             it.setCheckState(Qt.CheckState.Unchecked)

@@ -53,15 +53,13 @@ def get_theme_icon_path():
 #  ---------------------------------------------------------------------------
 BUILTIN_THEMES = {
     #  主题名(存配置)  ->  (显示名, 对应 .qss 文件名)
-    'default': ('默认主题', 'style.qss'),
-    'light':   ('浅色主题', os.path.join('QSS', 'light.qss')),
+    'default': ('默认主题，跟随系统，您也可以通过修改QSS目录下的style.qss以自定义此主题', 'style.qss'),
     'dark':    ('深色主题', os.path.join('QSS', 'dark.qss')),
     'blue':    ('蓝色主题', os.path.join('QSS', 'blue.qss')),
 }
 
 THEME_DISPLAY_NAMES = {
-    'default': '默认主题',
-    'light': '浅色主题',
+    'default': '默认主题，跟随系统，您也可以通过修改QSS目录下的style.qss以自定义此主题',
     'dark': '深色主题',
     'blue': '蓝色主题',
 }

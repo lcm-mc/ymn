@@ -1,18 +1,19 @@
 """
-Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
-Copyright (C) Konrad Müller(https://gitee.com/konard_muller) 2025-2026
-Copyright (C) LCMLCMLCM_(https://github.com/LCMLCMLCMLCMM/) 2022-2023
-This program is free software. You can redistribute it and/or modify it
-under the terms of the WTFPL (Do What The F**k You Want To Public License),
-Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
+Copyright (C) LCM_MC (https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konrad Müller (https://gitee.com/konard_muller) 2025-2026
+Copyright (C) LCMLCMLCM_ (https://github.com/LCMLCMLCMLCMM/) 2022-2023
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
 
 import sys
@@ -28,14 +29,14 @@ from logging.handlers import RotatingFileHandler
 from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
-from lib_1.advanced_text_edit import *
-from lib_1.syntax_checker import *
-from lib_1.syntax_checker import SyntaxChecker
-from lib_1.config_manager import *
-from lib_1.plugin_manager import *
-from lib_1 import plugin_manager
-from lib_1.preview_window import PreviewPanel
-from lib_1.system_integration import *
+from libs.advanced_text_edit import *
+from libs.syntax_checker import *
+from libs.syntax_checker import SyntaxChecker
+from libs.config_manager import *
+from libs.plugin_manager import *
+from libs import plugin_manager
+from libs.preview_window import PreviewPanel
+from libs.system_integration import *
 from language_manager import *
 from language_manager import get_language_manager
 from app.app_utils import run_in_background, clear_log_files
@@ -255,7 +256,7 @@ class MainWindow(QMainWindow):
 
     def _make_page(self, editor=None):
         """用一个编辑器创建一个 EditorTabPage（输入框 + 它专属的实时预览）。"""
-        from lib_1.preview_window import EditorTabPage
+        from libs.preview_window import EditorTabPage
         editor = editor or self._new_editor()
         page = EditorTabPage(editor)
         try:
@@ -1404,7 +1405,7 @@ class MainWindow(QMainWindow):
 
         # Node.js 插件：必须在 Qt 主线程启动（QProcess + 控件创建）
         try:
-            from lib_1.node_plugin_host import NodePluginHost
+            from libs.node_plugin_host import NodePluginHost
             host = NodePluginHost(self, plugin_path)
             self._node_plugin_hosts.append(host)
 

@@ -27,9 +27,7 @@ class LanguageManager:
     
     # 支持的语言列表
     SUPPORTED_LANGUAGES = {
-        # 0.5
         'zh-CN': '简体中文', #简体中文
-        # 15.0.0.2
         'zh-TW': '繁體中文 (台灣)', #繁体中文（台湾）
         'zh-HK': '粵語 (香港)', #粤语（香港）
         'zh-Classical': '文言 (華夏)', #文言（华夏）
@@ -44,7 +42,6 @@ class LanguageManager:
         'ko-KR': '한국어', #韩语（韩国）
         'fi-FI': 'Suomi', #芬兰语（芬兰）
         'pl-PL': 'Polski', #波兰语（波兰）
-        # 17.1
         'en-UK': 'English (UK)',  # 英语（英国）
         'la':'Lingua Latina', #拉丁语
         'bo':'བོད་སྐད།', #藏语
@@ -135,7 +132,7 @@ class LanguageManager:
         self.current_language = default_language
         self.translations: Dict[str, Any] = {}
         # 我真不是男娘
-        self.lang_dir = os.path.join(os.path.dirname(__file__), 'Lang')
+        self.lang_dir = os.path.join(os.path.dirname(__file__), 'lang')
         
         # 加载默认语言
         self.load_language(default_language)

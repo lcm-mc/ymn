@@ -30,7 +30,6 @@ from app.main_window import MainWindow
 
 
 def main():
-    # Initialize logging early so subsequent modules get logs.
     log_dir = os.path.join(os.path.dirname(__file__), 'log')
     try:
         os.makedirs(log_dir, exist_ok=True)

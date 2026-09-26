@@ -678,6 +678,17 @@ class SettingsDialog(QDialog):
         hint.setWordWrap(True)
         v.addWidget(hint)
 
+        #  搜索框
+        search_row = QHBoxLayout()
+        search_row.addWidget(QLabel(self._t('settings', 'language_search', default='搜索语言：')))
+        self.lang_search_edit = QLineEdit()
+        self.lang_search_edit.setPlaceholderText(
+            self._t('settings', 'language_search_placeholder', default='输入语言名称或代码进行筛选...'))
+        self.lang_search_edit.setClearButtonEnabled(True)
+        self.lang_search_edit.textChanged.connect(self._filter_languages)
+        search_row.addWidget(self.lang_search_edit, 1)
+        v.addLayout(search_row)
+
         row = QHBoxLayout()
         row.addWidget(QLabel(self._t('settings', 'language_label', default='界面语言：')))
         self.lang_combo = QComboBox()
@@ -701,14 +712,50 @@ class SettingsDialog(QDialog):
             self.lang_combo.addItem(langs[code])
         if current in self._lang_codes:
             self.lang_combo.setCurrentIndex(self._lang_codes.index(current))
+        #  重置搜索框并刷新过滤
+        if hasattr(self, 'lang_search_edit'):
+            self.lang_search_edit.clear()
+        self._filter_languages()
+
+    def _filter_languages(self):
+        """根据搜索框内容过滤语言下拉框中的选项。"""
+        if not hasattr(self, 'lang_combo'):
+            return
+        keyword = self.lang_search_edit.text().strip().lower() if hasattr(self, 'lang_search_edit') else ''
+        #  保存当前选中项
+        current_code = None
+        idx = self.lang_combo.currentIndex()
+        if 0 <= idx < len(self._lang_codes):
+            current_code = self._lang_codes[idx]
+        #  重建下拉框
+        self.lang_combo.blockSignals(True)
+        self.lang_combo.clear()
+        self._lang_codes_filtered = []
+        langs = self.lang_mgr.get_available_languages()
+        for code in self._lang_codes:
+            display = langs.get(code, code)
+            if not keyword or keyword in code.lower() or keyword in display.lower():
+                self._lang_codes_filtered.append(code)
+                self.lang_combo.addItem(display)
+        self.lang_combo.blockSignals(False)
+        #  恢复选中项
+        if current_code and current_code in self._lang_codes_filtered:
+            self.lang_combo.setCurrentIndex(self._lang_codes_filtered.index(current_code))
+        elif self.lang_combo.count() > 0:
+            self.lang_combo.setCurrentIndex(0)
 
     def apply_language_selection(self):
         logging.debug("函数调用成功")
         idx = self.lang_combo.currentIndex()
-        if idx < 0 or idx >= len(self._lang_codes):
+        if idx < 0:
             logging.warning('未选择语言')
             return
-        code = self._lang_codes[idx]
+        #  优先使用过滤后的映射，兼容未过滤情况
+        codes = getattr(self, '_lang_codes_filtered', None) or self._lang_codes
+        if idx >= len(codes):
+            logging.warning('语言索引越界')
+            return
+        code = codes[idx]
         config_manager.set('language', code)
         try:
             init_language_manager(code)

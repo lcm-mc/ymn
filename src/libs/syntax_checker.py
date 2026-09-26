@@ -660,7 +660,7 @@ class SyntaxChecker:
         elif fmt == 'css':
             return checker.check_css_syntax(content)
         elif fmt == 'qss':
-            # QSS 本质是 CSS，复用 CSS 检查
+            # qss 本质是 CSS，复用 CSS 检查
             return checker.check_css_syntax(content)
         elif fmt in ['ini', 'cfg', 'conf']:
             return checker.check_ini_syntax(content)

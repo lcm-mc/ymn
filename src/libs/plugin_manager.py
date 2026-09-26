@@ -114,7 +114,7 @@ def load_plugins(app=None) -> List[str]:
     if app and combined_qss:
         try:
             app.setStyleSheet(combined_qss)
-            logger.info('已应用 %d 个 QSS 插件样式', len(applied))
+            logger.info('已应用 %d 个 qss 插件样式', len(applied))
         except Exception as e:
             logger.error('应用样式失败: %s', e)
     return applied

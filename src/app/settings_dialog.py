@@ -28,7 +28,7 @@ from libs import plugin_manager, system_integration
 
 
 #  ---------------------------------------------------------------------------
-#  路径工具：资产（图标/图片）与 QSS 主题文件均在 src 目录内解析绝对路径，
+#  路径工具：资产（图标/图片）与 qss 主题文件均在 src 目录内解析绝对路径，
 #  以便无论从哪个工作目录启动都能找到。
 #  ---------------------------------------------------------------------------
 def get_src_dir():
@@ -48,18 +48,18 @@ def get_theme_icon_path():
 
 #  ---------------------------------------------------------------------------
 #  主题模型。
-#  预设主题存放于 src/QSS/*.qss；入口保留一份 "default" 主题，对应于全局
+#  预设主题存放于 src/qss/*.qss；入口保留一份 "default" 主题，对应于全局
 #  src/style.qss（默认外观）。config['theme'] 保存当前主题名。
 #  ---------------------------------------------------------------------------
 BUILTIN_THEMES = {
     #  主题名(存配置)  ->  (显示名, 对应 .qss 文件名)
-    'default': ('默认主题，跟随系统，您也可以通过修改QSS目录下的style.qss以自定义此主题', 'style.qss'),
-    'dark':    ('深色主题', os.path.join('QSS', 'dark.qss')),
-    'blue':    ('蓝色主题', os.path.join('QSS', 'blue.qss')),
+    'default': ('默认主题，跟随系统，您也可以通过修改qss目录下的style.qss以自定义此主题', 'style.qss'),
+    'dark':    ('深色主题', os.path.join('qss', 'dark.qss')),
+    'blue':    ('蓝色主题', os.path.join('qss', 'blue.qss')),
 }
 
 THEME_DISPLAY_NAMES = {
-    'default': '默认主题，跟随系统，您也可以通过修改QSS目录下的style.qss以自定义此主题',
+    'default': '默认主题，跟随系统，您也可以通过修改qss目录下的style.qss以自定义此主题',
     'dark': '深色主题',
     'blue': '蓝色主题',
 }
@@ -76,7 +76,7 @@ def get_available_themes():
 
 
 def load_theme_qss(theme_key):
-    """读取指定主题的 QSS 内容；找不到时返回 None。"""
+    """读取指定主题的 qss 内容；找不到时返回 None。"""
     info = BUILTIN_THEMES.get(theme_key)
     if not info:            # awa
         return None

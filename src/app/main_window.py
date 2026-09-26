@@ -139,8 +139,8 @@ class MainWindow(QMainWindow):
         #  当前打开的文件路径
         self.current_file_path = ''
 
-        #  应用全局 QSS 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
-        #  'default' 主题等价于 src/style.qss；其余预设位于 src/QSS/*.qss。
+        #  应用全局 qss 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
+        #  'default' 主题等价于 src/style.qss；其余预设位于 src/qss/*.qss。
         try:
             from app.settings_dialog import current_theme_safe, load_theme_qss, get_src_dir
             theme = current_theme_safe()

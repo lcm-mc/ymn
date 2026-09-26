@@ -98,7 +98,7 @@ def _wrap_html(body_html, bg='#ffffff', fg='#333333'):
 def _editor_theme_colors():
     """返回当前主题下编辑器的 (背景色, 文字色)，供预览外壳使用。
 
-    解析主题 QSS 中 QPlainTextEdit（缺失时回退 QTextEdit）规则的
+    解析主题 qss 中 QPlainTextEdit（缺失时回退 QTextEdit）规则的
     background-color / color；取不到时回退默认白底黑字。
     """
     qss = ''

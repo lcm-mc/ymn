@@ -94,7 +94,7 @@ def main():
     #这官方魔怔了，是个魔方
 
 
-    # 加载配置中记录的 QSS 插件。
+    # 加载配置中记录的 qss 插件。
     # 注意：setStyleSheet() 是 QApplication 的 GUI 调用，不能在后台线程里执行，
     # 否则在 Windows 上触发 RPC_E_WRONG_THREAD (0x8001010d) 崩溃
     # 因此这里只把「读取插件文件内容」放到后台线程，应用样式始终在主线程完成
@@ -118,14 +118,14 @@ def main():
             app = QApplication.instance()
             if not app or not qss_parts:
                 if not qss_parts:
-                    logging.info('无 QSS 插件需要应用')            #awa
+                    logging.info('无 qss 插件需要应用')            #awa
                 return
             combined = '\n'.join(qss_parts)
             try:
                 app.setStyleSheet(combined)
-                logging.info("已应用 %d 个 QSS 插件样式", len(qss_parts))
+                logging.info("已应用 %d 个 qss 插件样式", len(qss_parts))
             except Exception as e:
-                logging.error('应用 QSS 插件样式失败: %s', e)
+                logging.error('应用 qss 插件样式失败: %s', e)
 
         run_in_background(_read_qss_plugins, on_done=_apply_qss)
     except Exception:

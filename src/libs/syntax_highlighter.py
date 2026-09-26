@@ -198,7 +198,7 @@ _RE_AT_RULE = re.compile(r'@[a-zA-Z_\-]+')
 _RE_CSS_NUMBER2 = re.compile(r'\b\d+(?:\.\d+)?(?:px|em|rem|%|pt|vh|vw)?\b')
 _RE_IMPORTANT = re.compile(r'\b(?:!important)\b')
 _RE_CSS_SELECTOR2 = re.compile(r'[a-zA-Z_-][\w-]*(?=\s+{)')
-_RE_QSS_CLASS = re.compile(r'Q[A-Za-z][\w]*')
+_RE_qss_CLASS = re.compile(r'Q[A-Za-z][\w]*')
 
 _RE_INI_KEY = re.compile(r'^[a-zA-Z0-9_.\-]+\s*(?==)')
 _RE_INI_SECTION = re.compile(r'^\[[^\]]*\]')
@@ -797,7 +797,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass(ctx, [_RE_IMPORTANT], self.keyword)
             self._kw_pass(ctx, [_RE_CSS_SELECTOR2], self.prop)
         elif fmt == 'qss':
-            self._kw_pass(ctx, [_RE_QSS_CLASS], self.type)
+            self._kw_pass(ctx, [_RE_qss_CLASS], self.type)
         elif fmt in ('md', 'markdown'):
             self._markdown_pass(ctx)
         elif fmt == 'ini':

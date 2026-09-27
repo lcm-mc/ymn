@@ -1,25 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-Copyright (C) LCM_MC(https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
-This program is licensed under the WTFPL (Do What The Fuck You Want To Public License).
+Copyright (C) LCM_MC (https://github.com/lcm-mc/ https://gitee.com/liu-chimo/) 2022-2026
+Copyright (C) Konrad Müller (https://gitee.com/konard_muller) 2025-2026
+Copyright (C) LCMLCMLCM_ (https://github.com/LCMLCMLCMLCMM/) 2022-2023
 
-语言工具 (LanguageTool / LT) 自然语言语法检查集成层。
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
 
-背景与决策（2026-09，用户评估后引入的第三方可选依赖）：
-- LT 由一个 Java 守护进程 + HTTP 接口组成；language_tool_python 是其 Python 封装。
-- 免费版 LanguageTool **不含按语言的拆分包**：整个发行版是含约 25 种语言规则的
-  一个大 ZIP（~230MB，6.8 版），下载一次即覆盖所选的目标语言。所以本层以
-  “整体可用(installed) + 按语言启用(enabled)”二者区分语义：
-    * 下载 = 把 LanguageTool ZIP 解包进应用的 pack/ 目录（一次动作）
-    * 启用 = 该语言的语法检查接入自动红线（可多选）
-  ——与“默认不下载、用户在设置里选择语言并下载才启用”的诉求保持一致。
-- 必须 Java(>=17)，路径优先取配置，其次 PATH。
-- 线程纪律：check() 存在网络往返 + 服务器可能未就绪（首次要 JIT 拉起），
-  绝不能放主线程。上层应在后台线程调用并把结果回主线程呈波浪线。
+    http://www.apache.org/licenses/LICENSE-2.0
 
-本模块不应在 import 阶段硬依赖 language_tool_python：项目打包进 setup.exe 时
-必须保持“未启用则不拉库、不驻留 Java、不上网”。因此所有第三方导入都放在
-函数内部、且仅在真正需要时发生；模块自身导入轻量，任何环境都能安全 import。
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
 import logging
 import os

@@ -43,7 +43,6 @@ def main():
     # 避免在重复运行时添加重复的处理程序
     if not any(isinstance(h, RotatingFileHandler) and getattr(h, 'baseFilename', None) == os.path.abspath(log_file) for h in root_logger.handlers):
         root_logger.addHandler(handler)
-    # 确保在开发期间至少有一个用于 stderr 的流处理器
     if not any(isinstance(h, logging.StreamHandler) for h in root_logger.handlers):
         stream = logging.StreamHandler()
         stream.setFormatter(formatter)

@@ -52,4 +52,4 @@ def get_logger():
 
 
 # 记录日志文件的写入位置，便于排查
-logger.debug('libs.logger 已初始化，日志文件: %s', LOG_FILE)
+logger.debug('app.logger 已初始化，日志文件: %s', LOG_FILE)

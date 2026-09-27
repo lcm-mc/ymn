@@ -22,8 +22,8 @@ import os
 import platform
 from logging.handlers import RotatingFileHandler
 from PySide6.QtWidgets import QApplication
-from libs.config_manager import config_manager
-from libs import plugin_manager
+from app.config_manager import config_manager
+from app import plugin_manager
 from language_manager import init_language_manager
 from app.app_utils import run_in_background
 from app.main_window import MainWindow
@@ -139,7 +139,7 @@ def main():
     logging.info("应用程序退出，退出码: %d", exit_code)
     # 关闭可能仍驻留的 LanguageTool Java 服务器进程
     try:
-        from libs.advanced_text_edit import shutdown_lt_checkers
+        from app.advanced_text_edit import shutdown_lt_checkers
         shutdown_lt_checkers()
     except Exception:
         logging.exception("关闭 LanguageTool 服务器失败")

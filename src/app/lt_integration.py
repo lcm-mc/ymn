@@ -134,14 +134,14 @@ def _resolve_pack_dir() -> Optional[str]:
     if override:
         return _ensure(os.path.abspath(override))
     try:
-        from libs.config_manager import config_manager
+        from app.config_manager import config_manager
         cfg = config_manager.get("lt_pack_dir")
         if cfg:
             return _ensure(os.path.abspath(str(cfg)))
     except Exception:
         pass
     # 兜底：源码 src/pack（与用户手工放置 LanguageTool-6.8/ 的位置一致）
-    here = os.path.dirname(os.path.abspath(__file__))   # .../src/libs
+    here = os.path.dirname(os.path.abspath(__file__))   # .../src/app
     pack = os.path.join(os.path.dirname(here), "pack")  # .../src/pack
     return _ensure(pack)
 

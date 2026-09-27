@@ -29,14 +29,14 @@ from logging.handlers import RotatingFileHandler
 from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
-from libs.advanced_text_edit import *
-from libs.syntax_checker import *
-from libs.syntax_checker import SyntaxChecker
-from libs.config_manager import *
-from libs.plugin_manager import *
-from libs import plugin_manager
-from libs.preview_window import PreviewPanel
-from libs.system_integration import *
+from app.advanced_text_edit import *
+from app.syntax_checker import *
+from app.syntax_checker import SyntaxChecker
+from app.config_manager import *
+from app.plugin_manager import *
+from app import plugin_manager
+from app.preview_window import PreviewPanel
+from app.system_integration import *
 from language_manager import *
 from language_manager import get_language_manager
 from app.app_utils import run_in_background, clear_log_files
@@ -256,7 +256,7 @@ class MainWindow(QMainWindow):
 
     def _make_page(self, editor=None):
         """用一个编辑器创建一个 EditorTabPage（输入框 + 它专属的实时预览）。"""
-        from libs.preview_window import EditorTabPage
+        from app.preview_window import EditorTabPage
         editor = editor or self._new_editor()
         page = EditorTabPage(editor)
         try:
@@ -1509,7 +1509,7 @@ class MainWindow(QMainWindow):
 
         # Node.js 插件：必须在 Qt 主线程启动（QProcess + 控件创建）
         try:
-            from libs.node_plugin_host import NodePluginHost
+            from app.node_plugin_host import NodePluginHost
             host = NodePluginHost(self, plugin_path)
             self._node_plugin_hosts.append(host)
 

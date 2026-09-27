@@ -507,7 +507,7 @@ class SyntaxChecker:
         :return: (is_valid, warnings_list)
         """
         try:
-            from libs.spell_rules import COMPILED
+            from app.spell_rules import COMPILED
             rules = COMPILED.get('zh-cn', [])
         except Exception:
             rules = []
@@ -525,14 +525,14 @@ class SyntaxChecker:
     @staticmethod
     def check_spell_rules(content, lang_key):
         """
-        通用拼写/语法检查引擎：按语言规则表（libs.spell_rules）匹配，
+        通用拼写/语法检查引擎：按语言规则表（app.spell_rules）匹配，
         返回 (True, warnings) —— 提示性质，不阻断。
         :param content: 文本内容
         :param lang_key: 规则表键（en-us / en-uk / de-de / es-es / pl-pl / fi-fi）
         :return: (is_valid, warnings_list)
         """
         try:
-            from libs.spell_rules import COMPILED
+            from app.spell_rules import COMPILED
             rules = COMPILED.get(lang_key, [])
         except Exception:
             rules = []

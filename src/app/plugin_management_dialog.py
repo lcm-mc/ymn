@@ -21,7 +21,7 @@ import logging
 from PySide6.QtWidgets import *
 from PySide6.QtCore import *
 from language_manager import get_language_manager
-from libs import plugin_manager
+from app import plugin_manager
 from app.app_utils import run_in_background
 
 

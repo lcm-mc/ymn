@@ -1,0 +1,1 @@
+python3 -m PyInstaller -w --icon "src/favicon.ico" --add-data "src/*:." "src/main.py"

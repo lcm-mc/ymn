@@ -19,6 +19,7 @@ limitations under the License.
 import json
 import os
 import logging
+import threading
 from typing import Dict, Any
 
 
@@ -132,10 +133,24 @@ class LanguageManager:
         self.current_language = default_language
         self.translations: Dict[str, Any] = {}
         # 我真不是男娘
-        self.lang_dir = os.path.join(os.path.dirname(__file__), 'lang')
+        # 语言包目录历史上叫过 lang/ 与 Lang/：Windows 大小写不敏感所以两种都能
+        # 命中，但在 Linux/macOS 上 'Lang' 找不到 'lang'，会直接导致所有语言加载
+        # 失败并回退到硬编码文案。这里按实际存在的目录名解析。
+        self.lang_dir = self._resolve_lang_dir()
         
         # 加载默认语言
         self.load_language(default_language)
+
+    @staticmethod
+    def _resolve_lang_dir() -> str:
+        """定位语言包目录（兼容 lang / Lang 两种命名）。"""
+        base = os.path.dirname(os.path.abspath(__file__))
+        for name in ('Lang', 'lang'):
+            candidate = os.path.join(base, name)
+            if os.path.isdir(candidate):
+                return candidate
+        # 都不存在时返回传统路径（load_language 会给出明确警告）
+        return os.path.join(base, 'lang')
     
     def get_available_languages(self) -> Dict[str, str]:
         """获取所有可用语言"""
@@ -248,21 +263,27 @@ class LanguageManager:
 
 # 创建全局语言管理器实例
 _language_manager = None
+_language_manager_lock = threading.Lock()
 
 
 def get_language_manager() -> LanguageManager:
-    """获取全局语言管理器实例"""
+    """获取全局语言管理器实例（线程安全，按需创建一次）。"""
     global _language_manager
     if _language_manager is None:
-        _language_manager = LanguageManager()
+        with _language_manager_lock:
+            # 双重检查：避免两个后台线程同时构建出两个实例，
+            # 那样会导致各模块持有不同的翻译表（语言切换后表现不一致）。
+            if _language_manager is None:
+                _language_manager = LanguageManager()
     return _language_manager
 
 
 def init_language_manager(default_language='zh-CN') -> LanguageManager:
-    """初始化全局语言管理器"""
+    """初始化全局语言管理器（线程安全）。"""
     global _language_manager
-    _language_manager = LanguageManager(default_language)
-    logging.debug("初始化语言管理器: %s", default_language)
+    with _language_manager_lock:
+        _language_manager = LanguageManager(default_language)
+        logging.debug("初始化语言管理器: %s", default_language)
     #娘希匹
     return _language_manager
 

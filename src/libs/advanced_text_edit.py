@@ -33,6 +33,9 @@ WRITE_SLICE_SIZE = 8 * 1024 * 1024  # 写入编辑器的切片：8 MB（比 1MB 
 # 避免 QPlainTextEdit 对单个上亿字符的 block 做 O(n) 光标定位/重绘导致假死。
 LONG_LINE_SOFTWRAP_THRESHOLD = 4096      # 超过 4096 字符的单行视为超长行
 SOFTWRAP_WIDTH = 2048                    # 软分段每段宽度（字符）
+# LT 自动红线的大小上限：超过该字符数的文档不做「输入停顿自动检查」，
+# 避免每次停顿都复制整篇文本并排队一次远程语言检查（手动检查不受影响）。
+LT_AUTO_CHECK_MAX_CHARS = 200_000
 
 from PySide6.QtGui import QTextCursor
 import os
@@ -147,16 +150,39 @@ def detect_file_type(content, file_path=None):
     """基于内容和（可选）文件路径尝试识别文件类型：html/json/markdown/other
     返回小写格式名（例如 'html', 'json', 'md', 'text'）
     """
+    # 先按扩展名取「声明的类型」：明确已知的扩展名优先于内容启发式，
+    # 否则一个 .py 文件里出现 `if a<b` 或 `dict[str,int]` 就会被误判成 HTML。
+    declared = ''
+    if file_path:
+        _, ext = os.path.splitext(file_path)            #我！不！要！上！学！
+        declared = ext.lstrip('.').lower()
+
     if not content:
-        # 回退到扩展
-        if file_path:
-            _, ext = os.path.splitext(file_path)            #我！不！要！上！学！
-            return ext.lstrip('.').lower() or 'text'
-        return 'text'
+        return declared or 'text'
+
+    # 扩展名是明确的代码/标记语言时，直接采信扩展名，不做内容猜测
+    _EXPLICIT_BY_EXT = {
+        'py': 'py', 'pyw': 'py', 'js': 'js', 'mjs': 'js', 'cjs': 'js',
+        'ts': 'js', 'jsx': 'js', 'tsx': 'js',
+        'json': 'json', 'yaml': 'yaml', 'yml': 'yaml', 'xml': 'xml',
+        'html': 'html', 'htm': 'html',
+        'css': 'css', 'qss': 'qss', 'scss': 'css', 'less': 'css',
+        'md': 'md', 'markdown': 'md',
+        'ini': 'ini', 'cfg': 'ini', 'conf': 'ini', 'toml': 'ini',
+        'log': 'log', 'dat': 'dat',
+        'vbs': 'vbs', 'vbscript': 'vbs',
+        'bat': 'bat', 'cmd': 'bat',
+        'sh': 'sh', 'bash': 'sh', 'sql': 'sql',
+    }
+    if declared in _EXPLICIT_BY_EXT:
+        return _EXPLICIT_BY_EXT[declared]
 
     s = content.lstrip()[:2000].lower()
-    # HTML 启发式
-    if s.startswith('<!doctype') or '<html' in s or s.strip().startswith('<!doctype') or s.strip().startswith('<html') or re.search(r'<\s*[a-zA-Z]+\b', s):
+    # HTML 启发式：必须出现真正的标签特征（'<name' 后紧跟属性/空白/'>'/'/'），
+    # 而不是任意 '<' + 字母（后者会把 `a<b`、`List<int>` 之类误判为 HTML）。
+    if (s.startswith('<!doctype') or s.startswith('<html')
+            or re.search(r'</?[a-zA-Z][\w:-]*(?:\s[^<>]*)?/?>', s)
+            or re.search(r'<(?:script|style|div|span|p|a|img|body|head|html|meta|link|br|ul|ol|li|table)\b', s)):
         return 'html'
     # JSON 启发式
     if s.startswith('{') or s.startswith('['):
@@ -182,24 +208,22 @@ def detect_file_type(content, file_path=None):
         if 'perl' in first_line or 'ruby' in first_line:
             return 'text'
 
-    if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:    ## Markdown 启发式（以 #、-、>、``` 开头的行）
-        return 'md'
-    # 简体中文文本识别：.txt/.text/无扩展名且内容含较多汉字时按中文文本处理
-    # （提供中文拼写检查与增强高亮），其它扩展名尊重扩展名本身
-    if file_path:
-        _, ext = os.path.splitext(file_path)
-        ext = ext.lstrip('.').lower()
-    else:
-        ext = ''
-    if ext in ('txt', 'text', ''):
+    # 纯文本（.txt/.text/无扩展名）先做语言识别：Markdown 启发式会把以 '#'
+    # 开头的中文行（如「# 标题」）误判成 Markdown，导致 .txt 中文文件失去中文
+    # 拼写检查与增强高亮。因此这里把文本语言判定提到 Markdown 之前。
+    ext = declared
+    if ext in ('txt', 'text', '', 'dat', 'log'):
         cjk = re.findall(r'[\u4e00-\u9fff]', content[:4000])
         if len(cjk) >= 4:
             return 'zh-cn'
         euro = _detect_euro_language(content[:4000])
         if euro:
             return euro
+
+    if re.search(r'^(#|>|\* |\-|\d+\.)', s, re.M) or '```' in s:    ## Markdown 启发式（以 #、-、>、``` 开头的行）
+        return 'md'
     # 备用：如果有提供扩展，就使用扩展
-    if file_path:
+    if ext:
         return ext or 'text'
     return 'text'
 
@@ -275,6 +299,8 @@ class AdvancedTextEdit(QPlainTextEdit):
         self.highlighter = None
         # 增量高亮是否已在运行（防止每次击键都重启后台分块链条）
         self._highlighting_in_progress = False
+        # 分块高亮期间又有编辑发生 → 链结束后需补做一次高亮
+        self._highlight_pending = False
         
         # 启用语法检查定时器
         self.syntax_check_timer = QTimer(self)
@@ -302,6 +328,10 @@ class AdvancedTextEdit(QPlainTextEdit):
     
     def _on_text_changed(self):
         """每字符变化重启防抖定时器（延迟后做高亮与可选 LT 检查）"""
+        # 后台分块高亮进行中时，本次编辑无法立即触发高亮（_coalesce_highlight 会
+        # 直接返回），标记 pending 让分块链结束时补做一次，避免漏掉这段编辑。
+        if self._highlighting_in_progress:
+            self._highlight_pending = True
         if self.syntax_check_timer.isActive():
             self.syntax_check_timer.stop()
         self.syntax_check_timer.start(self.update_delay)
@@ -310,7 +340,10 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 语言_工具：非代码文本的自动语法红线（与代码高亮链条解耦；尽量不阻塞）
         self._trigger_auto_lt_check_async()
         if self._highlighting_in_progress:
+            # 记下这次请求，等当前分块链跑完后补做
+            self._highlight_pending = True
             return
+        self._highlight_pending = False
         self._highlighting_in_progress = True
         try:
             async_armed = self._delayed_syntax_check()
@@ -361,6 +394,14 @@ class AdvancedTextEdit(QPlainTextEdit):
         lt_tag = format_to_lt(low)
         if not lt_tag:
             return
+        # 超大文档不做自动 LT：check_text 内部虽然会截断到 200k，但这里每次停顿
+        # 仍要复制整篇文本（toPlainText 对大文档是明显开销），且截断结果对用户也
+        # 没有意义。超过阈值直接跳过自动红线（手动语法检查仍可用）。
+        try:
+            if self.document().characterCount() > LT_AUTO_CHECK_MAX_CHARS:
+                return
+        except Exception:
+            pass
         # 空文无意义
         content = self.toPlainText()
         if not content or not content.strip():
@@ -459,9 +500,23 @@ class AdvancedTextEdit(QPlainTextEdit):
         chunk = 500
         from PySide6.QtCore import QTimer
 
+        # 记下本次链所属的高亮器：切换文件格式/重新加载会换掉 self.highlighter，
+        # 旧链必须自行终止，否则会给新文档继续跑毫无意义的旧规则扫描。
+        owner_highlighter = self.highlighter
+
         def schedule_chunk(start):
+            # 高亮器已被替换（换格式/重载）→ 终止旧链，避免做无用功
+            if self.highlighter is not owner_highlighter:
+                self._highlighting_in_progress = False
+                return
             if start >= total_blocks:
                 self._highlighting_in_progress = False
+                # 分块高亮期间若用户继续输入（定时器已被重启过），需要补做一次，
+                # 否则这段编辑过的内容会因为「已有高亮在进行中」而被跳过、长期停留
+                # 在旧的配色状态。
+                if self._highlight_pending:
+                    self._highlight_pending = False
+                    self._coalesce_highlight()
                 return
             end = min(total_blocks - 1, start + chunk - 1)
             try:
@@ -725,16 +780,29 @@ class AdvancedTextEdit(QPlainTextEdit):
     def check_syntax(self):
         """
         检查当前文档的语法（在主线程触发）
+
+        性能：SyntaxChecker 的方法全是 staticmethod，构造实例没有意义（原实现
+        每次检查都新建一个对象）。同时按配置开关短路，避免在用户关闭语法检查后
+        仍对大文档跑完整解析。
         """
         content = self.toPlainText()
-        logging.debug("语法检查开始: format=%s, length=%d", self.current_file_format, len(content))
-        checker = SyntaxChecker()
-        is_valid, messages = checker.check_syntax_by_format(self.current_file_format, content)
+        fmt = self.current_file_format
+        logging.debug("语法检查开始: format=%s, length=%d", fmt, len(content))
+
+        try:
+            if not config_manager.get('syntax_checking_enabled', True):
+                logging.debug("语法检查已在设置中关闭，跳过")
+                self.syntax_check_result.emit(True, [])
+                return True, []
+        except Exception:
+            pass
+
+        is_valid, messages = SyntaxChecker.check_syntax_by_format(fmt, content)
         logging.debug("语法检查完成: is_valid=%s, messages_count=%d", is_valid, len(messages) if messages else 0)
-        
+
         # 发射信号通知检查结果
         self.syntax_check_result.emit(is_valid, messages)
-        
+
         return is_valid, messages
 
     def keyPressEvent(self, event):

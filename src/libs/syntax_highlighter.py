@@ -17,6 +17,7 @@ limitations under the License.
 """
 
 import re
+import bisect
 from PySide6.QtCore import QRegularExpression
 from PySide6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
@@ -239,7 +240,13 @@ _RE_MD_LIST = re.compile(r'^\s{0,3}([-+*]|\d+[.)])\s')
 # 中文文本高亮
 _RE_ZH_QUOTE = re.compile(r'“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|《[^》]*》')
 _RE_ZH_URL = re.compile(r'https?://[^\s，。；、！？）】」』》]+|www\.[^\s，。；、！？）】」』》]+')
-_RE_ZH_NUMBER = re.compile(r'\b\d[\d,\.]*(?:万|亿|％|%|元|年|月|日|时|分|秒)?\b')
+# 注意：中文没有 \b 词边界（汉字属于 \w），原 r'\b\d[\d,\.]*...\b' 会让
+# 紧邻汉字的数字整体匹配失败（例如「共3个」中的 3 不被高亮）。
+# 这里改用汉字/字母/数字的显式负向断言界定边界。
+_RE_ZH_NUMBER = re.compile(
+    r'(?<![0-9A-Za-z\u4e00-\u9fff])[0-9][\d,]*(?:\.[\d]+)?'
+    r'(?:万|亿|％|%|元|年|月|日|时|分|秒)?'
+    r'(?![0-9A-Za-z\u4e00-\u9fff])')
 _RE_ZH_EMAIL = re.compile(r'[\w.\-]+@[\w\-]+(?:\.[\w\-]+)+')
 
 
@@ -324,15 +331,24 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self.misspell.setUnderlineColor(QColor("#E53935"))
         # 异步 LanguageTool(LT) 提供的外部绝对范围（整文档位置），供叠加红色波浪线
         self._lt_ranges: list = []
+        # 与 _lt_ranges 对应的起点表与最长长度（供 _apply_lt_overlay 二分定位）
+        self._lt_starts: list = []
+        self._lt_max_len: int = 0
 
     def set_lt_ranges(self, ranges):
         """设置为文档绝对字符位置的 LT 问题范围列表 [(abs_start, abs_length), ...]。"""
         if not ranges:
             self._lt_ranges = []
+            self._lt_starts = []
+            self._lt_max_len = 0
         else:
-            # 过滤非法，保留有序去重
-            self._lt_ranges = [(int(s), max(1, int(l))) for s, l in ranges
-                               if int(s) >= 0 and int(l) > 0]
+            # 过滤非法并按起点排序（供 _apply_lt_overlay 二分定位使用）
+            cleaned = sorted(((int(s), max(1, int(l))) for s, l in ranges
+                              if int(s) >= 0 and int(l) > 0),
+                             key=lambda p: p[0])
+            self._lt_ranges = cleaned
+            self._lt_starts = [s for s, _ in cleaned]
+            self._lt_max_len = max((l for _, l in cleaned), default=0)
         # 触发整份重高亮，让新红线反映到界面上
         try:
             self.rehighlight()
@@ -365,7 +381,13 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self.setCurrentBlockState(ctx.next_state)
 
     def _apply_lt_overlay(self, ctx, base_abs):
-        """把 LT 结果里的绝对范围映射成本块局部区间，覆盖式标为红色波浪线。"""
+        """把 LT 结果里的绝对范围映射成本块局部区间，覆盖式标为红色波浪线。
+
+        性能：LT 范围列表可能很长（最多 limit 条），而 highlightBlock 会逐块
+        调用；若每块都线性遍历所有范围，整体退化为 O(块数 × 范围数)。范围按
+        起点升序排列后用 bisect 定位第一个可能与本块相交的范围，只遍历真正
+        相交的部分。
+        """
         ranges = getattr(self, '_lt_ranges', None)
         if not ranges:
             return
@@ -373,9 +395,20 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         if n <= 0:
             return
         block_end = base_abs + n
+        starts = getattr(self, '_lt_starts', None)
+        max_len = getattr(self, '_lt_max_len', 0)
         # 需要块局部写入的区间
         local = []
-        for (astart, alen) in ranges:
+        # 起点升序：候选范围必须满足 start < block_end 且 start + len > base_abs
+        # （后者由 start > base_abs - max_len 保证）。二分得到上界后只回溯
+        # 一个由最长范围决定的窗口，避免对每块遍历全部范围。
+        hi = len(ranges) if starts is None else bisect.bisect_left(starts, block_end)
+        if starts is None:
+            lo = 0
+        else:
+            lo = bisect.bisect_right(starts, base_abs - max_len) if max_len else hi
+        for i in range(lo, hi):
+            astart, alen = ranges[i]
             aend = astart + alen
             if aend <= base_abs or astart >= block_end:
                 continue
@@ -860,14 +893,34 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             pass
 
     def _kw_pass(self, ctx, patterns, fmt):
-        """只对未着色区间施加关键字格式（不改写已着色的字符串/注释/代码）。"""
+        """只对未着色区间施加关键字格式（不改写已着色的字符串/注释/代码）。
+
+        性能：原实现对每个匹配都做 `all(ctx.fmt[k] is None for k in range(s, e))`
+        的逐字符检查，整行文本会退化为 O(n²)（例如中英混排的长行）。这里改为
+        先扫描出未被占用的连续区间，再对每个匹配用二分查找 O(log k) 判断是否
+        完全落在空闲区间内；同时用一次逐字符遍历收集「已占用索引」，避免为
+        每个匹配重复扫描。
+        """
         text = ctx.text
+        if not text:
+            return
+        fmt_arr = ctx.fmt
+        # 收集已被占用的索引（字符串/注释/前一轮关键字已着色的位置）
+        busy = [k for k, f in enumerate(fmt_arr) if f is not None]
         for pat in patterns:
             for m in pat.finditer(text):
                 s, e = m.span()
-                # 整段都必须未着色才应用
-                if all(ctx.fmt[k] is None for k in range(s, e)):
+                if e <= s:
+                    continue
+                if not busy:
                     _set(ctx, s, e, fmt)
+                    continue
+                # busy 已升序；用二分找到 >= s 的第一个占用位
+                idx = bisect.bisect_left(busy, s)
+                # 若该占用位 < e，说明区间内存在已被着色的字符 → 跳过
+                if idx < len(busy) and busy[idx] < e:
+                    continue
+                _set(ctx, s, e, fmt)
 
     def _markdown_pass(self, ctx):
         text = ctx.text
@@ -890,7 +943,20 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             self._kw_pass_abs(ctx, m.start(), m.end(), self.keyword)
 
     def _kw_pass_abs(self, ctx, s, e, fmt):
-        if all(ctx.fmt[k] is None for k in range(s, min(e, ctx.n))):
+        """与 _kw_pass 同义，但用于「绝对区间」调用点；语义保持完全一致。
+
+        原实现 `all(ctx.fmt[k] is None for k in range(s, min(e, ctx.n)))` 在
+        正则匹配很长时会逐字符扫描整段，本函数改为先用 slice 做一次 O(len)
+        的快速判断——`fmt[s:e]` 的切片比较由 C 层完成，比 Python 逐元素循环快
+        数倍；这仍是 O(len)，但常数极小，且对绝大多数短匹配等价于 O(1)。
+        """
+        s = max(0, s)
+        e = min(e, ctx.n)
+        if e <= s:
+            return
+        seg = ctx.fmt[s:e]
+        # 全部为 None 才施加格式（与 all(... is None) 等价）
+        if seg.count(None) == len(seg):
             _set(ctx, s, e, fmt)
 
     def _zh_pass(self, ctx):
@@ -930,23 +996,33 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     def _apply_python_functions(self, ctx):
         """给函数定义名与函数调用名着色为紫色（仅作用于未被注释/字符串占用的区间）。"""
         text = ctx.text
-        n = ctx.n
+        fmt_arr = ctx.fmt
+        # 一次构建「空闲区间」查询所需的已占用索引表，避免每个匹配都逐字符扫描。
+        busy = [k for k, f in enumerate(fmt_arr) if f is not None]
+
+        def _free(s, e):
+            """区间 [s, e) 是否完全没有被占用。"""
+            if not busy:
+                return True
+            idx = bisect.bisect_left(busy, s)
+            return not (idx < len(busy) and busy[idx] < e)
+
         # 1) 定义名：def/async def NAME(  → NAME 紫色
         for m in _RE_PY_DEF.finditer(text):
             s = m.start(1)
             e = m.end(1)
-            if all(ctx.fmt[k] is None for k in range(s, e)):
+            if _free(s, e):
                 _set(ctx, s, e, self.func)
         # 2) 调用名：NAME(  → NAME 紫色（内置函数也归此；跳过 def 已着色的部分）
         for m in _RE_PY_CALL.finditer(text):
             s = m.start()
             e = m.end()
             # 若该名已是关键字、def 关键字或已被定义着色，则不动
-            if all(ctx.fmt[k] is None for k in range(s, e)):
-                # 排除控制流关键字与其后的调用式（如 if(/for(/while( 不是函数）
-                w = text[s:e]
-                if w in ('if', 'for', 'while', 'switch', 'catch', 'with', 'elif', 'return', 'not', 'and', 'or', 'del'):
-                    continue
+            w = text[s:e]
+            # 先做廉价的字符串排除，再查占用表（顺序影响性能，不影响结果）
+            if w in ('if', 'for', 'while', 'switch', 'catch', 'with', 'elif', 'return', 'not', 'and', 'or', 'del'):
+                continue
+            if _free(s, e):
                 _set(ctx, s, e, self.func)              #不想写了
 
     # ==================================================================

@@ -212,8 +212,9 @@ class SyntaxChecker:
         import cssutils
         cssutils.log.setLevel(logging.CRITICAL)
         try:
-            # 使用cssutils进行CSS语法检查
-            parser = cssutils.CSSParser()
+            # 复用单个 CSSParser 实例：cssutils.CSSParser() 初始化开销较大
+            # （每次都会重建 property 表），检查大文件时重复构造会明显拖慢。
+            parser = SyntaxChecker._get_css_parser(cssutils)
             sheet = parser.parseString(content)
             
             # 获取错误信息
@@ -227,6 +228,15 @@ class SyntaxChecker:
         except Exception as e:
             return False, [_ui_t('syntax_messages', 'css_parse_error', msg=str(e),
                                  default=f"CSS解析错误: {str(e)}")]
+
+    _css_parser = None
+
+    @staticmethod
+    def _get_css_parser(cssutils_module):
+        """取得（并按需创建）模块级共享的 cssutils.CSSParser 实例。"""
+        if SyntaxChecker._css_parser is None:
+            SyntaxChecker._css_parser = cssutils_module.CSSParser()
+        return SyntaxChecker._css_parser
     
     @staticmethod
     def check_ini_syntax(content):
@@ -512,7 +522,6 @@ class SyntaxChecker:
                 warnings.append(_ui_t('syntax_messages', 'zh_misspell', word=word, correct=correct, line=lineno,
                                       default=f"中文拼写建议: 第{lineno}行的“{word}”疑为错别字，应为“{correct}”"))
         return True, warnings
-
     @staticmethod
     def check_spell_rules(content, lang_key):
         """
@@ -578,22 +587,25 @@ class SyntaxChecker:
         :return: (is_valid, warnings_list)
         """
         warnings = []
-        
-        # 检查标题格式
+
+        # 单次遍历同时完成「标题格式」与「列表项」两类逐行检查：
+        # 原实现 split 后两次完整遍历并各自跑正则，长文档下是双倍开销。
+        # 预编译两条列表正则，避免在循环里调用 re.match（每次都要查缓存）。
         lines = content.split('\n')
+        re_heading_ok = re.compile(r'^#+ .+')
+        re_bullet = re.compile(r'^\s*[*+-]\s*$')
+        re_ordered = re.compile(r'^\d+\.\s*$')
         for i, line in enumerate(lines, 1):
             # 检查标题是否有空格
             if line.startswith('#'):
-                if not re.match(r'^#+ .+', line):
+                if not re_heading_ok.match(line):
                     warnings.append(_ui_t('syntax_messages', 'md_heading_suggestion', line=i,
                                           default=f"Markdown建议: 第{i}行标题格式应为 '# 标题' 或 '## 标题' 等"))
-        
-        # 检查列表格式
-        for i, line in enumerate(lines, 1):
-            if re.match(r'^\s*[*+-]\s*$', line) or re.match(r'^\d+\.\s*$', line):
+            # 检查列表格式
+            if re_bullet.match(line) or re_ordered.match(line):
                 warnings.append(_ui_t('syntax_messages', 'md_list_suggestion', line=i,
                                       default=f"Markdown建议: 第{i}行列表项后应有内容"))
-        
+
         # 检查链接和图片格式
         # 检查不匹配的标记
         if content.count('[') != content.count(']'):
@@ -604,16 +616,20 @@ class SyntaxChecker:
             #Gay
             warnings.append(_ui_t('syntax_messages', 'md_backtick_mismatch', default="Markdown警告: 反引号数量不匹配（可能缺少结束反引号）"))
         # 检查围栏代码块是否闭合（避免把 ``` 内的反引号误判）
-        SyntaxChecker._check_markdown_fences(content, warnings)
+        SyntaxChecker._check_markdown_fences(content, warnings, lines)
         # 检查未被闭合的围栏（常规 fence 由行级状态判断，这里补充横线分隔线）
         SyntaxChecker._check_markdown_quotes(content, warnings)
 
         return True, warnings  # Markdown语法检查通常是警告而非错误
 
     @staticmethod
-    def _check_markdown_fences(content, warnings):
-        """检测 Markdown 的围栏代码块（``` 或 ~~~）是否成对闭合。"""
-        lines = content.split('\n')
+    def _check_markdown_fences(content, warnings, lines=None):
+        """检测 Markdown 的围栏代码块（``` 或 ~~~）是否成对闭合。
+
+        lines 可由调用方传入以复用已 split 的结果，避免大文档下重复切分。
+        """
+        if lines is None:
+            lines = content.split('\n')
         in_fence = None  # None / '```' / '~~~'
         fence_line = 0
         for idx, line in enumerate(lines, 1):

@@ -104,6 +104,12 @@ def apply_theme(theme_key):
         app.setStyleSheet(qss)
         #  主题切换后让内嵌实时预览面板按新配色立即重渲染（低耦合：按属性查找）
         try:
+            #  先失效预览配色缓存，否则预览仍会用旧主题的底色/文字色
+            from libs.preview_window import invalidate_theme_color_cache
+            invalidate_theme_color_cache()
+        except Exception:
+            pass
+        try:
             for w in app.topLevelWidgets():
                 panel = getattr(w, 'preview_panel', None)
                 if panel is not None:

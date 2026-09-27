@@ -18,6 +18,7 @@ limitations under the License.
 
 import json
 import os
+import copy
 import logging
 import tempfile
 import threading
@@ -76,12 +77,14 @@ class ConfigManager:
             except (json.JSONDecodeError, IOError) as e:
                 # 如果配置文件损坏，返回默认配置
                 logging.warning("配置文件损坏，使用默认配置: %s", e)
-                return self.default_config.copy()
+                # 深拷贝：浅拷贝会让 loaded_config 与 default_config 共享
+                # recent_files / supported_formats 等可变列表，后续修改会污染默认值。
+                return copy.deepcopy(self.default_config)
         else:
             # 创建默认配置文件
             self.save_config(self.default_config)
             logging.debug("配置文件不存在，已创建默认配置: %s", self.config_file_path)
-            return self.default_config.copy()
+            return copy.deepcopy(self.default_config)
     
     def save_config(self, config: Dict[str, Any] = None) -> bool:
         """
@@ -131,7 +134,10 @@ class ConfigManager:
         更新最近打开的文件列表
         """
         with self._lock:
-            recent_files = self.config.get("recent_files", [])
+            # 复制一份再改：get("recent_files") 返回的是 config 内部的同一个 list，
+            # 原实现直接 remove/insert 会就地改动它（即便后续 save_config 失败，
+            # 内存中的配置也已被改动，且调用方拿到的列表会被意外修改）。
+            recent_files = list(self.config.get("recent_files", []) or [])
             # 移除已存在的路径（避免重复）
             if file_path in recent_files:
                 recent_files.remove(file_path)
@@ -148,8 +154,9 @@ class ConfigManager:
         获取最近打开的文件列表
         """
         with self._lock:
-            return self.config.get("recent_files", [])          #嘻嘻
-                                                                #不嘻嘻
+            # 返回副本，避免调用方就地修改（如 remove 不存在的文件）影响内部状态
+            return list(self.config.get("recent_files", []) or [])          #嘻嘻
+                                                                            #不嘻嘻
 
 
 # 创建全局配置实例

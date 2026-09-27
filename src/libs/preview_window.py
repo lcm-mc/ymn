@@ -95,16 +95,34 @@ def _wrap_html(body_html, bg='#ffffff', fg='#333333'):
     )
 
 
+_theme_color_cache = None
+
+
+def invalidate_theme_color_cache():
+    """主题切换后调用：让下次渲染重新解析主题配色。"""
+    global _theme_color_cache
+    _theme_color_cache = None
+
+
 def _editor_theme_colors():
     """返回当前主题下编辑器的 (背景色, 文字色)，供预览外壳使用。
 
     解析主题 qss 中 QPlainTextEdit（缺失时回退 QTextEdit）规则的
     background-color / color；取不到时回退默认白底黑字。
+
+    结果按主题名缓存：此前每次刷新预览都会重新读文件 + 跑 4 次正则，
+    在实时预览（每次输入都要重渲染）时是明显的浪费。
     """
+    global _theme_color_cache
+    if _theme_color_cache is not None:
+        return _theme_color_cache
+
     qss = ''
+    theme_key = None
     try:
         from app.settings_dialog import load_theme_qss, current_theme_safe
-        qss = load_theme_qss(current_theme_safe()) or ''
+        theme_key = current_theme_safe()
+        qss = load_theme_qss(theme_key) or ''
     except Exception:
         pass
 
@@ -121,7 +139,8 @@ def _editor_theme_colors():
     bg = _pick('background-color') or '#ffffff'
     m = re.search(r'(?<![\w-])color\s*:\s*([^;]+)', block)   # 排除 selection-/border- 等带前缀的 color
     fg = m.group(1).strip() if m else '#333333'
-    return bg, fg
+    _theme_color_cache = (bg, fg, theme_key)
+    return _theme_color_cache
 
 
 def _to_html(content, kind):
@@ -246,7 +265,7 @@ class PreviewPanel(QWidget):
             return
         self._disabled = False
         try:
-            bg, fg = _editor_theme_colors()
+            bg, fg, _theme = _editor_theme_colors()
             self._view.setHtml(_wrap_html(_to_html(content, self._kind), bg, fg))
         except Exception:
             logging.exception('预览 setHtml 失败 (%s)', self._kind)

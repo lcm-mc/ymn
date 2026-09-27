@@ -438,7 +438,20 @@ class MainWindow(QMainWindow):
         self._update_window_title_from_state()
 
     def get_current_editor(self):
-        return getattr(self, '_page_text_edit', None) or self.text_edit
+        """返回当前活动标签页的编辑器。
+
+        直接以 tabs 的当前页为准，避免 `self._page_text_edit` 在标签被关闭后
+        仍指向已 deleteLater() 的旧编辑器（那会导致对已销毁 C++ 对象调用方法，
+        在 PySide6 中抛 RuntimeError: Internal C++ object already deleted）。
+        """
+        idx = self.tabs.currentIndex()
+        if idx >= 0:
+            page = self.tabs.widget(idx)
+            editor = getattr(page, 'source', None)
+            if editor is not None:
+                return editor
+        # 当前页不是文档页（设置页/欢迎页/无标签）：退回兜底编辑器
+        return getattr(self, 'text_edit', None)
 
     #  ---- 针对当前标签的编辑器操作代理（供菜单/工具栏绑定，切换标签后仍指向当前编辑器） ----
     def undo_current(self):
@@ -479,7 +492,19 @@ class MainWindow(QMainWindow):
         return getattr(page, 'splitter', None) if page is not None else None
 
     def any_editor(self):
-        return self.tabs.widget(0).source if self.tabs.count() else None
+        """返回第一个文档标签页的编辑器；无标签或首标签是设置页时返回 None。
+
+        注意：tabs 的第 0 个标签可能是设置页（没有 .source），且无标签时
+        `self.tabs.widget(0)` 返回 None —— 原实现直接对 None 取属性会抛
+        AttributeError，导致调用方（插件/脚本）崩溃。
+        """
+        if not self.tabs.count():
+            return None
+        for i in range(self.tabs.count()):
+            editor = getattr(self.tabs.widget(i), 'source', None)
+            if editor is not None:
+                return editor
+        return None
 
     # ================= 设置做成标签页（不再单独弹窗） =================
 
@@ -570,6 +595,8 @@ class MainWindow(QMainWindow):
         #  最近打开的文件
         file_menu.addSeparator()
         recent_menu = file_menu.addMenu(self.lang_mgr.t('file_menu', 'recent_files'))
+        #  保存引用，便于打开/保存文件后刷新该列表（否则一直是启动时的快照）
+        self._recent_menu = recent_menu
         self.updateRecentFilesMenu(recent_menu)
 
         #  分割线
@@ -1017,10 +1044,16 @@ class MainWindow(QMainWindow):
         每次打开都会新开一个标签页，因此可同时打开多个文件。
         """
         # 预判：若已在某个标签打开同一文件，直接切到该标签而不重复打开
+        # Windows 路径大小写不敏感，统一用 os.path.normcase 比较，避免同一文件
+        # 因盘符/大小写差异被重复打开成两个标签。
+        target = os.path.normcase(os.path.abspath(file_path))
         for i in range(self.tabs.count()):
             pg = self.tabs.widget(i)
             ed = getattr(pg, 'source', None)
-            if ed is not None and getattr(ed, 'current_file_path', '') == os.path.abspath(file_path):
+            if ed is None:
+                continue
+            open_path = getattr(ed, 'current_file_path', '') or ''
+            if open_path and os.path.normcase(os.path.abspath(open_path)) == target:
                 self.tabs.setCurrentIndex(i)
                 return
 
@@ -1031,27 +1064,46 @@ class MainWindow(QMainWindow):
         self.tabs.setCurrentIndex(idx)
         self._activate_page(page)
 
-        self.current_file_path = os.path.abspath(file_path)
-        editor.current_file_path = self.current_file_path
+        # 用局部变量而非 self.current_file_path：后台加载期间用户可能又打开了
+        # 别的文件，self.current_file_path 会被改写（旧实现会把错误的路径写进
+        # editor.current_file_path，导致保存到错误的文件）。
+        abs_path = os.path.abspath(file_path)
+        self.current_file_path = abs_path
+        editor.current_file_path = abs_path
 
         def _load():
             return editor.load_file_with_highlighting(file_path)
 
         def _on_done(result):
-            editor.current_file_path = self.current_file_path
+            # 标签可能已在加载期间被用户关闭，此时 page/editor 已销毁
+            try:
+                if self.tabs.indexOf(page) < 0:
+                    logging.info("加载完成但标签已被关闭，忽略: %s", file_path)
+                    return
+                editor.current_file_path = abs_path
+            except RuntimeError:
+                # 底层 C++ 对象已删除
+                logging.info("加载完成但编辑器已销毁，忽略: %s", file_path)
+                return
             if result:
                 file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
                 # 更新所属标签标题与窗口标题
                 tab_i = self.tabs.indexOf(page)
                 if tab_i >= 0:
                     self.tabs.setTabText(tab_i, os.path.basename(file_path))
-                self.setWindowTitle(f"{self.lang_mgr.t('app', 'window_title', default='云墨笔记')} - {file_path}")
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
-                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
+                # 窗口标题只在「该页仍是当前页」时改写，避免覆盖后打开文件的标题
                 if self.tabs.currentWidget() is page:
+                    self.setWindowTitle(f"{self.lang_mgr.t('app', 'window_title', default='云墨笔记')} - {file_path}")
+                    self.status_label.setText(self.lang_mgr.t('status_bar', 'opened', path=file_path, default=f'已打开: {file_path}'))
+                    self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
                     # 当前标签是它，预览按格式选引擎
-                    page.preview_panel.set_format(file_ext)
+                    try:
+                        page.preview_panel.set_format(file_ext)
+                    except Exception:
+                        logging.exception('设置预览格式失败: %s', file_ext)
                 config_manager.update_recent_files(file_path)
+                #  刷新「最近打开」菜单，让新打开的文件立即出现在列表里
+                self.updateRecentFilesMenu()
                 logging.info(f"文件已加载: {file_path} @ tab")
             else:
                 logging.warning(f"加载文件失败或被取消: {file_path}")
@@ -1061,11 +1113,16 @@ class MainWindow(QMainWindow):
 
         file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
         if file_ext in ('html', 'htm'):
+            # HTML 走同步加载：load_file_with_highlighting 内部会直接
+            # _apply_loaded_content（主线程同步完成），因此这里必须先 load 再回调，
+            # 原实现在 load 之前就注册了后台回调，属于顺序错误。
             try:
-                _on_done(_load())
+                result = _load()
             except Exception as e:
                 logging.exception('同步加载 HTML 文件失败，退回到后台加载: %s', e)
                 run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
+            else:
+                _on_done(result)
         else:
             run_in_background(_load, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e)))
 
@@ -1112,11 +1169,21 @@ class MainWindow(QMainWindow):
         self._open_file_path(file_path, warn_on_failure=True)
 
     def _update_active_tab_title(self, editor):
-        """以当前编辑器的文件名刷新其标签标题。"""
-        i = self.tabs.currentIndex()
+        """以当前编辑器的文件名刷新其标签标题。
+
+        用标签页自身的索引（而非 currentIndex）定位，避免向「刚保存完但已被
+        切走」的标签写错标题。
+        """
+        if editor is None:
+            return
+        page = getattr(self, '_page_widget', None)
+        i = self.tabs.indexOf(page) if page is not None else -1
+        if i < 0:
+            i = self.tabs.currentIndex()
         if i < 0:
             return
-        path = getattr(editor, 'current_file_path', '') or self.current_file_path
+        # 只使用编辑器自己的路径，不回退到全局 current_file_path（可能是别的文档）
+        path = getattr(editor, 'current_file_path', '') or ''
         title = os.path.basename(path) if path else self.tabs.tabText(i)
         self.tabs.setTabText(i, title)
 
@@ -1125,7 +1192,10 @@ class MainWindow(QMainWindow):
         editor = self.get_current_editor()
         if editor is None:
             return
-        path = editor.current_file_path or self.current_file_path
+        # 只信任「当前编辑器自己的」路径：原实现回退到 self.current_file_path，
+        # 会让一个未命名的新标签（current_file_path 为空）把上一个文档的路径
+        # 当成自己的路径，从而静默覆盖另一个文件。
+        path = getattr(editor, 'current_file_path', '') or ''
         if not path:
             logging.debug("当前无文件路径，转入另存为")
             self.saveAsFile()
@@ -1150,6 +1220,9 @@ class MainWindow(QMainWindow):
     def saveAsFile(self):
         """另存为文件（后台保存以避免阻塞）。"""
         editor = self.get_current_editor()
+        if editor is None:
+            logging.warning("另存为中止：当前没有可用的编辑器")
+            return
         file_path, _ = QFileDialog.getSaveFileName(
             self, self.lang_mgr.t('dialogs', 'save_file'), '',
             self._getFileFilters()
@@ -1170,18 +1243,34 @@ class MainWindow(QMainWindow):
                 self._update_window_title_from_state()
                 self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
                 self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-                if self.tabs.currentWidget() is not None and hasattr(self.tabs.currentWidget(), 'preview_panel'):
-                    # 另存为后预览按新扩展名自动选引擎
-                    self.tabs.currentWidget().preview_panel.set_format(file_ext)
+                # 用承载该编辑器的页（而非 currentWidget，它可能是别的标签），
+                # 另存为后让这个页的预览按新扩展名自动选引擎
+                page = getattr(editor, 'parent', lambda: None)()
+                while page is not None and not hasattr(page, 'preview_panel'):
+                    page = page.parent()
+                panel = getattr(page, 'preview_panel', None)
+                if panel is not None:
+                    try:
+                        panel.set_format(file_ext)
+                    except Exception:
+                        logging.exception('设置预览格式失败: %s', file_ext)
                 config_manager.update_recent_files(file_path)
+                self.updateRecentFilesMenu()
                 logging.info(f"文件已保存: {file_path}")
             else:
                 QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
 
         run_in_background(_save, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
-    def updateRecentFilesMenu(self, menu):
-        """更新最近打开的文件菜单"""
+    def updateRecentFilesMenu(self, menu=None):
+        """更新最近打开的文件菜单。
+
+        菜单没有条目时禁用（而非留一个空菜单）；每次打开/保存文件后应重新调用，
+        否则「最近打开」列表会一直停留在启动那一刻的状态。
+        """
+        menu = menu if menu is not None else getattr(self, '_recent_menu', None)
+        if menu is None:
+            return
         menu.clear()
         recent_files = config_manager.get_recent_files()
 
@@ -1189,6 +1278,7 @@ class MainWindow(QMainWindow):
             action = QAction(file_path, self)
             action.triggered.connect(lambda checked, fp=file_path: self.loadRecentFile(fp))
             menu.addAction(action)
+        menu.setEnabled(bool(recent_files))
 
     def loadRecentFile(self, file_path:str):
         """加载最近打开的文件。"""
@@ -1205,16 +1295,30 @@ class MainWindow(QMainWindow):
     def findText(self):
         """查找文本"""
         logging.debug("打开查找对话框")
-        # 这里可以实现查找对话框
-        find_dialog = FindReplaceDialog(self, self.text_edit)
-        find_dialog.exec()
+        # 用当前活动标签的编辑器（self.text_edit 在切换标签后可能已过期）
+        editor = self.get_current_editor()
+        if editor is None:
+            logging.warning("查找中止：当前没有可用的编辑器")
+            return
+        find_dialog = FindReplaceDialog(self, editor)
+        # 非模态显示：必须保留引用，否则对话框会被 Python 立即回收而一闪即逝
+        self._find_dialog = find_dialog
+        find_dialog.show()
+        find_dialog.raise_()
+        find_dialog.activateWindow()
 
     def replaceText(self):
         """替换文本"""
         logging.debug("打开替换对话框")
-        # 这里可以实现替换对话框
-        find_dialog = FindReplaceDialog(self, self.text_edit, replace_mode=True)
-        find_dialog.exec()
+        editor = self.get_current_editor()
+        if editor is None:
+            logging.warning("替换中止：当前没有可用的编辑器")
+            return
+        find_dialog = FindReplaceDialog(self, editor, replace_mode=True)
+        self._find_dialog = find_dialog
+        find_dialog.show()
+        find_dialog.raise_()
+        find_dialog.activateWindow()
 
     def setFont(self):
         """设置字体"""
@@ -1620,6 +1724,61 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, self.lang_mgr.t('dialogs', 'plugin_help_title', default='插件帮助'), help_text)
         logging.info("显示插件帮助信息")
 
+    def _iter_document_editors(self):
+        """产出所有文档标签页的 (index, page, editor)，跳过设置页与非编辑器页。"""
+        for i in range(self.tabs.count()):
+            page = self.tabs.widget(i)
+            editor = getattr(page, 'source', None)
+            if editor is not None:
+                yield i, page, editor
+
+    def _confirm_save_all(self):
+        """退出前逐个询问所有「已修改」的文档；返回 False 表示用户取消退出。
+
+        原实现只检查 self.text_edit（当前标签），其它标签的未保存修改会被静默
+        丢弃；并且在异步 saveFile() 之后立即 accept()，保存其实还没落盘。
+        """
+        for i, page, editor in list(self._iter_document_editors()):
+            try:
+                modified = editor.document().isModified()
+            except Exception:
+                continue
+            if not modified:
+                continue
+            title = self.tabs.tabText(i) or editor.current_file_path or '?'
+            reply = QMessageBox.question(
+                self,
+                self.lang_mgr.t('messages', 'confirm', default='确认'),
+                f"{title}\n" + self.lang_mgr.t(
+                    'messages', 'document_modified_save', default='文档已被修改，是否保存?'),
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+            )
+            if reply == QMessageBox.StandardButton.Cancel:
+                logging.info("用户取消退出（标签 %d 未保存）", i)
+                return False
+            if reply == QMessageBox.StandardButton.Save:
+                # 直接在主线程同步保存，确保退出前真的落盘。
+                # 只用编辑器自己的路径，避免把别的文档路径当成它的（会覆盖错文件）。
+                path = getattr(editor, 'current_file_path', '') or ''
+                if not path:
+                    file_path, _ = QFileDialog.getSaveFileName(
+                        self, self.lang_mgr.t('dialogs', 'save_file'), '',
+                        self._getFileFilters())
+                    if not file_path:
+                        logging.info("用户取消了另存为，终止退出")
+                        return False
+                    path = file_path
+                if not editor.save_file(path):
+                    QMessageBox.warning(
+                        self, self.lang_mgr.t('messages', 'warning', default='警告'),
+                        self.lang_mgr.t('messages', 'file_save_failed', default='保存文件失败'))
+                    return False
+                editor.current_file_path = path
+                logging.info("退出前已保存: %s", path)
+        return True
+
     def closeEvent(self, event:QCloseEvent):
         """关闭事件处理"""
         # 停止系统监控
@@ -1629,28 +1788,15 @@ class MainWindow(QMainWindow):
         # 停止正在运行的 Node.js 插件
         self.stopActivePlugins()
 
-        # 保存窗口尺寸到配置
+        # 检查是否有未保存的更改（覆盖所有文档标签页）
+        logging.info("检查文档是否有未保存的更改")
+        if not self._confirm_save_all():
+            event.ignore()
+            return
+
+        # 保存窗口尺寸到配置（放在确认之后，避免用户取消退出时仍写入配置）
         config_manager.set("window_width", self.width())
         config_manager.set("window_height", self.height())      #都看到这了不给个STAR吗
         logging.info(f"窗口尺寸已保存: {self.width()}x{self.height()}")
-
-        # 检查是否有未保存的更改
-        logging.info("检查文档是否有未保存的更改")
-        if self.text_edit.document().isModified():
-            reply = QMessageBox.question(
-                self, self.lang_mgr.t('messages','confirm', default='确认'), self.lang_mgr.t('messages','document_modified_save', default='文档已被修改，是否保存?'),
-                QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel
-            )
-
-            if reply == QMessageBox.StandardButton.Save:
-                logging.info("保存更改")
-                self.saveFile()
-                event.accept()
-            elif reply == QMessageBox.StandardButton.Discard:
-                logging.info("丢弃更改")
-                event.accept()
-            else:
-                event.ignore()
-        else:
-            event.accept()
+        event.accept()
 

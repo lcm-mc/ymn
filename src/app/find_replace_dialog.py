@@ -17,6 +17,7 @@ limitations under the License.
 """
 
 import re
+import bisect
 import threading
 import time
 import logging
@@ -56,9 +57,20 @@ class FindReplaceDialog(QDialog):
                 self.editor.textChanged.connect(self._invalidate_text_cache)
             except Exception:
                 pass
+        #  对话框关闭时断开与编辑器的连接：否则每个关闭的查找对话框都会永久
+        #  留在编辑器的信号连接表里（多次 Ctrl+F 后反复触发已销毁对话框的回调）。
+        self.finished.connect(self._detach_editor)
         self.search_result_ready.connect(self._on_search_result_ready)
         self.replace_result_ready.connect(self._on_replace_result_ready)
         self.initUI()
+
+    def _detach_editor(self, *_args):
+        """断开与编辑器的 textChanged 连接，避免已关闭的对话框被继续回调。"""
+        if self.editor is not None and hasattr(self.editor, 'textChanged'):
+            try:
+                self.editor.textChanged.disconnect(self._invalidate_text_cache)
+            except Exception:
+                pass
 
     def _invalidate_text_cache(self):
         """文本变化时标记缓存失效。"""
@@ -233,6 +245,15 @@ class FindReplaceDialog(QDialog):
                 pattern = re.compile(query, flags)
             except re.error:
                 return []
+            #  空匹配（如 a* / (?:) / ^）会产生大量零长度结果并让高亮/替换行为
+            #  异常（零宽度 Selection 无法显示，替换会插到同一位置）。直接视为无效。
+            try:
+                if pattern.match('') is not None and pattern.search('') is not None:
+                    probe = pattern.search('')
+                    if probe is not None and probe.start() == probe.end():
+                        return []
+            except Exception:
+                pass
         else:
             pattern = query
 
@@ -246,6 +267,8 @@ class FindReplaceDialog(QDialog):
             if whole_on:
                 for match in pattern.finditer(text):
                     start, end = match.span()
+                    if start == end:
+                        continue
                     if (start > 0 and text[start - 1].isalnum()) or (end < n_text and text[end].isalnum()):
                         continue
                     append((start, end))
@@ -253,7 +276,10 @@ class FindReplaceDialog(QDialog):
                         break
             else:
                 for match in pattern.finditer(text):
-                    append(match.span())
+                    span = match.span()
+                    if span[0] == span[1]:
+                        continue
+                    append(span)
                     if cap and len(matches) >= cap:
                         break
             return matches
@@ -358,18 +384,24 @@ class FindReplaceDialog(QDialog):
         worker.start()
 
     def _next_index_from(self, position):
-        """返回第一个匹配 start >= position 的索引；无则 0（循环）。"""
-        for i, (s, e) in enumerate(self._matches):
-            if s >= position:
-                return i
-        return 0
+        """返回第一个匹配 start >= position 的索引；无则 0（循环）。
+
+        _matches 由 _collect_matches 按顺序生成（起点升序），因此可用二分查找，
+        避免在匹配数很大时（上限 10 万）每次「查找下一个」都线性扫描。
+        """
+        matches = self._matches
+        if not matches:
+            return 0
+        i = bisect.bisect_left(matches, (position, -1))
+        return i if i < len(matches) else 0
 
     def _prev_index_from(self, position):
         """返回最后一个匹配 start < position 的索引；无则最后一个（循环）。"""
-        for i in range(len(self._matches) - 1, -1, -1):
-            if self._matches[i][0] < position:
-                return i
-        return len(self._matches) - 1
+        matches = self._matches
+        if not matches:
+            return -1
+        i = bisect.bisect_left(matches, (position, -1))
+        return i - 1 if i > 0 else len(matches) - 1
 
     def _go_to_match(self, index, loop=False):
         """定位到第 index 个匹配，更新索引与状态栏。"""
@@ -377,14 +409,23 @@ class FindReplaceDialog(QDialog):
         if not matches:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项'))
             return
+        #  编辑器可能在对话框打开期间被关闭/销毁（多标签），此时不要再操作它
+        if self.editor is None:
+            self.status_label.setText(self.lang_mgr.t('messages', 'error', default='错误') + ': ' + self.lang_mgr.t('messages', 'editor_missing', default='编辑器不可用'))
+            return
         index = index % len(matches)
         self._match_index = index
         start, end = matches[index]
-        cursor = self.editor.textCursor()
-        cursor.setPosition(start)
-        cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
-        self.editor.setTextCursor(cursor)
-        self.editor.centerCursor()
+        try:
+            cursor = self.editor.textCursor()
+            cursor.setPosition(start)
+            cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+            self.editor.setTextCursor(cursor)
+            self.editor.centerCursor()
+        except RuntimeError:
+            #  底层 C++ 对象已删除
+            logging.debug('编辑器已销毁，跳过定位')
+            return
         #  高亮：开关开启则高亮全部，否则仅高亮当前匹配作导航反馈
         if self.highlight_btn.isChecked():
             self._refresh_highlight()
@@ -652,20 +693,34 @@ class FindReplaceDialog(QDialog):
         if count == 0:
             self.status_label.setText(self.lang_mgr.t('messages', 'no_matches_found', default='未找到匹配项')) # 提示
             return
-        #  记录替换前的光标位置与滚动，尽量保持视口稳定
-        before_pos = self.editor.textCursor().position() if self.editor else 0
-        self.editor.setPlainText(text)
+        if self.editor is None:
+            return
         #  setPlainText 会重置文档 modified 标志；若不重新置位，
         #  大文件（软分段加载、_raw_content 存在）保存时会原样写回原始内容，
         #  导致替换结果静默丢失。
-        self.editor.document().setModified(True)
+        try:
+            self.editor.setPlainText(text)
+            self.editor.document().setModified(True)
+        except RuntimeError:
+            logging.debug('编辑器已销毁，跳过替换结果应用')
+            return
+        #  文本已被整体替换：本地缓存的快照必须立即失效，否则下一次
+        #  _get_text() 仍返回替换前的旧文本（缓存依赖 textChanged 信号，
+        #  但 setPlainText 后缓存标志可能尚未被置脏）。
+        self._cached_text = None
+        self._text_dirty = True
         #  替换后所有匹配坐标失效，清空匹配列表与高亮
         self._matches = []
         self._match_index = -1
         self._clear_highlight()
-        msg = self.lang_mgr.t('messages', 'replace_all_success', default='已替换全部匹配项').format(count=count) \
-            if hasattr(self.lang_mgr, 't') else f'已替换 {count} 处匹配'
-        self.status_label.setText(f'{msg}（{count} 处）')
+        #  语言包里的 replace_all_success 通常已含 {count} 占位符，直接格式化即可；
+        #  原实现又在后面追加一次「（N 处）」，会出现「已替换 5 处（5 处）」的重复。
+        try:
+            msg = self.lang_mgr.t('messages', 'replace_all_success', count=count,
+                                  default=f'已替换 {count} 处匹配')
+        except Exception:
+            msg = f'已替换 {count} 处匹配'
+        self.status_label.setText(msg)
 
     def closeEvent(self, event):
         #  关闭对话框时移除高亮，避免残留

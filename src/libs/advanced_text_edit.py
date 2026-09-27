@@ -640,7 +640,12 @@ class AdvancedTextEdit(QPlainTextEdit):
                         content = bf.read().decode('utf-8', errors='replace')
                 return self._apply_loaded_content(file_path, content)
             except Exception as e:
-                self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}')))
+                # 注意：Python 会在 except 块结束时隐式 `del e`，而 _run_in_main 的
+                # 回调是延迟执行的 —— 直接在 lambda 里引用 e，会在回调真正运行时抛
+                # NameError: cannot access free variable 'e'。
+                # 因此在创建闭包之前先把错误信息绑成独立局部变量。
+                err_text = str(e)
+                self._run_in_main(lambda msg=err_text: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=msg, default=f'无法打开文件: {msg}')))
                 return False
 
         # 小于 1MB 同步读取以避免异步调度问题
@@ -650,7 +655,9 @@ class AdvancedTextEdit(QPlainTextEdit):
                     content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
                 return self._apply_loaded_content(file_path, content)
             except Exception as e:
-                self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=str(e), default=f'无法打开文件: {str(e)}')))
+                # 同上：先把异常文本固化到局部变量，避免闭包捕获已被删除的 e。
+                err_text = str(e)
+                self._run_in_main(lambda msg=err_text: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=msg, default=f'无法打开文件: {msg}')))
                 return False
 
         # 大文件处理：如果非常大则以流方式分块加载，避免在内存中一次性创建超大字符串
@@ -732,11 +739,14 @@ class AdvancedTextEdit(QPlainTextEdit):
             return True
         except Exception as e:
             logging.exception("保存文件失败: %s", save_path)
-            # 错误弹窗必须等到主线程再弹出（save_file 可能由后台线程触发）
-            self._run_in_main(lambda: QMessageBox.critical(
+            # 错误弹窗必须等到主线程再弹出（save_file 可能由后台线程触发）。
+            # 同样先把错误文本固化到局部变量：except 块结束后 e 会被删除，
+            # 闭包若直接引用它会抛 NameError。
+            err_text = str(e)
+            self._run_in_main(lambda msg=err_text: QMessageBox.critical(
                 None,
                 _ui_t('messages', 'error', default='错误'),
-                _ui_t('messages', 'file_save_failed_detail', error=str(e), default=f'无法保存文件: {str(e)}')
+                _ui_t('messages', 'file_save_failed_detail', error=msg, default=f'无法保存文件: {msg}')
             ))
             return False
     

@@ -56,7 +56,9 @@ def main(html_path):
             if os.path.exists(html_path):
                 with open(html_path, 'r', encoding='utf-8') as f:
                     content = f.read()
+                # TODO(audit): [medium] 未消毒的 HTML 直接渲染进 QWebEngineView，文件中的 <script> 会在预览进程内执行
                 view.setHtml(content)
+        # TODO(audit): [low] 静默吞掉读取/解码错误（含主进程写入时的部分读取），预览失败无任何日志
         except Exception:
             pass
 

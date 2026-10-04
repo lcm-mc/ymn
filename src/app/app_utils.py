@@ -29,6 +29,7 @@ def run_in_background(func, on_done=None, on_error=None):
     可读性？不存在的
     """
     result = {'res': None, 'err': None}
+    # TODO(audit): [low] result 字典在工作线程与主线程间无锁共享，虽在 CPython/GIL 下通常安全，但跨实现存在数据竞争；建议用 queue.Queue 或 threading.Event 传递结果
 
     def _worker():              # 何意味
         try:
@@ -56,6 +57,7 @@ def run_in_background(func, on_done=None, on_error=None):
                 except Exception:
                     logging.exception("on_done 回调执行时发生异常")
 
+    # TODO(audit): [medium] QTimer.singleShot 必须从 GUI 主线程调用；若 run_in_background 在后台线程被调用，轮询定时器不会触发，导致 on_done/on_error 永不执行
     QTimer.singleShot(50, _poll)
     return t
 

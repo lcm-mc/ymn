@@ -419,6 +419,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes)
             if res == QMessageBox.StandardButton.Yes:
+                # TODO(audit): [high] saveFile() 是后台异步保存，随后立即 removeTab/deleteLater；保存可能未落盘即销毁编辑器，后台线程会访问已删除对象
                 self.saveFile()
         page = self.tabs.widget(idx)
         self.tabs.removeTab(idx)
@@ -1203,6 +1204,7 @@ class MainWindow(QMainWindow):
 
         self.current_file_path = path
 
+        # TODO(audit): [medium] _save 在后台线程调用 editor.save_file()，其内部访问 toPlainText()/document().setModified() 等 Qt 对象，跨线程操作 GUI 有崩溃风险
         def _save():
             return editor.save_file()
 
@@ -1231,6 +1233,7 @@ class MainWindow(QMainWindow):
         if not file_path:
             return
 
+        # TODO(audit): [medium] _save 在后台线程调用 editor.save_file()，其内部访问 toPlainText()/document().setModified() 等 Qt 对象，跨线程操作 GUI 有崩溃风险
         def _save():
             return editor.save_file(file_path)
 
@@ -1365,6 +1368,7 @@ class MainWindow(QMainWindow):
 
         # 后台执行，避免阻塞 UI；on_done 经主线程回调
         run_in_background(_check, on_done=lambda res: self._on_syntax_check_done(res))
+        # TODO(audit): [low] 语法检查实际为异步执行，此处同步返回 (True, []) 会把尚未完成的检查误报为成功
         return True, []
 
     def _on_syntax_check_done(self, res):
@@ -1381,6 +1385,7 @@ class MainWindow(QMainWindow):
 
         fmt = ''
         try:
+            # TODO(audit): [low] 异步回调期间用户可能已切换标签，self.text_edit 已指向别的文档，取到错误格式用于结果提示
             fmt = self.text_edit.get_current_file_format()
         except Exception:
             pass
@@ -1572,6 +1577,7 @@ class MainWindow(QMainWindow):
 
     def insert_text(self, text:str):
         if self.text_edit:
+            # TODO(audit): [medium] textCursor() 返回副本，未 setTextCursor 回写，插入文本会被静默丢弃
             self.text_edit.textCursor().insertText(text)
 
     def get_editor_path(self):
@@ -1598,6 +1604,7 @@ class MainWindow(QMainWindow):
             item = self.plugin_panel_layout.takeAt(0)
             w = item.widget()
             if w is not None:
+                # TODO(audit): [low] 仅 setParent(None) 而未 deleteLater，控件泄漏；spacerItem 也从不删除，反复清空会累积内存
                 w.setParent(None)
         self.plugin_panel_layout.addStretch(1)
         if getattr(self, 'plugin_panel_container', None):
@@ -1664,6 +1671,7 @@ class MainWindow(QMainWindow):
             return
         cursor = self.text_edit.textCursor()
         cursor.setPosition(int(position))
+        # TODO(audit): [medium] cursor 是副本，未 setTextCursor 回写，插入文本会被静默丢弃
         cursor.insertText(str(text))
 
     def get_character_count(self):
@@ -1781,6 +1789,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event:QCloseEvent):
         """关闭事件处理"""
+        # TODO(audit): [medium] 在确认保存前即停止监控/插件；若用户取消关闭(event.ignore)则监控与插件不会重启，窗口停留但功能已停摆
         # 停止系统监控
         self.stop_system_monitoring()
         logging.info("系统监控已停止")

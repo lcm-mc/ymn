@@ -108,6 +108,7 @@ class ConfigManager:
                     raise
                 logging.debug("配置已保存: %s", self.config_file_path)
                 return True
+            # TODO(audit): [medium] 仅捕获 IOError：json.dump 遇到不可序列化值会抛 TypeError（未被捕获，会在后台线程崩溃）；print 与 logging 混用，建议统一用 logging
             except IOError as e:
                 print(f"无法保存配置文件: {e}")
                 logging.error("保存配置失败: %s", e)
@@ -118,6 +119,7 @@ class ConfigManager:
         获取配置值
         """
         with self._lock:
+            # TODO(audit): [low] 直接返回内部可变对象（如 recent_files/supported_formats 列表），调用方就地修改会污染内部状态；建议返回 copy.deepcopy
             return self.config.get(key, default)
     
     def set(self, key: str, value: Any) -> bool:
@@ -160,4 +162,5 @@ class ConfigManager:
 
 
 # 创建全局配置实例
+# TODO(audit): [medium] 默认 config.json 为相对路径，依赖进程 CWD（源码运行/打包运行/插件子进程 CWD 不同时配置会落到不同文件）；建议改为基于 __file__ 或 QStandardPaths 的绝对路径
 config_manager = ConfigManager()

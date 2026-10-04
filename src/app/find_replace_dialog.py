@@ -545,6 +545,7 @@ class FindReplaceDialog(QDialog):
 
         forward = payload.get('forward', True)
         #  定位：以当前光标为准找第一个（向后/向前）
+        # TODO(audit): [medium] editor 可能已被销毁（多标签关闭后仍为悬空引用），此处 textCursor() 未捕获 RuntimeError；findNext/findPrevious/replaceCurrent 同样直接访问
         cur_start = self.editor.textCursor().selectionStart()
         if forward:
             index = self._next_index_from(cur_start)
@@ -570,6 +571,7 @@ class FindReplaceDialog(QDialog):
                 return
 
         #  没有选中匹配：先定位下一个匹配再替换
+        # TODO(audit): [medium] findNext() 首次搜索在后台线程异步执行，返回时光标尚未定位到匹配，紧跟的 textCursor() 取不到选区导致“替换”按钮首次点击静默无效
         self.findNext()
         cursor = self.editor.textCursor()
         if cursor.hasSelection():
@@ -583,6 +585,7 @@ class FindReplaceDialog(QDialog):
         #  替换后匹配坐标失效，重新搜索并从当前光标位置向后定位下一个
         query = self.search_edit.text().strip()
         text = self._get_text()
+        # TODO(audit): [low] 替换当前项后在 GUI 主线程同步重搜全文(_collect_matches)，大文件会卡界面，与其它搜索走后台线程的做法不一致
         matches = self._collect_matches(text, query, self._grab_options())
         self._query = query
         self._matches = matches
@@ -609,6 +612,7 @@ class FindReplaceDialog(QDialog):
 
         self.status_label.setText(self.lang_mgr.t('status_bar', 'replacing', default='正在替换...'))
         #  主线程预取文本与选项（避免后台线程访问 QWidget / 重复 toPlainText）
+        # TODO(audit): [high] 全部替换在后台基于此文本快照计算，但无代计数/文本一致性校验：若替换期间用户继续编辑，setPlainText 会用旧结果覆盖新编辑造成数据丢失
         text = self._get_text()
         options = self._grab_options()
         worker = threading.Thread(target=self._replace_all_worker, args=(query, replace_text, text, options), daemon=True)
@@ -654,6 +658,7 @@ class FindReplaceDialog(QDialog):
                     text_source = original
                     query_source = query
                 else:
+                    # TODO(audit): [low] 某些字符(如 'İ') lower() 会改变长度，text_source 与 original 的偏移不再对齐，导致切片/替换位置错位；_collect_matches 的整词路径同样受影响
                     text_source = original.lower()
                     query_source = query.lower()
                 n = len(query_source)
@@ -680,6 +685,7 @@ class FindReplaceDialog(QDialog):
                     replaced_text = original.replace(query, replace_text)
                 else:
                     #  忽略大小写：subn 一次扫描既替换又计数（比 findall+sub 快近一倍）
+                    # TODO(audit): [medium] 非正则分支把用户替换串直接作为 re.subn 的模板，含 \1/\g<1> 等反向引用时会抛 re.PatternError 且未被捕获，后台线程崩溃、UI 卡在“正在替换”
                     pattern_text = re.escape(query)
                     replaced_text, count = re.subn(pattern_text, replace_text, original, flags=re.IGNORECASE)
 

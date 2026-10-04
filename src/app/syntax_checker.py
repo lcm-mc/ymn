@@ -94,6 +94,7 @@ class SyntaxChecker:
         :return: (is_valid, errors_list)
         """
         try:
+            # TODO(audit): [low] 对不可信内容用 ET.fromstring 可能触发实体展开（十亿笑）解析 DoS，建议限制大小并禁用实体
             ET.fromstring(content)
             return True, []
         except ET.ParseError as e:
@@ -234,6 +235,7 @@ class SyntaxChecker:
     @staticmethod
     def _get_css_parser(cssutils_module):
         """取得（并按需创建）模块级共享的 cssutils.CSSParser 实例。"""
+        # TODO(audit): [medium] 共享单例 CSSParser 无锁，多线程并发检查复用同一实例非线程安全，且 check-then-create 存在竞态
         if SyntaxChecker._css_parser is None:
             SyntaxChecker._css_parser = cssutils_module.CSSParser()
         return SyntaxChecker._css_parser
@@ -286,12 +288,14 @@ class SyntaxChecker:
         import subprocess
         # 尝试 node
         try:
+            # TODO(audit): [low] text=True 按 locale 编码/解码而 node 输出 UTF-8，含非 ASCII 内容时编码失败或 stderr 乱码并静默回退启发式
             proc = subprocess.run(
                 ['node', '--check'],
                 input=content, capture_output=True, text=True, timeout=15,
             )
         except FileNotFoundError:
             return SyntaxChecker._check_js_heuristic(content)
+        # TODO(audit): [low] 宽泛 except Exception 将 TimeoutExpired 也当 Node 不可用，node 卡死被静默降级为启发式并误报“未安装 Node”
         except Exception:
             return SyntaxChecker._check_js_heuristic(content)
 
@@ -433,6 +437,7 @@ class SyntaxChecker:
             opens = len(re.findall(open_pat, skeleton, re.IGNORECASE))
             closes = len(re.findall(close_pat, skeleton, re.IGNORECASE))
             # "End If" 中的 If 不算开启；单行 "If ... Then"（同行无 End If）不算未闭合
+            # TODO(audit): [low] opens -= closes 仅扣除 "End If" 内的 If，未实现注释声称的单行 "If...Then" 排除，仍会误报未闭合
             if name == 'If':
                 opens -= closes
             if opens > closes:
@@ -636,6 +641,7 @@ class SyntaxChecker:
             stripped = line.strip()
             if in_fence:
                 # 在围栏内，寻找闭合标记（与开启围栏一致的标记）
+                # TODO(audit): [low] 闭合时不校验围栏字符类型，``` 可被 ~~~ 闭合（反之亦然），开启围栏类型信息被丢弃
                 if stripped.startswith('```') or stripped.startswith('~~~'):
                     # 只要是以围栏字符开头的行就视为闭合（简单近似）
                     in_fence = None

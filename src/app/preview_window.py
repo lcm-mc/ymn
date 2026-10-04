@@ -147,6 +147,7 @@ def _to_html(content, kind):
     """按类型把原始内容转成 body 片段：markdown 走 markdown 库，html 原样透传。"""
     if kind == 'markdown':
         try:
+            # TODO(audit): [medium] markdown 默认放行 raw HTML，html 分支亦原样透传，未消毒直接注入 QWebEngineView，文档中 <script> 会被执行
             import markdown
             return markdown.markdown(content, extensions=[
                 'extra',      # 包含表格、脚注等额外功能
@@ -259,6 +260,7 @@ class PreviewPanel(QWidget):
             content = self._source.toPlainText()
         except Exception:
             content = ''
+        # TODO(audit): [low] 仅按换行数判断大文件，超长单行/少行大文件会绕过限制并在 GUI 线程同步执行 markdown 渲染，导致界面卡死
         if not force and content.count('\n') > MAX_AUTO_PREVIEW_LINES:
             self._disabled = True
             self._show_disabled_hint()

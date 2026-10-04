@@ -100,7 +100,9 @@ class PluginManagementDialog(QDialog):
                 #  使用绝对插件目录（与 plugin_manager.PLUGINS_DIR 一致，不依赖 CWD）
                 plugin_path = os.path.join(plugin_manager.PLUGINS_DIR, plugin_name)
                 try:
+                    # TODO(audit): [medium] 删除插件文件后未调用 plugin_manager.remove_loaded_plugin，loaded_plugins 残留引用（settings_dialog 同款删除已调用）
                     os.remove(plugin_path)      # 我The Lost Aria终于98%精准度了哈哈哈！
+                    # TODO(audit): [low] takeItem 移除的 QListWidgetItem 所有权转给调用方，忽略返回值造成对象泄漏
                     self.plugin_list.takeItem(self.plugin_list.row(item))
                     QMessageBox.information(self, self.lang_mgr.t('messages','success', default='成功'), self.lang_mgr.t('messages','plugin_deleted', plugin=plugin_name, default=f'插件 {plugin_name} 已删除'))
                     logging.info(f"插件 {plugin_name} 已删除")

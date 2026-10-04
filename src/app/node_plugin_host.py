@@ -135,6 +135,7 @@ def parse_permissions(plugin_path):
         return granted
 
     import re as _re
+    # TODO(audit): [medium] 权限正则未锚定行首/注释且扫描整个头部 8KB，插件注释/文档字符串中提及 "@permission exec" 会被误授予该权限（fail-open）
     for m in _re.finditer(r'@permission\s+([A-Za-z_][\w]*)', head):
         name = m.group(1)
         if name in VALID_PERMISSIONS:
@@ -310,6 +311,7 @@ class NodePluginHost(QObject):
     # -- stdio -------------------------------------------------------------
     def _on_stdout(self):
         data = bytes(self.proc.readAllStandardOutput())
+        # TODO(audit): [medium] _line_buffer 无大小上限，插件持续输出无换行数据会导致内存无限增长（DoS）
         self._line_buffer += data
         *lines, self._line_buffer = self._line_buffer.split(b'\n')
         for line in lines:
@@ -347,6 +349,7 @@ class NodePluginHost(QObject):
                     'result': result, 'error': error})
 
     # -- 分发 --------------------------------------------------------------
+    # TODO(audit): [medium] 未校验 msg 为 dict 且 method 为字符串，非 dict/非字符串 method 会在 _on_stdout 中抛出未捕获异常（如 '_m_'+method 拼接 TypeError），中断消息处理
     def _dispatch(self, msg):
         if msg.get('type') != 'request':
             return
@@ -400,6 +403,7 @@ class NodePluginHost(QObject):
         logger.info("[Node插件] %s", params.get('text', ''))
         return True
 
+    # TODO(audit): [low] showMessage 未映射到 @permission ui，任意插件可无权限弹出模态对话框阻塞主线程
     def _m_showMessage(self, params):
         from PySide6.QtWidgets import QMessageBox
         level = params.get('level', 'info')
@@ -567,6 +571,7 @@ class NodePluginHost(QObject):
         # 绑定常见交互信号转发为事件：
         #   QPushButton / QCheckBox -> clicked;  QCheckBox 还可 toggled;
         #   QComboBox / QListWidget -> currentIndexChanged;  QLineEdit / QTextEdit 等 -> textChanged
+        # TODO(audit): [low] 以 id(widget) 作为控件句柄，对象释放后 id 可被复用，陈旧句柄可能指向新对象
         base = id(widget)
         if wtype in ('QPushButton', 'QCheckBox'):
             self._bind_widget_event(widget, 'clicked', 'click_' + str(base))
@@ -745,6 +750,7 @@ class NodePluginHost(QObject):
             return w.isVisible()
         if prop == 'tooltip':
             return w.toolTip()
+        # TODO(audit): [medium] getattr(w, prop) 无白名单且 callable 时直接调用，可传入 deleteLater/close 等触发任意无参方法调用
         getter = getattr(w, 'is' + prop.capitalize(), None) or getattr(w, prop, None)
         if callable(getter):
             return getter()
@@ -837,6 +843,7 @@ class NodePluginHost(QObject):
             raise FileNotFoundError('路径不存在: %s' % path)
         app = params.get('app')
         if app:
+            # TODO(audit): [low] subprocess.Popen 启动的外部进程未跟踪/回收，可能产生僵尸进程或资源泄漏
             subprocess.Popen([str(app), path], close_fds=True)
         else:
             if sys.platform.startswith('win'):
@@ -850,6 +857,7 @@ class NodePluginHost(QObject):
     def _m_getEnv(self, params):
         name = params.get('name')
         if name is None:
+            # TODO(audit): [low] name 省略时返回全部环境变量（含 PATH/各类 token 密钥），未做敏感信息过滤
             return dict(os.environ)
         return os.environ.get(str(name))
 
@@ -863,6 +871,7 @@ class NodePluginHost(QObject):
         timeout = params.get('timeout', 30)
         capture = bool(params.get('capture', True))
         try:
+            # TODO(audit): [medium] cmd 经 shell=True 原样执行存在命令注入风险，应仅保留 args 列表形式或严格校验 shell 命令
             if cmd:
                 p = subprocess.run(cmd, shell=True, capture_output=capture,
                                    text=True, timeout=timeout, close_fds=True)
@@ -1014,6 +1023,7 @@ class NodePluginHost(QObject):
         使用独立标记键 __py_obj__ 以避免与普通 dict 结果混淆。"""
         return {'__py_obj__': True, '__py_handle__': handle, '__py_name__': name}
 
+    # TODO(audit): [high] pyImport 未受任何 @permission 保护，可导入 os/subprocess 等模块执行任意命令，绕过 @permission exec
     def _m_pyImport(self, params):
         import importlib
         module_name = params.get('module')
@@ -1030,11 +1040,13 @@ class NodePluginHost(QObject):
             raise ValueError('无效 Python 句柄')
         name = params.get('name')
         try:
+            # TODO(audit): [medium] getattr 无属性白名单且特判 __import__，可经 __class__/__subclasses__/__globals__ 逃逸到任意导入与 RCE（_resolve_py_path 同）
             attr = builtins.__import__ if name == '__import__' else getattr(obj, name)
         except AttributeError:
             raise AttributeError('Python 对象无属性 %s' % name)
         return self._py_handle_result(self._py.store(attr), name)
 
+    # TODO(audit): [medium] pyCall 在 Qt 主线程同步执行 obj(*resolved) 且无超时，插件代码阻塞/死循环会冻结整个 GUI；伪造 __py_handle__ 会传入 None
     def _m_pyCall(self, params):
         obj = self._py.get(params.get('handle'))
         if obj is None:
@@ -1105,6 +1117,7 @@ class NodePluginHost(QObject):
         return result
 
 
+    # TODO(audit): [high] pyExecute 未受任何 @permission 保护且无沙箱，任意插件可直接 exec 任意 Python 代码，完全绕过 exec/filesystem 权限模型
     def _m_pyExecute(self, params):
         code = params.get('code', '')
         g = {}
@@ -1133,6 +1146,7 @@ class NodePluginHost(QObject):
             return True
         return False
 
+    # TODO(audit): [high] readFile 未映射到 @permission filesystem，任意插件可无权限读取任意路径文件（配置/密钥），存在越权读取与路径穿越
     def _m_readFile(self, params):
         path = params.get('path', '')
         if not path:
@@ -1140,6 +1154,7 @@ class NodePluginHost(QObject):
         with open(path, 'r', encoding='utf-8') as f:
             return f.read()
 
+    # TODO(audit): [high] writeFile 未映射到 @permission filesystem，任意插件可无权限覆盖/写入任意路径文件，绕过 filesystem 权限模型
     def _m_writeFile(self, params):
         path = params.get('path', '')
         if not path:

@@ -335,6 +335,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         self._lt_starts: list = []
         self._lt_max_len: int = 0
 
+    # TODO(audit): [high] set_lt_ranges 由异步 LT 线程调用：无锁改写 _lt_ranges/_lt_starts/_lt_max_len 与 GUI 线程 highlightBlock 存在数据竞争，且跨线程调用 rehighlight()（QWidget 操作）
     def set_lt_ranges(self, ranges):
         """设置为文档绝对字符位置的 LT 问题范围列表 [(abs_start, abs_length), ...]。"""
         if not ranges:
@@ -360,6 +361,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     # ==================================================================
     def highlightBlock(self, text):
         ctx = _Ctx(text, [None] * len(text))
+        # TODO(audit): [low] currentBlock().position() 为 UTF-16 码元偏移而 len(text) 按码点计，含 emoji 等非 BMP 字符时 LT 绝对范围错位
         base_abs = self.currentBlock().position()
         self._scan(ctx, self.previousBlockState())
         # 关键字/数字二遍扫描（仅作用于未着色的区间）
@@ -587,6 +589,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
                 end = low.find('</script', i)
                 if end >= 0:
                     self._emit_tag(ctx, i, end)
+                    # TODO(audit): [medium] 单行 <script> 内容区间应为 [标签结束, end)，此处却扫描 [end, n) 的闭合标签段，内联脚本未被 JS 高亮
                     self._scan_c_like(ctx, end, n, JS_KEYWORDS, JS_TYPES, JS_CONST)
                     _set(ctx, end, n, self.tag)
                     return n
@@ -598,6 +601,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
                 end = low.find('</style', i)
                 if end >= 0:
                     self._emit_tag(ctx, i, end)
+                    # TODO(audit): [medium] 同上：单行 <style> 内容区间扫描错位（应为 [标签结束, end)），内联样式未被 CSS 高亮
                     self._scan_css(ctx, end, n)
                     _set(ctx, end, n, self.tag)
                     return n
@@ -642,6 +646,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         n = ctx.n
         if text[i] == '`':
             # 行内代码
+            # TODO(audit): [low] 未校验围栏需 3 个反引号：单个未闭合反引号被误当围栏开启吞掉后续行，三重反引号也被拆成行内代码+围栏处理
             end = text.find('`', i + 1)
             if end >= 0 and '\n' not in text[i + 1:end]:
                 _set(ctx, i, end + 1, self.code)
@@ -1038,6 +1043,7 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             if not block.isValid():
                 continue
             try:
+                # TODO(audit): [medium] 手动调用 highlightBlock() 时 currentBlock()/setFormat 仍作用于 Qt 内部当前块，高亮会作用到错误块
                 self.highlightBlock(block.text())
             except Exception:
                 continue

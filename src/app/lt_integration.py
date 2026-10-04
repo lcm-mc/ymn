@@ -277,6 +277,7 @@ def _download_to_file(url: str, dest: str, proxies: Optional[dict] = None):
         r.raise_for_status()
         tmp = dest + ".part"
         got = 0
+        # TODO(audit): [low] 下载中途异常会遗留 .part 文件且未被清理（占用磁盘、可能被误判）
         with open(tmp, "wb") as f:
             for chunk in r.iter_content(chunk_size=1024 * 1024):
                 if chunk:
@@ -291,6 +292,7 @@ def _try_sources(pack_dir: str, zip_path: str) -> bool:
     order = [_canonical_release_url(),
              "https://v4.gh-proxy.org/" + _canonical_release_url()]
     # 若 pack 下(或上层)已有该版本 zip，优先离线
+    # TODO(audit): [low] zip_path 已是绝对路径，os.path.join(父目录, zip_path) 仍返回 zip_path 本身，“上层目录”候选是无效重复项
     offline = [p for p in (zip_path,
                            os.path.join(os.path.dirname(pack_dir), zip_path))
                if os.path.isfile(p)]
@@ -358,6 +360,7 @@ class LanguageToolChecker:
         self._last_error: Optional[str] = None
 
     def _ensure_tool(self):
+        # TODO(audit): [medium] _ensure_tool 未持有 _lock 就检查/写入 self._tool：并发 check_text 会重复创建 LanguageTool（泄漏 Java 进程），close()/错误置 None 也与读取存在竞争
         if self._tool is None:
             # 让 LT 使用 pack 目录（可能已下载）；否则 LT 会回落到 ~/.cache 找不到引擎
             try:
@@ -387,6 +390,7 @@ class LanguageToolChecker:
                 matches = tool.check(content)
         except Exception as e:
             self._last_error = str(e)
+            # TODO(audit): [medium] 异常路径直接 self._tool = None 而未调用 close()，底层 Java 服务器子进程可能泄漏
             self._tool = None  # 服务器失效时置空便于下次重连
             logging.warning("LT 检查失败 tag=%s: %s", self.tag, e)
             return []

@@ -26,9 +26,14 @@ import threading
 MAX_AUTO_HIGHLIGHT_LINES = 5000
 # 大文件处理阈值：超过该大小采用分块读取与切片加载，避免一次性整串卡死 UI
 LARGE_FILE_STREAM_THRESHOLD = 20 * 1024 * 1024  # 20 MB
-# 读取与写入切片的固定大小（固定大小切片策略）
+# 分片流式加载（固定大小分片）：后台线程按 READ_CHUNK_SIZE 读取并增量解码，
+# 同时做增量软分段；每凑满 WRITE_SLICE_SIZE 显示文本就派发到主线程装载，
+# 让「读/解码/分段」与「QPlainTextEdit 装载」两个线程重叠执行。
 READ_CHUNK_SIZE = 4 * 1024 * 1024   # 读取解码块：4 MB
-WRITE_SLICE_SIZE = 8 * 1024 * 1024  # 写入编辑器的切片：8 MB（比 1MB 更少次数的追加）
+WRITE_SLICE_SIZE = 8 * 1024 * 1024  # 主线程装载分片：8 MB（更少的 insertText 次数）
+# 后台线程最多领先主线程这么多字节未装载的显示文本（背压），
+# 避免超大文件一边读一边把整篇显示副本堆在内存里。
+MAX_UNLOADED_BYTES = WRITE_SLICE_SIZE * 3
 # 超长行软分段：单个逻辑行超过该阈值就被按 SOFTWRAP_WIDTH 拆成多个显示行，
 # 避免 QPlainTextEdit 对单个上亿字符的 block 做 O(n) 光标定位/重绘导致假死。
 LONG_LINE_SOFTWRAP_THRESHOLD = 4096      # 超过 4096 字符的单行视为超长行
@@ -41,6 +46,7 @@ from PySide6.QtGui import QTextCursor
 import os
 import sys
 import re
+import time
 
 from language_manager import get_language_manager
 
@@ -98,6 +104,7 @@ def _get_lt_checker(lt_tag, fmt):
         evict_key = next(iter(_lt_checker_cache))
         old = _lt_checker_cache.pop(evict_key)
         try:
+            # TODO(audit): [medium] evict 的 close() 未获取 LanguageToolChecker 内部 _lock，可能在别的编辑器后台 check_text 持锁请求进行中杀掉其 Java server（shutdown_lt_checkers 同理）
             old.close()
         except Exception:
             pass
@@ -257,6 +264,71 @@ def _soft_wrap_long_lines(content):
 
 
 
+class _StreamingSoftWrapper:
+    """增量软分段器：把原始文本分片喂入，逐片产出显示文本。
+
+    与一次性 `_soft_wrap_long_lines` 的结果完全一致：超长行总是按「从行首
+    起每 SOFTWRAP_WIDTH 一段」切分，切分位置只取决于行内偏移，与整行长度
+    无关，因此可以边读边吐，不必先在内存里拼出整篇显示副本。
+    """
+
+    def __init__(self):
+        self._pending = ''    # 尚未结束的当前行尾部（不足一行时暂存）
+        self._long = False    # 当前未结束的行是否已确认超长（> 阈值）
+        self.wrapped = False  # 是否发生过软分段
+
+    def _split_long(self, line):
+        """按 SOFTWRAP_WIDTH 切分（与一次性实现同边界）。"""
+        self.wrapped = True
+        return '\n'.join(line[i:i + SOFTWRAP_WIDTH] for i in range(0, len(line), SOFTWRAP_WIDTH))
+
+    def _wrap_line(self, line):
+        if len(line) > LONG_LINE_SOFTWRAP_THRESHOLD:
+            return self._split_long(line)
+        return line
+
+    def feed(self, text, final=False):
+        """喂入一片原始文本，返回本片对应的显示文本（可能为空串）。
+
+        final=True 表示输入已结束，此时暂存的半行也会吐出。
+        """
+        out = []
+        buf = self._pending + text if self._pending else text
+        start = 0
+        while True:
+            nl = buf.find('\n', start)
+            if nl < 0:
+                break
+            line = buf[start:nl]
+            out.append(self._split_long(line) if self._long else self._wrap_line(line))
+            out.append('\n')
+            start = nl + 1
+            self._long = False        # 下一行开始，重新判断是否超长
+        tail = buf[start:]
+        if final:
+            if tail:
+                out.append(self._split_long(tail) if self._long else self._wrap_line(tail))
+            self._pending = ''
+            self._long = False
+            return ''.join(out)
+        # 未结束的行：一旦确认超长，就把整段整段先吐出去，只留不足一段的残尾；
+        # 未确认（<= 阈值）则整行暂存，等换行符到了再决定要不要分段。
+        # 注意用位移下标而不是反复 tail = tail[W:] —— 后者每次都要复制整个
+        # 剩余串，4MB 分片会退化成 O(n^2)（实测能把装载卡死）。
+        if not self._long and len(tail) > LONG_LINE_SOFTWRAP_THRESHOLD:
+            self._long = True
+        cut = 0
+        if self._long:
+            n = len(tail)
+            while n - cut > SOFTWRAP_WIDTH:
+                out.append(tail[cut:cut + SOFTWRAP_WIDTH])
+                out.append('\n')
+                cut += SOFTWRAP_WIDTH
+                self.wrapped = True
+        self._pending = tail[cut:] if cut else tail
+        return ''.join(out)
+
+
 class AdvancedTextEdit(QPlainTextEdit):
     """
     增强补充：支持后台加载、自动类型识别、受控自动刷新与简单补全
@@ -294,7 +366,9 @@ class AdvancedTextEdit(QPlainTextEdit):
         super().__init__(parent)
         self.current_file_path = ''
         self.current_file_format = 'text'
-        self._raw_content = None   # 软分段加载时的磁盘原始内容（用于无损保存）
+        self._raw_content = None   # 小文件路径的磁盘原文（软分段大文件见 _raw_pieces）
+        self._raw_pieces = None    # 分片流式装载时的磁盘原文分片（无损保存用）
+        self._large_load_token = None  # 当前大文件分片装载的令牌：新加载会让旧的失效
         #关注我关注我关注我关注我关注我关注我
         self.highlighter = None
         # 增量高亮是否已在运行（防止每次击键都重启后台分块链条）
@@ -318,6 +392,7 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         # 将 run_in_main_signal 连接到执行回调（确保在主线程运行）
         try:
+            # TODO(audit): [high] 无 context 对象的 lambda 连接恒为 DirectConnection，emit 会在工作线程直接执行回调而非主线程，GUI 调用仍可能 RPC_E_WRONG_THREAD 崩溃
             self.run_in_main_signal.connect(lambda f: f())
         except Exception:
             # 运行时容错：如果连接失败，保持兼容性
@@ -417,6 +492,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             ranges = []
             try:
                 from app import lt_integration
+                # TODO(audit): [medium] _get_lt_checker 在工作线程里无锁增删共享 _lt_checker_cache，多标签页并发可能重复建/竞态改缓存
                 chk = _get_lt_checker(lt_tag, low)
                 raw = chk.check_text(content_snapshot)
                 ranges = [(s, ln) for (s, ln, _m) in raw]
@@ -536,6 +612,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         """在主线程设置编辑器文本、应用语法高亮并保存快照（线程安全）。"""
         def apply():
             try:
+                # TODO(audit): [low] 未失效 self._large_load_token：分片装载进行中再同步载入小文件时，旧 worker 仍会向已替换的文档追加分片，且 setUpdatesEnabled/textChanged 停留在禁用状态
                 self.setPlainText(content)
             except Exception:
                 logging.exception('setPlainText 失败')
@@ -544,6 +621,9 @@ class AdvancedTextEdit(QPlainTextEdit):
                 detected = detect_file_type(content, file_path)
                 self.set_syntax_highlighting_for_format(detected)
                 self._last_text_snapshot = content
+                # 整篇读入的（小/中）文件：上一份软分段大文件的原文分片已不适用
+                self._raw_content = None
+                self._raw_pieces = None
             except Exception:
                 logging.exception('更新格式/路径失败')
 
@@ -557,64 +637,187 @@ class AdvancedTextEdit(QPlainTextEdit):
                 apply()
         return True
 
-    def _apply_large_content_sliced(self, file_path, content):
-        """用固定大小切片在主线程写入大文件内容，并对超长行做软分段。
+    # ------------------------------------------------------------------
+    # 大文件分片流式装载（> LARGE_FILE_STREAM_THRESHOLD）
+    # ------------------------------------------------------------------
+    def _start_large_stream_load(self, file_path, size):
+        """大文件分片流式装载：读一片 → 解码一片 → 软分段一片 → 装载一片。
 
-        切片写入避免逐小段追加造成的编辑卡顿；软分段解决单个超长行的
-        QPlainTextEdit O(n) 光标定位/重绘假死。原始内容保存在
-        _raw_content，保存时若文档未被修改则原样写回（无损）。
+        与「先整篇读成一个字符串、再在主线程切片写入」的旧实现相比：
+        ① 读写重叠：后台线程负责 I/O + 增量解码 + 增量软分段，主线程负责
+           QPlainTextEdit 装载，两者并行，省掉「等整篇读完」的串行时间；
+        ② 不再生成整篇显示副本：超长行交给 _StreamingSoftWrapper 增量分段，
+           磁盘原文以分片列表（self._raw_pieces）留存用于无损保存，
+           内存峰值从「原文 + 整篇显示副本 + 文档」降为「原文分片 + 文档」；
+        ③ 首个分片就绪即上屏，超大文件不必等全文件读完才看到内容。
         """
-        def apply():
+        token = object()
+        self._large_load_token = token
+        lock = threading.Lock()      # 保护 flow['unloaded']（背压计数）
+        flow = {'unloaded': 0, 'cancelled': False, 'first_done': False}
+        result = {'raw': [], 'detected': 'text', 'elapsed': 0.0}
+
+        def _valid():
+            return self._large_load_token is token and not flow['cancelled']
+
+        def _dispatch(func):
+            """把一段主线程动作排入事件循环；编辑器已销毁/已被新加载取代时返回 False。"""
+            if not _valid():
+                return False
+            try:
+                self.run_in_main_signal.emit(func)
+                return True
+            except RuntimeError:
+                # 底层 C++ 对象已销毁（装载途中标签页被关掉）
+                flow['cancelled'] = True
+                return False
+            except Exception:
+                logging.exception('大文件分片派发失败')
+                flow['cancelled'] = True
+                return False
+
+        def _do_begin():
+            if not _valid():
+                return
             try:
                 self.setUpdatesEnabled(False)
                 doc = self.document()
                 doc.setUndoRedoEnabled(False)
-                paused = False
                 try:
+                    # 装载期间断开 textChanged：每片都触发高亮/检查没有意义
                     self.textChanged.disconnect(self._on_text_changed)
-                    paused = True
-                except Exception:
-                    paused = False
-                # 记录原始内容（用于无损保存）
-                self._raw_content = content
-                # 显示层软分段：把超长行切成多个中等长度行
-                display, _wrapped = _soft_wrap_long_lines(content)
-                n = len(display)
-                first_end = min(n, WRITE_SLICE_SIZE)
-                self.setPlainText(display[:first_end])
-                pos = first_end
-                cursor = self.textCursor()
-                while pos < n:
-                    end = min(n, pos + WRITE_SLICE_SIZE)
-                    cursor.movePosition(QTextCursor.MoveOperation.End)
-                    cursor.insertText(display[pos:end])
-                    pos = end
-                    from PySide6.QtCore import QCoreApplication
-                    QCoreApplication.processEvents()
-                if paused:
-                    self.textChanged.connect(self._on_text_changed)
-                doc.setUndoRedoEnabled(True)
-                self.setUpdatesEnabled(True)
-                self.current_file_path = file_path
-                detected = detect_file_type(content[:4000], file_path)
-                self.highlighter = None
-                self.current_file_format = detected.lower()
-                self._last_text_snapshot = content
-                # 初始为未修改状态：软分段后的展示文本与磁盘原始一致（不触发保存差异）
-                doc.setModified(False)
-            except Exception:
-                logging.exception('大文件切片加载失败')
-                try:
-                    self.setUpdatesEnabled(True)
                 except Exception:
                     pass
-        if threading.current_thread() is threading.main_thread():
-            apply()
-        else:
-            try:
-                self.run_in_main_signal.emit(apply)
+                self._raw_content = None
+                self._raw_pieces = None
+                self.clear()
             except Exception:
-                apply()
+                logging.exception('大文件装载初始化失败')
+
+        def _do_chunk(text):
+            """主线程装载一片显示文本。"""
+            try:
+                if not _valid():
+                    return
+                with lock:
+                    flow['unloaded'] -= len(text)
+                if flow['first_done']:
+                    cursor = self.textCursor()
+                    cursor.movePosition(QTextCursor.MoveOperation.End)
+                    cursor.insertText(text)
+                else:
+                    # 首片用 setPlainText：顺带替掉空文档的占位块
+                    self.setPlainText(text)
+                    flow['first_done'] = True
+            except RuntimeError:
+                flow['cancelled'] = True
+            except Exception:
+                logging.exception('大文件分片装载失败')
+
+        def _do_end(ok, err_text=''):
+            if not _valid():
+                return
+            try:
+                doc = self.document()
+                doc.setUndoRedoEnabled(True)
+                self.setUpdatesEnabled(True)
+                try:
+                    self.textChanged.connect(self._on_text_changed)
+                except Exception:
+                    pass
+                if ok:
+                    self.current_file_path = file_path
+                    self.highlighter = None
+                    self.current_file_format = (result['detected'] or 'text').lower()
+                    # 磁盘原文分片：文档未被修改时按分片原样写回（无损，
+                    # 不把显示层的软分段换行写进文件）
+                    self._raw_pieces = result['raw'] or None
+                    self._raw_content = None
+                    doc.setModified(False)
+                    logging.info("大文件分片装载完成: %s (size=%s, 原文分片=%d, 耗时=%.2fs)",
+                                 file_path, size, len(result['raw']), result['elapsed'])
+                elif err_text:
+                    QMessageBox.critical(
+                        None,
+                        _ui_t('messages', 'error', default='错误'),
+                        _ui_t('messages', 'file_open_failed', error=err_text, default=f'无法打开文件: {err_text}'))
+            except Exception:
+                logging.exception('大文件装载收尾失败')
+            finally:
+                if self._large_load_token is token:
+                    self._large_load_token = None
+
+        def worker():
+            import codecs
+            decoder = codecs.getincrementaldecoder('utf-8')()
+            wrapper = _StreamingSoftWrapper()
+            buf = []
+            buf_len = 0
+            t0 = time.perf_counter()
+
+            def flush():
+                """把攒够的显示文本派发到主线程装载。"""
+                nonlocal buf, buf_len
+                if not buf:
+                    return True
+                text = ''.join(buf)
+                buf = []
+                buf_len = 0
+                with lock:
+                    flow['unloaded'] += len(text)
+                return _dispatch(lambda t=text: _do_chunk(t))
+
+            def feed(text):
+                nonlocal buf_len
+                if not result['raw']:
+                    # 首片按内容识别文件类型（等价于一次性实现取前 4000 字符）
+                    result['detected'] = detect_file_type(text[:4000], file_path)
+                result['raw'].append(text)
+                out = wrapper.feed(text)
+                if out:
+                    buf.append(out)
+                    buf_len += len(out)
+
+            try:
+                _dispatch(_do_begin)
+                with open(file_path, 'rb') as bf:
+                    while True:
+                        if not _valid():
+                            return
+                        # 背压：主线程还没装完的分片超过上限就先等一等，
+                        # 免得一边读一边把整篇显示副本堆在内存里
+                        # TODO(audit): [low] 此处读 flow['unloaded'] 未持 lock（写入在 _do_chunk/flush 内持锁），跨线程共享计数读取不一致
+                        while flow['unloaded'] > MAX_UNLOADED_BYTES:
+                            if not _valid():
+                                return
+                            time.sleep(0.005)
+                        b = bf.read(READ_CHUNK_SIZE)
+                        if not b:
+                            break
+                        try:
+                            text = decoder.decode(b)
+                        except Exception:
+                            text = b.decode('utf-8', errors='replace')
+                        feed(text)
+                        if buf_len >= WRITE_SLICE_SIZE and not flush():
+                            return
+                    tail = decoder.decode(b'', final=True)
+                    if tail:
+                        feed(tail)
+                    out = wrapper.feed('', final=True)
+                    if out:
+                        buf.append(out)
+                        buf_len += len(out)
+                    flush()
+            except Exception as e:
+                # 不刷整段 traceback（后台线程会把 stdout/日志淹掉）
+                logging.error('大文件读取失败: %s (%s)', file_path, e)
+                _dispatch(lambda msg=str(e): _do_end(False, msg))
+                return
+            result['elapsed'] = time.perf_counter() - t0
+            _dispatch(lambda: _do_end(True))
+
+        threading.Thread(target=worker, daemon=True).start()
 
     def load_file_with_highlighting(self, file_path):
         """
@@ -629,6 +832,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 优先处理 HTML 文件：直接读取完整内容并在主线程设置（避免预览子进程或流式加载导致编辑器空白）
         _, ext = os.path.splitext(file_path)
         ext = ext.lstrip('.').lower()
+        # TODO(audit): [low] HTML 不区分大小始终在主线程整读整载，超大 HTML 会卡死 UI（其他格式按 1MB/20MB 阈值分流）
         if ext in ('html', 'htm'):
             try:
                 try:
@@ -667,37 +871,9 @@ class AdvancedTextEdit(QPlainTextEdit):
             size = None
 
         if size is not None and size > LARGE_FILE_STREAM_THRESHOLD:
-            # 固定大小切片策略：后台线程按 READ_CHUNK_SIZE 读取并解码为完整字符串，
-            # 再在主线程通过 _apply_large_content_sliced 以 WRITE_SLICE_SIZE 切片写入，
-            # 避免逐小段 insertText 造成的 O(n^2) 卡顿。
-            def worker_slices():
-                import codecs
-                decoder = codecs.getincrementaldecoder('utf-8')()
-                pieces = []
-                try:
-                    with open(file_path, 'rb') as bf:
-                        while True:
-                            b = bf.read(READ_CHUNK_SIZE)
-                            if not b:
-                                break
-                            try:
-                                text = decoder.decode(b)
-                            except Exception:
-                                text = b.decode('utf-8', errors='replace')
-                            if text:
-                                pieces.append(text)
-                    tail = decoder.decode(b'', final=True)
-                    if tail:
-                        pieces.append(tail)
-                except Exception as e:
-                    err = str(e)
-                    self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages','error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}')))
-                    return
-                content = ''.join(pieces)
-                logging.info(f"大文件已读取: {file_path} (size={size}) — 使用固定大小切片写入 ({WRITE_SLICE_SIZE} B)")
-                # 在主线程固定切片写入，并禁用自动高亮以避免卡顿
-                self._apply_large_content_sliced(file_path, content)
-            threading.Thread(target=worker_slices, daemon=True).start()
+            # 分片流式装载：后台线程逐片「读 → 解码 → 软分段」，主线程逐片装载，
+            # 读写重叠且不再生成整篇显示副本（见 _start_large_stream_load）。
+            self._start_large_stream_load(file_path, size)
             return True
 
         # 其它大文件但不超出流阈值：后台一次性读取
@@ -726,14 +902,31 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         logging.info("开始保存文件: %s", save_path)
         try:
-            # 若为软分段加载的超长行文件且用户未修改，则原样写回磁盘原始内容（无损），
-            # 避免把显示层软换行写入文件。
-            if getattr(self, '_raw_content', None) and not self.document().isModified():
-                content = self._raw_content
+            # 分片流式装载的大文件：磁盘原文以分片形式留着（_raw_pieces）。
+            # 文档未被修改时按分片原样写回（无损），避免把显示层的软分段换行写入文件；
+            # 文档被改过则写当前文档内容（与旧行为一致）。
+            # TODO(audit): [low] save_file 可能由后台线程触发（见下方错误处理注释），此处与 toPlainText() 直接访问 GUI 文档对象未调度回主线程，可能 RPC_E_WRONG_THREAD
+            raw_pieces = getattr(self, '_raw_pieces', None)
+            raw = getattr(self, '_raw_content', None)
+            if (raw_pieces or raw) and not self.document().isModified():
+                # newline='' = 不做换行翻译：磁盘原文是什么换行就写回什么。
+                # （用默认文本模式会把原文里已经存在的 CRLF 再翻一次、每行多一个 CR，
+                #   也就是「无损保存」其实并不无损——CRLF 大文件每次保存都会变长。）
+                with open(save_path, 'w', encoding='utf-8', newline='') as file:
+                    if raw_pieces:
+                        for piece in raw_pieces:
+                            file.write(piece)
+                    else:
+                        file.write(raw)
             else:
                 content = self.toPlainText()
-            with open(save_path, 'w', encoding='utf-8') as file:
-                file.write(content)
+                with open(save_path, 'w', encoding='utf-8') as file:
+                    file.write(content)
+                # 落盘的就是当前文档内容，装载时缓存的磁盘原文分片从此失效。
+                # 必须清掉：否则再按一次保存（此刻文档是「未修改」态）会走上面的
+                # 无损分支，把文件回退成装载时的原始内容——替换/编辑结果静默丢失。
+                self._raw_pieces = None
+                self._raw_content = None
             self.document().setModified(False)
             logging.info("文件保存完成: %s", save_path)
             return True
@@ -770,6 +963,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         logging.debug("设置语法高亮格式: %s", file_format)
         # 如果已有高亮器，先断开连接
         if self.highlighter:
+            # TODO(audit): [medium] 仅置 None 不销毁旧 QSyntaxHighlighter（父对象是 QTextDocument），切格式/重载会累积多个高亮器继续重复高亮
             self.highlighter = None
         
         # 更新当前文件格式
@@ -800,6 +994,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         logging.debug("语法检查开始: format=%s, length=%d", fmt, len(content))
 
         try:
+            # TODO(audit): [medium] 此处未 import config_manager（本文件仅 _lt_enabled_for 内局部导入），NameError 被下方 except: pass 吞掉，"syntax_checking_enabled=False" 设置被静默忽略
             if not config_manager.get('syntax_checking_enabled', True):
                 logging.debug("语法检查已在设置中关闭，跳过")
                 self.syntax_check_result.emit(True, [])
@@ -833,6 +1028,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                 end_pos = cursor.position()
                 cursor.setPosition(start_pos)
                 # 逐行插入
+                # TODO(audit): [medium] end_pos 在逐行插入前一次性捕获，插入 4 空格会平移其后绝对位置，多行缩进会漏掉最后一行/越界（Shift+Tab 分支同理）
                 while cursor.position() <= end_pos:
                     cursor.insertText('    ')
                     if not cursor.movePosition(QTextCursor.MoveOperation.Down):

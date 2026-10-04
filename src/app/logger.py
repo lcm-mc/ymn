@@ -20,6 +20,7 @@ import logging
 import os
 
 LOG_DIR = os.path.join(os.path.dirname(__file__), '..', 'log')
+# TODO(audit): [low] 此处日志写到 latest.log，而 main.py 写到 yunmo.log，同一目录两份日志文件不一致，排查时易混淆；建议统一日志文件命名
 LOG_FILE = os.path.join(LOG_DIR, 'latest.log')
 
 if not os.path.exists(LOG_DIR):

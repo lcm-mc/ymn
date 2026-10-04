@@ -166,6 +166,7 @@ class LanguageManager:
         返回：
             bool: 加载成功返回 True，否则返回 False
         """
+        # TODO(audit): [low] load_language 未校验 language_code（仅 change_language 校验），传入含 ../ 的值可路径穿越读取任意 .json
         lang_file = os.path.join(self.lang_dir, f'{language_code}.json')
         
         if not os.path.exists(lang_file):
@@ -220,6 +221,7 @@ class LanguageManager:
             str: 格式化后的文本
         """
         try:
+            # TODO(audit): [low] str.format 的占位符 {} 无实参时抛 IndexError，仅捕获 KeyError/ValueError 不够，异常会向上冒泡
             return text.format(**kwargs)
         except (KeyError, ValueError):
             return text

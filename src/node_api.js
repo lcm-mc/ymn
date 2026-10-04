@@ -39,6 +39,7 @@ function sendRaw(msg) {
 function rpc(method, params) {
   return new Promise((resolve, reject) => {
     const id = nextId++;
+    // TODO(audit): [medium] rpc 无超时且 pending 无上限，主进程不响应时 Promise 永久挂起、pending 持续增长（内存泄漏/DoS）
     pending.set(id, { resolve, reject });
     sendRaw({ type: 'request', id, method, params: params || {} });
   });
@@ -132,6 +133,7 @@ const bridge = (globalThis.yunmo = {
 
   // ---- 事件监听（主进程主动推送，例如控件点击） ----
   on: (name, handler) => {
+    // TODO(audit): [low] 事件名未校验，name 为 __proto__/constructor 时会读写原型链属性，导致异常或原型污染
     bridge._events[name] = bridge._events[name] || [];
     bridge._events[name].push(handler);
     return rpc('subscribeEvent', { name }).then(() => undefined);
@@ -185,6 +187,7 @@ const bridge = (globalThis.yunmo = {
   getLanguage: () => rpc('getLanguage', {}),
 
   // ---- 文件读写（经由主进程，跨平台） ----
+  // TODO(audit): [low] readFile/writeFile 未要求 @permission filesystem，且无路径限制，可无权限读写任意文件（主进程侧亦未校验）
   readFile: (path) => rpc('readFile', { path: String(path) }),
   writeFile: (path, content) => rpc('writeFile', { path: String(path), content: String(content) }),
 
@@ -248,6 +251,7 @@ function makePyProxy(handle, path) {
     return rpc('pyResolvePathCall', { handle, path, args }).then(unwrapPyResult);
   }, {
     get(t, name) {
+      // TODO(audit): [low] 暴露 _handle/_path，插件可读取句柄并伪造 {__py_handle__:n} 引用任意已注册对象（配合递增句柄可枚举）
       if (name === '_handle') return handle;
       if (name === '_path') return path.slice();
       if (name === 'then') {

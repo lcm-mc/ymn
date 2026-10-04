@@ -87,35 +87,40 @@ def reset_lt_ready_flag():
 
 
 _lt_checker_cache = {}
+_lt_checker_cache_lock = threading.Lock()
 
 
 def _get_lt_checker(lt_tag, fmt):
     """取得 (并按需重建) 对应语言的 LanguageToolChecker；保留最近至多 N 台 server。"""
     global _lt_checker_cache
     key = (lt_tag, fmt)
-    chk = _lt_checker_cache.get(key)
-    if chk is not None:
-        return chk
+    with _lt_checker_cache_lock:
+        chk = _lt_checker_cache.get(key)
+        if chk is not None:
+            return chk
     from app.lt_integration import LanguageToolChecker
     chk = LanguageToolChecker(lt_tag, fmt)
-    # 简单 LRU：键序保活；最多保 3 个 server，超出则关掉最旧的腾出内存
-    _lt_checker_cache[key] = chk
-    if len(_lt_checker_cache) > 3:
-        evict_key = next(iter(_lt_checker_cache))
-        old = _lt_checker_cache.pop(evict_key)
-        try:
-            # TODO(audit): [medium] evict 的 close() 未获取 LanguageToolChecker 内部 _lock，可能在别的编辑器后台 check_text 持锁请求进行中杀掉其 Java server（shutdown_lt_checkers 同理）
-            old.close()
-        except Exception:
-            pass
+    with _lt_checker_cache_lock:
+        # 简单 LRU：键序保活；最多保 3 个 server，超出则关掉最旧的腾出内存
+        _lt_checker_cache[key] = chk
+        if len(_lt_checker_cache) > 3:
+            evict_key = next(iter(_lt_checker_cache))
+            if evict_key != key:
+                old = _lt_checker_cache.pop(evict_key)
+                try:
+                    # close() 内部已加锁，与 check_text 持锁请求串行化
+                    old.close()
+                except Exception:
+                    pass
     return chk
 
 
 def shutdown_lt_checkers():
     """应用退出/关停 LT 时批量关闭所有缓存的 Java 服务器。"""
     global _lt_checker_cache
-    items = list(_lt_checker_cache.values())
-    _lt_checker_cache.clear()
+    with _lt_checker_cache_lock:
+        items = list(_lt_checker_cache.values())
+        _lt_checker_cache.clear()
     for chk in items:
         try:
             chk.close()
@@ -336,6 +341,13 @@ class AdvancedTextEdit(QPlainTextEdit):
     # 用于将任意可调用调度到主线程执行（线程安全）
     run_in_main_signal = Signal(object)
 
+    def _run_in_main_dispatch(self, func):
+        """run_in_main_signal 的接收槽（绑定到 self，主线程亲和性），在事件循环里执行。"""
+        try:
+            func()
+        except Exception:
+            logging.exception('主线程调度回调执行失败')
+
     def _run_in_main(self, func):
         """把任意可调用安全地调度到主线程执行；若已身处主线程则直接执行。
 
@@ -390,10 +402,11 @@ class AdvancedTextEdit(QPlainTextEdit):
         self.textChanged.connect(self._on_text_changed)
         # 块关注我B站！
 
-        # 将 run_in_main_signal 连接到执行回调（确保在主线程运行）
+        # 将 run_in_main_signal 连接到 QObject 槽（self 的线程亲和性为主线程）：
+        # 工作线程 emit 时经 QueuedConnection 回到主线程执行，避免 DirectConnection
+        # 在工作线程直接跑 GUI 调用导致 RPC_E_WRONG_THREAD 崩溃。
         try:
-            # TODO(audit): [high] 无 context 对象的 lambda 连接恒为 DirectConnection，emit 会在工作线程直接执行回调而非主线程，GUI 调用仍可能 RPC_E_WRONG_THREAD 崩溃
-            self.run_in_main_signal.connect(lambda f: f())
+            self.run_in_main_signal.connect(self._run_in_main_dispatch)
         except Exception:
             # 运行时容错：如果连接失败，保持兼容性
             pass
@@ -492,7 +505,6 @@ class AdvancedTextEdit(QPlainTextEdit):
             ranges = []
             try:
                 from app import lt_integration
-                # TODO(audit): [medium] _get_lt_checker 在工作线程里无锁增删共享 _lt_checker_cache，多标签页并发可能重复建/竞态改缓存
                 chk = _get_lt_checker(lt_tag, low)
                 raw = chk.check_text(content_snapshot)
                 ranges = [(s, ln) for (s, ln, _m) in raw]
@@ -612,7 +624,8 @@ class AdvancedTextEdit(QPlainTextEdit):
         """在主线程设置编辑器文本、应用语法高亮并保存快照（线程安全）。"""
         def apply():
             try:
-                # TODO(audit): [low] 未失效 self._large_load_token：分片装载进行中再同步载入小文件时，旧 worker 仍会向已替换的文档追加分片，且 setUpdatesEnabled/textChanged 停留在禁用状态
+                # 使进行中的大文件分片装载失效，避免旧 worker 继续向已替换的文档追加分片
+                self._large_load_token = None
                 self.setPlainText(content)
             except Exception:
                 logging.exception('setPlainText 失败')
@@ -786,8 +799,11 @@ class AdvancedTextEdit(QPlainTextEdit):
                             return
                         # 背压：主线程还没装完的分片超过上限就先等一等，
                         # 免得一边读一边把整篇显示副本堆在内存里
-                        # TODO(audit): [low] 此处读 flow['unloaded'] 未持 lock（写入在 _do_chunk/flush 内持锁），跨线程共享计数读取不一致
-                        while flow['unloaded'] > MAX_UNLOADED_BYTES:
+                        while True:
+                            with lock:
+                                backlog = flow['unloaded']
+                            if backlog <= MAX_UNLOADED_BYTES:
+                                break
                             if not _valid():
                                 return
                             time.sleep(0.005)
@@ -829,11 +845,11 @@ class AdvancedTextEdit(QPlainTextEdit):
             size = os.path.getsize(file_path)
         except Exception:
             size = None
-        # 优先处理 HTML 文件：直接读取完整内容并在主线程设置（避免预览子进程或流式加载导致编辑器空白）
+        # 优先处理 HTML 文件：仅小文件在主线程整读（避免预览子进程/流式加载导致编辑器空白）；
+        # 大 HTML 走与其它格式一致的阈值分流，避免超大 HTML 卡死 UI。
         _, ext = os.path.splitext(file_path)
         ext = ext.lstrip('.').lower()
-        # TODO(audit): [low] HTML 不区分大小始终在主线程整读整载，超大 HTML 会卡死 UI（其他格式按 1MB/20MB 阈值分流）
-        if ext in ('html', 'htm'):
+        if ext in ('html', 'htm') and (size is None or size <= 1_000_000):
             try:
                 try:
                     with open(file_path, 'r', encoding='utf-8') as f:
@@ -890,49 +906,65 @@ class AdvancedTextEdit(QPlainTextEdit):
         threading.Thread(target=worker, daemon=True).start()
         return True
     
+    def _capture_save_state(self):
+        """主线程调用：捕获保存所需的全部文档状态，避免后台线程跨线程访问 GUI 对象。
+
+        返回 (raw_pieces, raw, is_modified, text)。"""
+        raw_pieces = getattr(self, '_raw_pieces', None)
+        raw = getattr(self, '_raw_content', None)
+        is_modified = self.document().isModified()
+        text = None
+        if not (raw_pieces or raw) or is_modified:
+            text = self.toPlainText()
+        return raw_pieces, raw, is_modified, text
+
+    def _write_save_state(self, save_path, state):
+        """纯文件 I/O（可在后台线程调用）：把主线程捕获的状态落盘。
+
+        返回 wrote_document_content（True 表示写了文档内容、需失效原始分片缓存）。"""
+        raw_pieces, raw, is_modified, text = state
+        if (raw_pieces or raw) and not is_modified:
+            # newline='' = 不做换行翻译：磁盘原文是什么换行就写回什么。
+            with open(save_path, 'w', encoding='utf-8', newline='') as file:
+                if raw_pieces:
+                    for piece in raw_pieces:
+                        file.write(piece)
+                else:
+                    file.write(raw)
+            return False
+        with open(save_path, 'w', encoding='utf-8') as file:
+            file.write(text)
+        return True
+
+    def _finalize_save(self, wrote_document_content):
+        """主线程调用：保存完成后更新文档状态。"""
+        if wrote_document_content:
+            # 落盘的是当前文档内容，装载时缓存的磁盘原文分片从此失效
+            self._raw_pieces = None
+            self._raw_content = None
+        self.document().setModified(False)
+
     def save_file(self, file_path=None):
         """
-        保存文件，如果提供了路径则使用该路径，否则使用当前文件路径
+        保存文件，如果提供了路径则使用该路径，否则使用当前文件路径。
+        必须在主线程调用（内部访问文档对象）；后台保存请配合
+        _capture_save_state / _write_save_state / _finalize_save 使用。
         """
         save_path = file_path or self.current_file_path
-        
+
         if not save_path:
             logging.warning("保存文件失败: 未指定保存路径")
             return False
 
         logging.info("开始保存文件: %s", save_path)
         try:
-            # 分片流式装载的大文件：磁盘原文以分片形式留着（_raw_pieces）。
-            # 文档未被修改时按分片原样写回（无损），避免把显示层的软分段换行写入文件；
-            # 文档被改过则写当前文档内容（与旧行为一致）。
-            # TODO(audit): [low] save_file 可能由后台线程触发（见下方错误处理注释），此处与 toPlainText() 直接访问 GUI 文档对象未调度回主线程，可能 RPC_E_WRONG_THREAD
-            raw_pieces = getattr(self, '_raw_pieces', None)
-            raw = getattr(self, '_raw_content', None)
-            if (raw_pieces or raw) and not self.document().isModified():
-                # newline='' = 不做换行翻译：磁盘原文是什么换行就写回什么。
-                # （用默认文本模式会把原文里已经存在的 CRLF 再翻一次、每行多一个 CR，
-                #   也就是「无损保存」其实并不无损——CRLF 大文件每次保存都会变长。）
-                with open(save_path, 'w', encoding='utf-8', newline='') as file:
-                    if raw_pieces:
-                        for piece in raw_pieces:
-                            file.write(piece)
-                    else:
-                        file.write(raw)
-            else:
-                content = self.toPlainText()
-                with open(save_path, 'w', encoding='utf-8') as file:
-                    file.write(content)
-                # 落盘的就是当前文档内容，装载时缓存的磁盘原文分片从此失效。
-                # 必须清掉：否则再按一次保存（此刻文档是「未修改」态）会走上面的
-                # 无损分支，把文件回退成装载时的原始内容——替换/编辑结果静默丢失。
-                self._raw_pieces = None
-                self._raw_content = None
-            self.document().setModified(False)
+            state = self._capture_save_state()
+            wrote_doc = self._write_save_state(save_path, state)
+            self._finalize_save(wrote_doc)
             logging.info("文件保存完成: %s", save_path)
             return True
         except Exception as e:
             logging.exception("保存文件失败: %s", save_path)
-            # 错误弹窗必须等到主线程再弹出（save_file 可能由后台线程触发）。
             # 同样先把错误文本固化到局部变量：except 块结束后 e 会被删除，
             # 闭包若直接引用它会抛 NameError。
             err_text = str(e)
@@ -947,8 +979,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         """
         根据文件路径或可选内容设置相应的语法高亮（内容优先）
         """
-        if self.highlighter:
-            self.highlighter = None
+        # 旧高亮器的销毁统一交给 set_syntax_highlighting_for_format 处理
         if content:
             fmt = detect_file_type(content, file_path)
         else:
@@ -961,10 +992,18 @@ class AdvancedTextEdit(QPlainTextEdit):
         直接根据文件格式设置语法高亮
         """
         logging.debug("设置语法高亮格式: %s", file_format)
-        # 如果已有高亮器，先断开连接
+        # 如果已有高亮器，先断开连接并销毁，避免累积多个高亮器重复高亮
         if self.highlighter:
-            # TODO(audit): [medium] 仅置 None 不销毁旧 QSyntaxHighlighter（父对象是 QTextDocument），切格式/重载会累积多个高亮器继续重复高亮
+            old = self.highlighter
             self.highlighter = None
+            try:
+                old.setDocument(None)
+            except Exception:
+                pass
+            try:
+                old.deleteLater()
+            except Exception:
+                pass
         
         # 更新当前文件格式
         self.current_file_format = file_format.lower()
@@ -994,13 +1033,14 @@ class AdvancedTextEdit(QPlainTextEdit):
         logging.debug("语法检查开始: format=%s, length=%d", fmt, len(content))
 
         try:
-            # TODO(audit): [medium] 此处未 import config_manager（本文件仅 _lt_enabled_for 内局部导入），NameError 被下方 except: pass 吞掉，"syntax_checking_enabled=False" 设置被静默忽略
+            from app.config_manager import config_manager
             if not config_manager.get('syntax_checking_enabled', True):
                 logging.debug("语法检查已在设置中关闭，跳过")
                 self.syntax_check_result.emit(True, [])
                 return True, []
         except Exception:
-            pass
+            # 配置读取失败时按默认开启处理，避免语法检查开关被静默忽略
+            logging.exception('读取语法检查开关失败，按默认开启处理')
 
         is_valid, messages = SyntaxChecker.check_syntax_by_format(fmt, content)
         logging.debug("语法检查完成: is_valid=%s, messages_count=%d", is_valid, len(messages) if messages else 0)
@@ -1027,9 +1067,13 @@ class AdvancedTextEdit(QPlainTextEdit):
                 cursor.movePosition(QTextCursor.MoveOperation.EndOfLine)
                 end_pos = cursor.position()
                 cursor.setPosition(start_pos)
-                # 逐行插入
-                # TODO(audit): [medium] end_pos 在逐行插入前一次性捕获，插入 4 空格会平移其后绝对位置，多行缩进会漏掉最后一行/越界（Shift+Tab 分支同理）
-                while cursor.position() <= end_pos:
+                # 先按选区覆盖的块数计算行数，再逐行插入：原实现用「插入前的 end_pos」
+                # 做绝对位置比较，插入 4 空格会平移其后位置，导致多行缩进漏掉最后一行。
+                first_block = cursor.blockNumber()
+                end_cursor = self.textCursor()
+                end_cursor.setPosition(end_pos)
+                last_block = end_cursor.blockNumber()
+                for _ in range(last_block - first_block + 1):
                     cursor.insertText('    ')
                     if not cursor.movePosition(QTextCursor.MoveOperation.Down):
                         break
@@ -1050,7 +1094,12 @@ class AdvancedTextEdit(QPlainTextEdit):
                 cursor.movePosition(QTextCursor.MoveOperation.EndOfLine)
                 end_pos = cursor.position()
                 cursor.setPosition(start_pos)
-                while cursor.position() <= end_pos:
+                # 与 Tab 分支同理：按块数计算行数，避免删除 4 空格后绝对位置左移导致越界
+                first_block = cursor.blockNumber()
+                end_cursor = self.textCursor()
+                end_cursor.setPosition(end_pos)
+                last_block = end_cursor.blockNumber()
+                for _ in range(last_block - first_block + 1):
                     cursor.select(QTextCursor.SelectionType.LineUnderCursor)
                     line = cursor.selectedText()
                     if line.startswith('    '):

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QS
 from PySide6.QtCore import Qt, QTimer
 
 from language_manager import get_language_manager
+from app.html_sanitize import sanitize_html
 
 # 面板/按钮文案全部取自语言包（Lang），无需硬编码。
 def _ui_t(*keys, default=None, **kwargs):
@@ -66,6 +67,8 @@ def _make_preview_view():
 
 
 MAX_AUTO_PREVIEW_LINES = 2000
+# 超长单行/少行大文件的总字符阈值（避免仅按换行数判断绕过自动预览限制）
+MAX_AUTO_PREVIEW_CHARS = 500_000
 
 # 渲染外壳里的公共样式：<BG>/<FG> 由当前主题的编辑器配色填充，保证预览与输入框同底色。
 _BODY_STYLE = """
@@ -147,19 +150,20 @@ def _to_html(content, kind):
     """按类型把原始内容转成 body 片段：markdown 走 markdown 库，html 原样透传。"""
     if kind == 'markdown':
         try:
-            # TODO(audit): [medium] markdown 默认放行 raw HTML，html 分支亦原样透传，未消毒直接注入 QWebEngineView，文档中 <script> 会被执行
             import markdown
-            return markdown.markdown(content, extensions=[
+            body = markdown.markdown(content, extensions=[
                 'extra',      # 包含表格、脚注等额外功能
                 'codehilite', # 代码高亮
                 'toc',        # 目录
                 'nl2br',      # 换行转<br>
             ])
+            # 渲染前消毒，去除 markdown 放行的 raw HTML 中的 <script>/内联事件
+            return sanitize_html(body)
         except Exception:
             # markdown 库缺失时做最小兜底：转义 + 换行
             return html.escape(content).replace('\n', '<br>')
     if kind == 'html':
-        return content
+        return sanitize_html(content)
     # 其他类型：转义后保留换行
     return html.escape(content).replace('\n', '<br>')
 
@@ -260,8 +264,8 @@ class PreviewPanel(QWidget):
             content = self._source.toPlainText()
         except Exception:
             content = ''
-        # TODO(audit): [low] 仅按换行数判断大文件，超长单行/少行大文件会绕过限制并在 GUI 线程同步执行 markdown 渲染，导致界面卡死
-        if not force and content.count('\n') > MAX_AUTO_PREVIEW_LINES:
+        # 同时按换行数与总字符数判断大文件：超长单行/少行大文件同样绕过自动预览限制
+        if not force and (content.count('\n') > MAX_AUTO_PREVIEW_LINES or len(content) > MAX_AUTO_PREVIEW_CHARS):
             self._disabled = True
             self._show_disabled_hint()
             return

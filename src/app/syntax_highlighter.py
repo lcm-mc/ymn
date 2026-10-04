@@ -18,7 +18,8 @@ limitations under the License.
 
 import re
 import bisect
-from PySide6.QtCore import QRegularExpression
+import threading
+from PySide6.QtCore import QRegularExpression, QMetaObject, Qt
 from PySide6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
 # 各语言拼写/语法规则表（与 syntax_checker 共用，纯代码无第三方依赖）
@@ -334,34 +335,62 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         # 与 _lt_ranges 对应的起点表与最长长度（供 _apply_lt_overlay 二分定位）
         self._lt_starts: list = []
         self._lt_max_len: int = 0
+        # 保护 _lt_ranges/_lt_starts/_lt_max_len 的读写（set_lt_ranges 可能异步调用）
+        self._lt_lock = threading.Lock()
+        # 块号 → 码点偏移缓存（见 _codepoint_block_offset）
+        self._block_cp_offsets = None
 
-    # TODO(audit): [high] set_lt_ranges 由异步 LT 线程调用：无锁改写 _lt_ranges/_lt_starts/_lt_max_len 与 GUI 线程 highlightBlock 存在数据竞争，且跨线程调用 rehighlight()（QWidget 操作）
     def set_lt_ranges(self, ranges):
         """设置为文档绝对字符位置的 LT 问题范围列表 [(abs_start, abs_length), ...]。"""
-        if not ranges:
-            self._lt_ranges = []
-            self._lt_starts = []
-            self._lt_max_len = 0
-        else:
-            # 过滤非法并按起点排序（供 _apply_lt_overlay 二分定位使用）
-            cleaned = sorted(((int(s), max(1, int(l))) for s, l in ranges
-                              if int(s) >= 0 and int(l) > 0),
-                             key=lambda p: p[0])
-            self._lt_ranges = cleaned
-            self._lt_starts = [s for s, _ in cleaned]
-            self._lt_max_len = max((l for _, l in cleaned), default=0)
-        # 触发整份重高亮，让新红线反映到界面上
+        with self._lt_lock:
+            if not ranges:
+                self._lt_ranges = []
+                self._lt_starts = []
+                self._lt_max_len = 0
+            else:
+                # 过滤非法并按起点排序（供 _apply_lt_overlay 二分定位使用）
+                cleaned = sorted(((int(s), max(1, int(l))) for s, l in ranges
+                                  if int(s) >= 0 and int(l) > 0),
+                                 key=lambda p: p[0])
+                self._lt_ranges = cleaned
+                self._lt_starts = [s for s, _ in cleaned]
+                self._lt_max_len = max((l for _, l in cleaned), default=0)
+            # 块号 → 码点偏移映射失效，下次高亮重建
+            self._block_cp_offsets = None
+        # 触发整份重高亮（QueuedConnection：跨线程也回到 GUI 线程执行，避免跨线程
+        # 直接调用 rehighlight() 这种 QWidget 操作）
         try:
-            self.rehighlight()
+            QMetaObject.invokeMethod(self, 'rehighlight', Qt.ConnectionType.QueuedConnection)
         except Exception:
             pass
+
+    def _codepoint_block_offset(self):
+        """返回当前块的码点基准偏移（把 UTF-16 的 block.position() 换算为码点）。
+
+        LT 范围按 Python 字符串码点计，而 QTextBlock.position() 按 UTF-16 码元计；
+        文档含 emoji 等非 BMP 字符时两者不一致会导致红线错位。这里一次性构建
+        「块号 → 码点偏移」映射（set_lt_ranges 时失效重建），实现 O(1) 查询。
+        """
+        if self._block_cp_offsets is None:
+            doc = self.document()
+            offsets = {}
+            off = 0
+            block = doc.firstBlock()
+            while block.isValid():
+                offsets[block.blockNumber()] = off
+                off += len(block.text()) + 1  # 块文本码点数 + 换行分隔符
+                block = block.next()
+            self._block_cp_offsets = offsets
+        return self._block_cp_offsets.get(self.currentBlock().blockNumber(),
+                                          self.currentBlock().position())
 
     # ==================================================================
     # 公共虚函数：QSyntaxHighlighter 主入口
     # ==================================================================
     def highlightBlock(self, text):
         ctx = _Ctx(text, [None] * len(text))
-        # TODO(audit): [low] currentBlock().position() 为 UTF-16 码元偏移而 len(text) 按码点计，含 emoji 等非 BMP 字符时 LT 绝对范围错位
+        # LT 红线覆盖所需的码点基准在 _apply_lt_overlay 内换算（含非 BMP 字符时
+        # UTF-16 与码点偏移不一致，见 _codepoint_block_offset）。
         base_abs = self.currentBlock().position()
         self._scan(ctx, self.previousBlockState())
         # 关键字/数字二遍扫描（仅作用于未着色的区间）
@@ -390,15 +419,19 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         起点升序排列后用 bisect 定位第一个可能与本块相交的范围，只遍历真正
         相交的部分。
         """
-        ranges = getattr(self, '_lt_ranges', None)
+        # 快照共享状态（持锁），避免与 set_lt_ranges 的异步写入竞争
+        with self._lt_lock:
+            ranges = list(getattr(self, '_lt_ranges', None) or ())
+            starts = list(getattr(self, '_lt_starts', None) or ()) if getattr(self, '_lt_starts', None) else None
+            max_len = getattr(self, '_lt_max_len', 0)
         if not ranges:
             return
         n = ctx.n
         if n <= 0:
             return
+        # 码点基准：QTextBlock.position() 是 UTF-16 偏移，需换算成码点偏移
+        base_abs = self._codepoint_block_offset()
         block_end = base_abs + n
-        starts = getattr(self, '_lt_starts', None)
-        max_len = getattr(self, '_lt_max_len', 0)
         # 需要块局部写入的区间
         local = []
         # 起点升序：候选范围必须满足 start < block_end 且 start + len > base_abs
@@ -586,25 +619,35 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             low = text.lower()
             # <script>
             if low.startswith('<script', i):
-                end = low.find('</script', i)
-                if end >= 0:
-                    self._emit_tag(ctx, i, end)
-                    # TODO(audit): [medium] 单行 <script> 内容区间应为 [标签结束, end)，此处却扫描 [end, n) 的闭合标签段，内联脚本未被 JS 高亮
-                    self._scan_c_like(ctx, end, n, JS_KEYWORDS, JS_TYPES, JS_CONST)
-                    _set(ctx, end, n, self.tag)
-                    return n
+                close = low.find('</script', i)
+                if close >= 0:
+                    gt = text.find('>', i)
+                    if gt < 0 or gt >= close:
+                        gt = i - 1  # 开标签无结束符，退化处理
+                    self._emit_tag(ctx, i, gt + 1)
+                    # 内容区间 [gt+1, close) 用 JS 高亮（原实现错扫闭合标签段）
+                    self._scan_c_like(ctx, gt + 1, close, JS_KEYWORDS, JS_TYPES, JS_CONST)
+                    close_gt = text.find('>', close)
+                    close_end = close_gt + 1 if close_gt >= 0 else n
+                    self._emit_tag(ctx, close, close_end)
+                    return close_end
                 self._emit_tag(ctx, i, n)
                 ctx.next_state = STATE_SCRIPT
                 return n
             # <style>
             if low.startswith('<style', i):
-                end = low.find('</style', i)
-                if end >= 0:
-                    self._emit_tag(ctx, i, end)
-                    # TODO(audit): [medium] 同上：单行 <style> 内容区间扫描错位（应为 [标签结束, end)），内联样式未被 CSS 高亮
-                    self._scan_css(ctx, end, n)
-                    _set(ctx, end, n, self.tag)
-                    return n
+                close = low.find('</style', i)
+                if close >= 0:
+                    gt = text.find('>', i)
+                    if gt < 0 or gt >= close:
+                        gt = i - 1  # 开标签无结束符，退化处理
+                    self._emit_tag(ctx, i, gt + 1)
+                    # 内容区间 [gt+1, close) 用 CSS 高亮（原实现错扫闭合标签段）
+                    self._scan_css(ctx, gt + 1, close)
+                    close_gt = text.find('>', close)
+                    close_end = close_gt + 1 if close_gt >= 0 else n
+                    self._emit_tag(ctx, close, close_end)
+                    return close_end
                 self._emit_tag(ctx, i, n)
                 ctx.next_state = STATE_STYLE
                 return n
@@ -645,16 +688,19 @@ class SyntaxHighlighter(QSyntaxHighlighter):
         text = ctx.text
         n = ctx.n
         if text[i] == '`':
-            # 行内代码
-            # TODO(audit): [low] 未校验围栏需 3 个反引号：单个未闭合反引号被误当围栏开启吞掉后续行，三重反引号也被拆成行内代码+围栏处理
+            # 先判断是否为三反引号围栏（```），再处理行内代码
+            if text.startswith('```', i):
+                _set(ctx, i, n, self.code)
+                ctx.next_state = STATE_CODE_FENCE
+                return n
+            # 行内代码：寻找配对反引号
             end = text.find('`', i + 1)
             if end >= 0 and '\n' not in text[i + 1:end]:
                 _set(ctx, i, end + 1, self.code)
                 return end + 1
-            # 围栏代码块（不闭合则整行延续到下一行）
-            _set(ctx, i, n, self.code)
-            ctx.next_state = STATE_CODE_FENCE
-            return n
+            # 单个未闭合反引号：仅着色自身，不吞掉后续行
+            _set(ctx, i, i + 1, self.code)
+            return i + 1
         return 0
 
     def _parse_lang_at(self, ctx, i):
@@ -1043,8 +1089,9 @@ class SyntaxHighlighter(QSyntaxHighlighter):
             if not block.isValid():
                 continue
             try:
-                # TODO(audit): [medium] 手动调用 highlightBlock() 时 currentBlock()/setFormat 仍作用于 Qt 内部当前块，高亮会作用到错误块
-                self.highlightBlock(block.text())
+                # 用 rehighlightBlock 而非手动调用 highlightBlock：手动调用时
+                # currentBlock()/setFormat 会作用到 Qt 内部的当前块，而非目标块。
+                self.rehighlightBlock(block)
             except Exception:
                 continue
 

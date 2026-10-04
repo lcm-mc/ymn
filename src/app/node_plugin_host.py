@@ -35,6 +35,7 @@ import logging
 import os
 import shutil
 import sys
+import threading
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment
 from PySide6.QtWidgets import (
@@ -105,7 +106,9 @@ _METHOD_PERMISSIONS = {
     'readFileBinary': 'filesystem',
     'writeFileBinary': 'filesystem',
     'moveFile': 'filesystem',
-    'removeFile': 'filesystem',                     # awa
+    'removeFile': 'filesystem',
+    'readFile': 'filesystem',
+    'writeFile': 'filesystem',                      # awa
                                                     #你知道吗这个项目的代码量至少在15K以上
     # UI 增强
     'openFileDialog': 'ui',
@@ -113,6 +116,15 @@ _METHOD_PERMISSIONS = {
     'inputDialog': 'ui',
     'showStatusMessage': 'ui',
     'showAlert': 'ui',
+    'showMessage': 'ui',
+    # Python 库桥（可导入任意模块/执行任意代码，等同 exec 级别风险）
+    'pyImport': 'exec',
+    'pyGetAttr': 'exec',
+    'pyCall': 'exec',
+    'pyGetAttrPath': 'exec',
+    'pyResolvePath': 'exec',
+    'pyResolvePathCall': 'exec',
+    'pyExecute': 'exec',
 }
 
 
@@ -135,8 +147,12 @@ def parse_permissions(plugin_path):
         return granted
 
     import re as _re
-    # TODO(audit): [medium] 权限正则未锚定行首/注释且扫描整个头部 8KB，插件注释/文档字符串中提及 "@permission exec" 会被误授予该权限（fail-open）
-    for m in _re.finditer(r'@permission\s+([A-Za-z_][\w]*)', head):
+    # 权限声明必须出现在行首（可带 // / # / /* / * / <!-- 等注释前缀与空白），
+    # 避免插件正文/字符串里顺带提及 "@permission exec" 就被误授予（fail-open）。
+    _perm_re = _re.compile(
+        r'(?m)^[ \t]*(?:(?://|#|/\*|\*|<!--)[ \t]*)?@permission[ \t]+([A-Za-z_][\w]*)'
+    )
+    for m in _perm_re.finditer(head):
         name = m.group(1)
         if name in VALID_PERMISSIONS:
             granted.add(name)
@@ -168,30 +184,36 @@ class _PyObjRegistry:
     def __init__(self):
         self._objs = {}
         self._next = 1
+        self._lock = threading.Lock()
 
     def store(self, obj):
-        handle = self._next
-        self._next += 1
-        self._objs[handle] = obj
-        return handle
+        with self._lock:
+            handle = self._next
+            self._next += 1
+            self._objs[handle] = obj
+            return handle
 
     def get(self, handle):
-        return self._objs.get(handle)
+        with self._lock:
+            return self._objs.get(handle)
 
     def release(self, handle):
         """释放由 handle 引用的对象。返回 True 表示该句柄原本存在。"""
-        try:
-            del self._objs[handle]
-            return True
-        except KeyError:
-            return False
+        with self._lock:
+            try:
+                del self._objs[handle]
+                return True
+            except KeyError:
+                return False
 
     def clear(self):
         """清空所有已注册的对象。"""
-        self._objs.clear()      #何意味
+        with self._lock:
+            self._objs.clear()      #何意味
 
     def __len__(self):
-        return len(self._objs)
+        with self._lock:
+            return len(self._objs)
 
 
 class NodePluginHost(QObject):
@@ -217,6 +239,7 @@ class NodePluginHost(QObject):
         self.proc.errorOccurred.connect(self._on_error)
         self._line_buffer = b''
         self._widgets = {}          # handle(int) -> Qt widget
+        self._next_handle = 1       # 控件句柄用单调递增计数，避免 id() 复用
         self._py = _PyObjRegistry()
         self._on_finish_cb = None
         self._finish_reported = False
@@ -309,10 +332,16 @@ class NodePluginHost(QObject):
         self.stop()
 
     # -- stdio -------------------------------------------------------------
+    _MAX_LINE_BUFFER = 4 * 1024 * 1024  # 单条输出上限：超过视为失控，丢弃
+
     def _on_stdout(self):
         data = bytes(self.proc.readAllStandardOutput())
-        # TODO(audit): [medium] _line_buffer 无大小上限，插件持续输出无换行数据会导致内存无限增长（DoS）
         self._line_buffer += data
+        # 防止插件持续输出无换行数据导致内存无限增长（DoS）
+        if len(self._line_buffer) > self._MAX_LINE_BUFFER:
+            logger.warning("Node 插件单条输出超过 %d 字节，已丢弃", self._MAX_LINE_BUFFER)
+            self._line_buffer = b''
+            return
         *lines, self._line_buffer = self._line_buffer.split(b'\n')
         for line in lines:
             line = line.strip()
@@ -349,11 +378,17 @@ class NodePluginHost(QObject):
                     'result': result, 'error': error})
 
     # -- 分发 --------------------------------------------------------------
-    # TODO(audit): [medium] 未校验 msg 为 dict 且 method 为字符串，非 dict/非字符串 method 会在 _on_stdout 中抛出未捕获异常（如 '_m_'+method 拼接 TypeError），中断消息处理
     def _dispatch(self, msg):
+        # 校验 msg 为 dict 且 method 为字符串，避免非 dict/非字符串 method 抛异常中断消息处理
+        if not isinstance(msg, dict):
+            logger.warning("收到非 JSON 对象的插件消息，已忽略: %r", msg)
+            return
         if msg.get('type') != 'request':
             return
         method = msg.get('method')
+        if not isinstance(method, str):
+            logger.warning("插件方法名非法，已忽略: %r", method)
+            return
         params = msg.get('params') or {}
         req_id = msg.get('id')
         # 权限校验：受保护的方法必须先由插件在头部声明对应权限
@@ -403,7 +438,6 @@ class NodePluginHost(QObject):
         logger.info("[Node插件] %s", params.get('text', ''))
         return True
 
-    # TODO(audit): [low] showMessage 未映射到 @permission ui，任意插件可无权限弹出模态对话框阻塞主线程
     def _m_showMessage(self, params):
         from PySide6.QtWidgets import QMessageBox
         level = params.get('level', 'info')
@@ -571,8 +605,10 @@ class NodePluginHost(QObject):
         # 绑定常见交互信号转发为事件：
         #   QPushButton / QCheckBox -> clicked;  QCheckBox 还可 toggled;
         #   QComboBox / QListWidget -> currentIndexChanged;  QLineEdit / QTextEdit 等 -> textChanged
-        # TODO(audit): [low] 以 id(widget) 作为控件句柄，对象释放后 id 可被复用，陈旧句柄可能指向新对象
-        base = id(widget)
+        # 控件句柄用单调递增计数而非 id(widget)：对象释放后 id 可能被复用，
+        # 陈旧句柄若指向新对象会被误操作。
+        base = self._next_handle
+        self._next_handle += 1
         if wtype in ('QPushButton', 'QCheckBox'):
             self._bind_widget_event(widget, 'clicked', 'click_' + str(base))
         if wtype == 'QCheckBox':
@@ -750,12 +786,22 @@ class NodePluginHost(QObject):
             return w.isVisible()
         if prop == 'tooltip':
             return w.toolTip()
-        # TODO(audit): [medium] getattr(w, prop) 无白名单且 callable 时直接调用，可传入 deleteLater/close 等触发任意无参方法调用
-        getter = getattr(w, 'is' + prop.capitalize(), None) or getattr(w, prop, None)
+        # 属性读取白名单：避免 getattr(w, prop) 无白名单导致插件触发
+        # deleteLater/close 等任意无参方法。
+        _allowed_get_props = {'text', 'value', 'currentText', 'currentIndex',
+                              'currentRow', 'placeholderText', 'checkable',
+                              'checked', 'readOnly'}
+        if prop not in _allowed_get_props:
+            raise ValueError('不支持的属性: %s' % prop)
+        # 布尔型属性走 is<Prop>() 约定，其余走同名属性/无参方法
+        getter = getattr(w, 'is' + prop.capitalize(), None)
         if callable(getter):
             return getter()
-        if getter is not None:
-            return getter
+        attr = getattr(w, prop, None)
+        if callable(attr):
+            return attr()
+        if attr is not None:
+            return attr
         raise ValueError('不支持的属性: %s' % prop)
 
     def _m_setWidgetChecked(self, params):
@@ -833,9 +879,19 @@ class NodePluginHost(QObject):
         webbrowser.open(url)
         return True
 
+    @staticmethod
+    def _spawn(cmd):
+        """启动外部程序并后台回收，避免长驻进程中累积僵尸进程。"""
+        import subprocess
+        import threading as _threading
+        kwargs = {'close_fds': True}
+        if os.name == 'posix':
+            kwargs['start_new_session'] = True
+        proc = subprocess.Popen(cmd, **kwargs)
+        _threading.Thread(target=proc.wait, daemon=True).start()
+
     def _m_openFile(self, params):
         """用系统默认程序打开文件 / 目录；也可用 params.app 指定程序。"""
-        import subprocess
         path = params.get('path', '')
         if not path:
             raise ValueError('缺少 path')
@@ -843,43 +899,56 @@ class NodePluginHost(QObject):
             raise FileNotFoundError('路径不存在: %s' % path)
         app = params.get('app')
         if app:
-            # TODO(audit): [low] subprocess.Popen 启动的外部进程未跟踪/回收，可能产生僵尸进程或资源泄漏
-            subprocess.Popen([str(app), path], close_fds=True)
+            self._spawn([str(app), path])
         else:
             if sys.platform.startswith('win'):
                 os.startfile(path)  # noqa
             elif sys.platform == 'darwin':
-                subprocess.Popen(['open', path], close_fds=True)
+                self._spawn(['open', path])
             else:
-                subprocess.Popen(['xdg-open', path], close_fds=True)
+                self._spawn(['xdg-open', path])
         return True
+
+    _SENSITIVE_ENV_SUBSTRINGS = (
+        'token', 'secret', 'password', 'passwd', 'credential', 'private_key',
+        'access_key', 'api_key', 'apikey', 'auth',
+    )
+
+    @classmethod
+    def _filtered_env(cls):
+        """返回过滤掉敏感键后的环境变量副本。"""
+        out = {}
+        for k, v in os.environ.items():
+            lk = k.lower()
+            if any(s in lk for s in cls._SENSITIVE_ENV_SUBSTRINGS):
+                continue
+            out[k] = v
+        return out
 
     def _m_getEnv(self, params):
         name = params.get('name')
         if name is None:
-            # TODO(audit): [low] name 省略时返回全部环境变量（含 PATH/各类 token 密钥），未做敏感信息过滤
-            return dict(os.environ)
+            # 返回全部环境变量前过滤 token/密钥等敏感信息，避免泄露
+            return self._filtered_env()
         return os.environ.get(str(name))
 
     def _m_execCommand(self, params):
-        """执行外部命令并返回 {code, stdout, stderr}。
-        支持 params.args（list）或 params.cmd（字符串，经 shell 执行）。
+        """执行外部命令并返回 {code, stdout, stderr}。仅接受 params.args（list），
+        不经 shell 解析，防止命令注入。
         """
         import subprocess
         args = params.get('args') or []
         cmd = params.get('cmd')
         timeout = params.get('timeout', 30)
         capture = bool(params.get('capture', True))
+        if cmd and not args:
+            # 不再支持经 shell 解析的命令字符串，防止命令注入；仅接受 args 列表
+            raise ValueError('execCommand 仅支持 args 列表形式（不接受 cmd 字符串，防止命令注入）')
+        if not args:
+            raise ValueError('缺少 args')
         try:
-            # TODO(audit): [medium] cmd 经 shell=True 原样执行存在命令注入风险，应仅保留 args 列表形式或严格校验 shell 命令
-            if cmd:
-                p = subprocess.run(cmd, shell=True, capture_output=capture,
-                                   text=True, timeout=timeout, close_fds=True)
-            else:
-                if not args:
-                    raise ValueError('缺少 args 或 cmd')
-                p = subprocess.run([str(a) for a in args], capture_output=capture,
-                                   text=True, timeout=timeout, close_fds=True)
+            p = subprocess.run([str(a) for a in args], capture_output=capture,
+                               text=True, timeout=timeout, close_fds=True)
             return {
                 'code': p.returncode,
                 'stdout': p.stdout if capture else '',
@@ -1023,7 +1092,6 @@ class NodePluginHost(QObject):
         使用独立标记键 __py_obj__ 以避免与普通 dict 结果混淆。"""
         return {'__py_obj__': True, '__py_handle__': handle, '__py_name__': name}
 
-    # TODO(audit): [high] pyImport 未受任何 @permission 保护，可导入 os/subprocess 等模块执行任意命令，绕过 @permission exec
     def _m_pyImport(self, params):
         import importlib
         module_name = params.get('module')
@@ -1034,31 +1102,60 @@ class NodePluginHost(QObject):
         return self._py_handle_result(self._py.store(mod), module_name)
 
     def _m_pyGetAttr(self, params):
-        import builtins
         obj = self._py.get(params.get('handle'))
         if obj is None:
             raise ValueError('无效 Python 句柄')
         name = params.get('name')
+        # 拒绝下划线开头（含 dunder/私有）的属性，防止经 __class__/__subclasses__/__globals__ 逃逸
+        if not isinstance(name, str) or not name or name.startswith('_'):
+            raise AttributeError('禁止访问受限属性 %s' % name)
         try:
-            # TODO(audit): [medium] getattr 无属性白名单且特判 __import__，可经 __class__/__subclasses__/__globals__ 逃逸到任意导入与 RCE（_resolve_py_path 同）
-            attr = builtins.__import__ if name == '__import__' else getattr(obj, name)
+            attr = getattr(obj, name)
         except AttributeError:
             raise AttributeError('Python 对象无属性 %s' % name)
         return self._py_handle_result(self._py.store(attr), name)
 
-    # TODO(audit): [medium] pyCall 在 Qt 主线程同步执行 obj(*resolved) 且无超时，插件代码阻塞/死循环会冻结整个 GUI；伪造 __py_handle__ 会传入 None
+    _PY_CALL_TIMEOUT = 5  # 秒
+
+    def _call_with_timeout(self, func):
+        """在工作线程执行 func 并限时等待，避免插件代码阻塞/死循环冻结 GUI。"""
+        box = {}
+
+        def _run():
+            try:
+                box['value'] = func()
+            except BaseException as e:
+                box['error'] = e
+
+        t = threading.Thread(target=_run, daemon=True)
+        t.start()
+        t.join(self._PY_CALL_TIMEOUT)
+        if t.is_alive():
+            raise TimeoutError('Python 调用超时（>%ss），已放弃等待' % self._PY_CALL_TIMEOUT)
+        if 'error' in box:
+            raise box['error']
+        return box.get('value')
+
+    def _resolve_py_args(self, args):
+        """把 {__py_handle__:n} 参数解析为已注册对象；无效句柄抛错而非静默传 None。"""
+        resolved = []
+        for a in args:
+            if isinstance(a, dict) and a.get('__py_handle__') is not None:
+                obj = self._py.get(a['__py_handle__'])
+                if obj is None:
+                    raise ValueError('无效 Python 句柄: %r' % a['__py_handle__'])
+                resolved.append(obj)
+            else:
+                resolved.append(a)
+        return resolved
+
     def _m_pyCall(self, params):
         obj = self._py.get(params.get('handle'))
         if obj is None:
             raise ValueError('无效 Python 句柄')
-        args = params.get('args') or []
-        resolved = []
-        for a in args:
-            if isinstance(a, dict) and a.get('__py_handle__') is not None:
-                resolved.append(self._py.get(a['__py_handle__']))
-            else:
-                resolved.append(a)
-        result = obj(*resolved)
+        resolved = self._resolve_py_args(params.get('args') or [])
+        # 后台限时执行，避免在 Qt 主线程同步运行插件代码导致界面冻结
+        result = self._call_with_timeout(lambda: obj(*resolved))
         if callable(result):
             # 可调用对象：返回句柄，Node 侧生成代理以便继续取属性 / 调用
             return self._py_handle_result(self._py.store(result))
@@ -1071,17 +1168,17 @@ class NodePluginHost(QObject):
         return self._py.release(handle)
 
     def _resolve_py_path(self, handle, path):
-        """沿 path（属性名列表）从 handle 对象逐级取属性，返回末级对象。
-        支持 __import__ 以便动态导入。"""
-        import builtins
+        """沿 path（属性名列表）从 handle 对象逐级取属性，返回末级对象。"""
         obj = self._py.get(handle)
         if obj is None:
             raise ValueError('无效 Python 句柄')
         for name in (path or []):
             if not name:
                 continue
+            if str(name).startswith('_'):
+                raise AttributeError('禁止访问受限属性 %s' % name)
             try:
-                obj = builtins.__import__ if name == '__import__' else getattr(obj, name)
+                obj = getattr(obj, name)
             except AttributeError:
                 raise AttributeError('Python 对象无属性 %s' % name)
         return obj
@@ -1104,23 +1201,25 @@ class NodePluginHost(QObject):
         obj = self._resolve_py_path(params.get('handle'), params.get('path') or [])
         if not callable(obj):
             raise TypeError('Python 对象不可调用')
-        args = params.get('args') or []
-        resolved = []
-        for a in args:
-            if isinstance(a, dict) and a.get('__py_handle__') is not None:
-                resolved.append(self._py.get(a['__py_handle__']))
-            else:
-                resolved.append(a)
-        result = obj(*resolved)
+        resolved = self._resolve_py_args(params.get('args') or [])
+        result = self._call_with_timeout(lambda: obj(*resolved))
         if callable(result):
             return self._py_handle_result(self._py.store(result))
         return result
 
 
-    # TODO(audit): [high] pyExecute 未受任何 @permission 保护且无沙箱，任意插件可直接 exec 任意 Python 代码，完全绕过 exec/filesystem 权限模型
+    @staticmethod
+    def _restricted_builtins():
+        """供 pyExecute 使用的受限内置：屏蔽直接导入/打开/执行原语。"""
+        import builtins
+        forbidden = {'__import__', 'open', 'eval', 'exec', 'compile', 'input',
+                     'breakpoint'}
+        return {k: v for k, v in builtins.__dict__.items() if k not in forbidden}
+
     def _m_pyExecute(self, params):
         code = params.get('code', '')
-        g = {}
+        # 受限执行环境：屏蔽 __import__/open/eval/exec 等，作为权限 gate 之外的纵深防御
+        g = {'__builtins__': self._restricted_builtins()}
         try:
             exec(code, g)
             if '_result' in g:
@@ -1146,7 +1245,6 @@ class NodePluginHost(QObject):
             return True
         return False
 
-    # TODO(audit): [high] readFile 未映射到 @permission filesystem，任意插件可无权限读取任意路径文件（配置/密钥），存在越权读取与路径穿越
     def _m_readFile(self, params):
         path = params.get('path', '')
         if not path:
@@ -1154,7 +1252,6 @@ class NodePluginHost(QObject):
         with open(path, 'r', encoding='utf-8') as f:
             return f.read()
 
-    # TODO(audit): [high] writeFile 未映射到 @permission filesystem，任意插件可无权限覆盖/写入任意路径文件，绕过 filesystem 权限模型
     def _m_writeFile(self, params):
         path = params.get('path', '')
         if not path:

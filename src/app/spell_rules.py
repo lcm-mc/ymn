@@ -85,14 +85,13 @@ EN_US_RULES = [
     (r"\bshouldnt\b", "shouldn't"), (r"\bwouldnt\b", "wouldn't"),
     (r"\bcouldnt\b", "couldn't"), (r"\bhavent\b", "haven't"),
     (r"\bhasnt\b", "hasn't"), (r"\bwasnt\b", "wasn't"), (r"\bwerent\b", "weren't"),
-    # TODO(audit): [low] \bim\b(?!\s) 否定前瞻方向相反，恰好排除 "im going" 等最常见的应提示 "I'm" 的场景
-    (r"\bdidnt\b", "didn't"), (r"\bitll\b", "it'll"), (r"\bim\b(?!\s)", "I'm"),
+    (r"\bdidnt\b", "didn't"), (r"\bitll\b", "it'll"), (r"\bim\b", "I'm"),
     # 易混淆词（上下文模式，低误报）
     (r"\byour\s+(?:is|are|was|were|have|has|had|will|would|can|could|should|do|does|did|going)\b", "you're"),
     (r"\btheir\s+(?:is|are|was|were|have|has|had|going|not)\b", "they're"),
-    # TODO(audit): [low] "it's a/the/my..." 与 "who's a/the..." 是正确缩写却被建议改成 its/whose，仅 "own" 才是物主格，误报正确用法
-    (r"\bit's\s+(?:a|an|the|my|your|his|her|our|their|own)\b", "its"),
-    (r"\bwho's\s+(?:a|an|the|my|your|his|her|our|their|own)\b", "whose"),
+    # 仅 "own" 为物主格（"its own"/"whose own"）；"it's a/the/my..." 与 "who's a/the..." 是正确的缩写
+    (r"\bit's\s+own\b", "its"),
+    (r"\bwho's\s+own\b", "whose"),
 ]
 
 # 英式（en-UK）特有：美式拼写提示（错误写法, 英式正确写法）

@@ -58,7 +58,9 @@ def main():
         import signal
         fh_path = os.path.join(log_dir, 'faulthandler.log')
         fh_file = open(fh_path, 'a', buffering=1, encoding='utf-8')
-        # TODO(audit): [low] fh_file 生命周期与进程一致且从未显式 close()，依赖进程退出时释放；可在退出前关闭以避免句柄泄漏
+        # 注册退出时显式关闭，避免句柄泄漏（而非仅依赖进程退出释放）
+        import atexit
+        atexit.register(lambda: fh_file.close() if not fh_file.closed else None)
         faulthandler.enable(file=fh_file)
         try:
             # 尝试注册 SIGSEGV/SIGFPE 等信号的处理
@@ -89,9 +91,14 @@ def main():
     file_to_open = None
     logging.info("检查命令行参数")
     if len(sys.argv) > 1:
-        logging.info(f"命令行参数传入文件: {sys.argv[1]}")
-        file_to_open = sys.argv[1]  # 获取第一个参数作为文件路径
-        # TODO(audit): [low] 未校验命令行参数是否为合法文件路径（目录/开关/带引号路径均可能被误传），建议打开前做 os.path.isfile 校验与去引号
+        arg = sys.argv[1]
+        logging.info(f"命令行参数传入文件: {arg}")
+        # 去引号并校验确为存在的文件（目录/开关/不存在路径会被忽略）
+        candidate = str(arg).strip().strip('"').strip("'") if arg is not None else ''
+        if candidate and os.path.isfile(candidate):
+            file_to_open = candidate
+        else:
+            logging.warning("命令行参数不是有效文件路径，已忽略: %r", arg)
     #这官方魔怔了，是个魔方
 
 

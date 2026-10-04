@@ -26,13 +26,13 @@
 
 
 /* ---------- 权限声明区：把你要用的权限逐个列出 ----------
-   编辑器基础 API 与 pyImport 等默认开放，无需声明。
+   编辑器基础 API 默认开放；pyImport/pyCall/pyExecute 等 Python 库桥现在需要 @permission exec。
    以下权限按需声明（不声明则对应 API 会被主进程拒绝）：
  */
 // @permission config        // getConfig / setConfig / getRecentFiles
 // @permission clipboard     // clipboardRead / clipboardWrite
 // @permission env           // getEnv
-// @permission exec          // execCommand（高权限：可执行外部命令）
+// @permission exec          // execCommand / pyImport / pyCall / pyExecute（高权限）
 // @permission filesystem    // listDir / readFileBinary / writeFileBinary / appendFile / …
 // @permission open          // openUrl / openFile
 // @permission ui            // openFileDialog / saveFileDialog / inputDialog / showStatusMessage / showAlert

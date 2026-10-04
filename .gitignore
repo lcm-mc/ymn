@@ -8,6 +8,7 @@ __pycache__
 .gitignore.tmp
 config.json
 src/pack
+src/pi.txt
 #awa
 *.log
 src/log

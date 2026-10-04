@@ -94,8 +94,11 @@ def load_plugins(app=None) -> List[str]:
     loaded = config_manager.get('loaded_plugins', []) or []
     applied = []
     combined_qss = ''
-    for fname in loaded:
-        # TODO(audit): [low] fname 直接来自配置 loaded_plugins 未做 basename 归一化，含 ../ 的条目可路径穿越读取任意 .qss 文件
+    for fname_raw in loaded:
+        # 归一化为 basename，防止配置里含 ../ 的条目路径穿越读取任意文件
+        fname = os.path.basename(str(fname_raw))
+        if not fname:
+            continue
         path = os.path.join(PLUGINS_DIR, fname)
         if not os.path.exists(path):
             logger.warning('已配置但找不到插件文件，跳过: %s', path)

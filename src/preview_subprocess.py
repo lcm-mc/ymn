@@ -12,6 +12,7 @@
 import sys
 import os
 import time
+import logging
 
 # 尝试导入 PySide6 WebEngine，回退到 QTextBrowser
 from PySide6.QtWidgets import QApplication, QTextBrowser
@@ -26,6 +27,7 @@ from PySide6.QtCore import QTimer
 # 你猜为啥这文件用PyCharm打开全是报错但是真用的时候没事？
 # 英文Pycharm眼瞎
 from language_manager import get_language_manager
+from app.html_sanitize import sanitize_html
 
 def _ui_t(*keys, default=None, **kwargs):
     """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
@@ -56,11 +58,11 @@ def main(html_path):
             if os.path.exists(html_path):
                 with open(html_path, 'r', encoding='utf-8') as f:
                     content = f.read()
-                # TODO(audit): [medium] 未消毒的 HTML 直接渲染进 QWebEngineView，文件中的 <script> 会在预览进程内执行
-                view.setHtml(content)
-        # TODO(audit): [low] 静默吞掉读取/解码错误（含主进程写入时的部分读取），预览失败无任何日志
+                # 消毒后再渲染：去除 <script> 与内联事件，避免在预览进程内执行脚本
+                view.setHtml(sanitize_html(content))
         except Exception:
-            pass
+            # 记录读取/解码错误（含主进程写入时的部分读取），便于排查预览失败
+            logging.exception("预览子进程读取/渲染失败: %s", html_path)
 
     timer = QTimer()
     timer.timeout.connect(reload)

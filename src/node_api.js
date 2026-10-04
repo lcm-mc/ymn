@@ -32,15 +32,26 @@ const readline = require('readline');
 const pending = new Map();
 let nextId = 1;
 
+const RPC_TIMEOUT_MS = 30000;  // 主进程 30s 不响应即拒绝
+const MAX_PENDING = 1000;      // pending 上限，超出即拒绝（防内存泄漏/DoS）
+
 function sendRaw(msg) {
   process.stdout.write(JSON.stringify(msg) + '\n');
 }
 
 function rpc(method, params) {
   return new Promise((resolve, reject) => {
+    if (pending.size >= MAX_PENDING) {
+      reject(new Error('yunmo bridge: too many pending requests'));
+      return;
+    }
     const id = nextId++;
-    // TODO(audit): [medium] rpc 无超时且 pending 无上限，主进程不响应时 Promise 永久挂起、pending 持续增长（内存泄漏/DoS）
-    pending.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      if (pending.delete(id)) {
+        reject(new Error('yunmo bridge: rpc timeout for ' + method));
+      }
+    }, RPC_TIMEOUT_MS);
+    pending.set(id, { resolve, reject, timer });
     sendRaw({ type: 'request', id, method, params: params || {} });
   });
 }
@@ -58,6 +69,7 @@ rl.on('line', (line) => {
     const rec = pending.get(msg.id);
     if (!rec) return;
     pending.delete(msg.id);
+    if (rec.timer) clearTimeout(rec.timer);
     if (msg.ok) rec.resolve(msg.result);
     else rec.reject(new Error(String(msg.error || 'yunmo bridge error')));
   } else if (msg && msg.type === 'event') {
@@ -84,6 +96,16 @@ rl.on('line', (line) => {
     }
   }
 });
+
+// 校验事件名：仅接受安全字符串，避免 __proto__/constructor 等原型链键
+function isValidEventName(name) {
+  return typeof name === 'string' &&
+         name.length > 0 &&
+         name.length <= 128 &&
+         name !== '__proto__' &&
+         name !== 'constructor' &&
+         name !== 'prototype';
+}
 
 // ---------------------------------------------------------------------------
 // 面向插件的公开 API
@@ -133,13 +155,18 @@ const bridge = (globalThis.yunmo = {
 
   // ---- 事件监听（主进程主动推送，例如控件点击） ----
   on: (name, handler) => {
-    // TODO(audit): [low] 事件名未校验，name 为 __proto__/constructor 时会读写原型链属性，导致异常或原型污染
-    bridge._events[name] = bridge._events[name] || [];
+    if (!isValidEventName(name)) {
+      return Promise.reject(new Error('yunmo bridge: invalid event name'));
+    }
+    if (!Object.prototype.hasOwnProperty.call(bridge._events, name)) {
+      bridge._events[name] = [];
+    }
     bridge._events[name].push(handler);
     return rpc('subscribeEvent', { name }).then(() => undefined);
   },
   // 移除某个事件监听（可选：注册时的 handler 引用）
   off: (name, handler) => {
+    if (!isValidEventName(name)) return;
     const arr = bridge._events[name];
     if (!arr) return;
     if (typeof handler === 'function') {
@@ -186,8 +213,7 @@ const bridge = (globalThis.yunmo = {
   getPluginInfo: () => rpc('getPluginInfo', {}),
   getLanguage: () => rpc('getLanguage', {}),
 
-  // ---- 文件读写（经由主进程，跨平台） ----
-  // TODO(audit): [low] readFile/writeFile 未要求 @permission filesystem，且无路径限制，可无权限读写任意文件（主进程侧亦未校验）
+  // ---- 文件读写（经由主进程，跨平台；主进程侧要求 @permission filesystem） ----
   readFile: (path) => rpc('readFile', { path: String(path) }),
   writeFile: (path, content) => rpc('writeFile', { path: String(path), content: String(content) }),
 
@@ -240,20 +266,22 @@ const bridge = (globalThis.yunmo = {
 //   - 方法调用：await proxy.method(args)  -> 沿 path 解析后调用
 //   - 属性取值：await proxy.attr         -> 走 thenable，沿 path 解析取值
 //   - 直接调用：proxy(args)（path 为空）   -> 调用对象本身
+// 代理 -> {handle, path} 的元数据映射：不再把 _handle/_path 暴露成代理上的属性，
+// 避免插件读取句柄并伪造 {__py_handle__:n} 枚举任意已注册对象。
+const proxyMeta = new WeakMap();
+
 function makePyProxy(handle, path) {
   path = path || [];
-  const proxy = new Proxy(function pyCallable() {
+  const target = function pyCallable() {
     const args = sanitizePyArgs(Array.prototype.slice.call(arguments));
     if (path.length === 0) {
       // 调用对象本身
       return bridge.pyCall(handle, args).then(unwrapPyResult);
     }
     return rpc('pyResolvePathCall', { handle, path, args }).then(unwrapPyResult);
-  }, {
+  };
+  const proxy = new Proxy(target, {
     get(t, name) {
-      // TODO(audit): [low] 暴露 _handle/_path，插件可读取句柄并伪造 {__py_handle__:n} 引用任意已注册对象（配合递增句柄可枚举）
-      if (name === '_handle') return handle;
-      if (name === '_path') return path.slice();
       if (name === 'then') {
         // 根代理（path 为空）不可被当作 thenable，避免 Promise 决议时对它做
         // then 吸收（assimilate）而出错。成员代理（path 非空）作为 thenable，
@@ -275,6 +303,7 @@ function makePyProxy(handle, path) {
       return target.apply(this, args);
     },
   });
+  proxyMeta.set(proxy, { handle, path });
   return proxy;
 }
 
@@ -282,10 +311,9 @@ function makePyProxy(handle, path) {
 // 直接 python 代理（根句柄 path 为空）-> { '__py_handle__': ... }；其余原样返回。
 function sanitizePyArgs(args) {
   return args.map((a) => {
-    if (typeof a === 'function' && a &&
-        typeof a._handle === 'number' &&
-        Array.isArray(a._path) && a._path.length === 0) {
-      return { __py_handle__: a._handle };
+    const meta = (typeof a === 'function') ? proxyMeta.get(a) : undefined;
+    if (meta && meta.path.length === 0) {
+      return { __py_handle__: meta.handle };
     }
     return a;
   });

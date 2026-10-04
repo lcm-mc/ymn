@@ -837,8 +837,11 @@ class SettingsDialog(QDialog):
         self.chk_syntax_check.setChecked(bool(config_manager.get('syntax_checking_enabled', True)))
         self.chk_autosave.setChecked(bool(config_manager.get('auto_save_enabled', False)))
         self.chk_backup.setChecked(bool(config_manager.get('backup_enabled', True)))
-        # TODO(audit): [low] 配置项若被手工改为非数字（或 None），int() 会抛 ValueError/TypeError，导致设置窗口初始化失败
-        self.spin_interval.setValue(int(config_manager.get('auto_save_interval', 300)))
+        try:
+            interval = int(config_manager.get('auto_save_interval', 300))
+        except (TypeError, ValueError):
+            interval = 300
+        self.spin_interval.setValue(interval)
 
     def save_misc_options(self):
         config_manager.set('syntax_highlighting_enabled', self.chk_syntax_highlight.isChecked())

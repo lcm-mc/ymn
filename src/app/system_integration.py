@@ -32,6 +32,26 @@ def _ui_t(*keys, default=None, **kwargs):
         return default or '.'.join(keys)
 
 
+def _delete_registry_tree(parent, sub_key):
+    """递归删除含子键的注册表键（winreg.DeleteKey 无法删除含子键的键）。"""
+    import winreg
+    try:
+        with winreg.OpenKey(parent, sub_key, 0,
+                            winreg.KEY_READ | winreg.KEY_WRITE) as key:
+            while True:
+                try:
+                    child = winreg.EnumKey(key, 0)
+                    _delete_registry_tree(key, child)
+                except OSError:
+                    break
+    except FileNotFoundError:
+        return
+    try:
+        winreg.DeleteKey(parent, sub_key)
+    except (FileNotFoundError, OSError):
+        pass
+
+
 class SystemIntegration:
     """
     系统集成类，处理跨平台的文件关联功能
@@ -63,9 +83,8 @@ class SystemIntegration:
             # 获取当前执行文件路径
             exe_path = os.path.abspath(sys.argv[0])
             if getattr(sys, 'frozen', False):
-                # 如果是打包后的exe文件
-                exe_path = sys.executable
-                #写完这条，整个项目就都是猎奇注释了
+                # 如果是打包后的exe文件：加引号，路径含空格时不被截断
+                exe_path = f'"{sys.executable}"'
             else:
                 # 如果是Python脚本
                 exe_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "main.py")
@@ -97,7 +116,6 @@ class SystemIntegration:
                 # 注册打开命令
                 command_path = f"Software\\Classes\\{file_type}\\shell\\open\\command"
                 with winreg.CreateKey(winreg.HKEY_CURRENT_USER, command_path) as key:
-                    # TODO(audit): [low] 冻结版 exe_path 未加引号，路径含空格时注册的打开命令被 Windows 截断，文件关联失效
                     winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f'{exe_path} "%1"')
                 
                 # 设置图标（可选）
@@ -112,9 +130,8 @@ class SystemIntegration:
                 open_with_ext_path = f"{open_with_path}\\{ext}\\OpenWithList"
                 try:
                     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, open_with_ext_path) as key:
-                        # 添加应用到打开方式列表
-                        # TODO(audit): [low] 脚本模式下 basename(exe_path).split('"')[1] 恒为空字符串，冻结模式下用完整路径作值名，OpenWithList 值名错误
-                        window_title = os.path.basename(exe_path).split('"')[1] if '"' in exe_path else exe_path
+                        # 添加应用到打开方式列表：值名用可执行文件名（稳定、非空）
+                        window_title = os.path.basename(sys.executable) or 'yunmo-note'
                         winreg.SetValueEx(key, window_title, 0, winreg.REG_SZ, "")
                 except:
                     pass  # 忽略错误
@@ -229,8 +246,8 @@ class SystemIntegration:
             
             # 获取Python解释器路径
             python_executable = sys.executable
-            # TODO(audit): [medium] current_dir 已是 src 目录，再拼 "src" 得到 src/src/main.py（实际为 src/main.py），生成的 .desktop Exec 指向不存在的路径
-            main_py_path = os.path.join(current_dir, "src", "main.py")
+            # current_dir 已是 src 目录，main.py 就在其下
+            main_py_path = os.path.join(current_dir, "main.py")
             main_py_path = os.path.abspath(main_py_path)
             
             # 创建.desktop文件内容
@@ -255,11 +272,10 @@ StartupNotify=true
             
             # 更新桌面数据库
             try:
-                # TODO(audit): [medium] 仅捕获 CalledProcessError，命令不存在时抛 FileNotFoundError 会跳出外层 try 并 return False，MIME 注册被跳过（下方 update-mime-database 同理）
                 subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")], 
                              check=True, capture_output=True)
-            except subprocess.CalledProcessError:
-                # 如果命令不存在，忽略错误
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                # 命令失败或不存在时忽略，避免中断 MIME 注册
                 pass
             
             # 注册MIME类型
@@ -299,8 +315,8 @@ StartupNotify=true
             try:
                 subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")], 
                              check=True, capture_output=True)
-            except subprocess.CalledProcessError:
-                # 如果命令不存在，忽略错误
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                # 命令失败或不存在时忽略
                 pass
             
             return True
@@ -341,11 +357,10 @@ StartupNotify=true
                 try:
                     # 删除扩展名关联
                     winreg.DeleteKey(winreg.HKEY_CURRENT_USER, f"Software\\Classes\\{ext}")
-                    # 删除文件类型定义
-                    # TODO(audit): [medium] DeleteKey 无法删除含子键的键（file_type 下有 shell/DefaultIcon 子键），抛 OSError 未被 except FileNotFoundError 捕获，注销中断且后续扩展名不再处理
-                    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, f"Software\\Classes\\{file_type}")
-                except FileNotFoundError:
-                    # 如果键不存在，跳过
+                    # 文件类型键含 shell/DefaultIcon 子键，需递归删除
+                    _delete_registry_tree(winreg.HKEY_CURRENT_USER, f"Software\\Classes\\{file_type}")
+                except (FileNotFoundError, OSError):
+                    # 键不存在或无法删除时跳过，避免注销中断后续扩展名
                     pass
             
             return True
@@ -390,16 +405,16 @@ StartupNotify=true
             try:
                 subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")], 
                              check=True, capture_output=True)
-            except subprocess.CalledProcessError:
-                # 如果命令不存在，忽略错误
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                # 命令失败或不存在时忽略
                 pass
             
             # 更新MIME数据库
             try:
                 subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")], 
                              check=True, capture_output=True)
-            except subprocess.CalledProcessError:
-                # 如果命令不存在，忽略错误
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                # 命令失败或不存在时忽略
                 pass
             
             return True

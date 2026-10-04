@@ -20,7 +20,40 @@ import os
 import logging
 import threading
 from logging.handlers import RotatingFileHandler
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, QObject, Signal
+
+
+# 跨线程把「首次轮询」安全排队到主线程的单例 QObject。
+# QTimer.singleShot 必须在含事件循环的线程调用；用信号（跨线程自动 QueuedConnection）
+# 把轮询起点抛回主线程，其后 QTimer 都在主线程事件循环里续跑，避免后台线程调用时永不触发。
+class _MainThreadScheduler(QObject):
+    _invoke = Signal(object)
+
+    def __init__(self):
+        super().__init__()
+        # 必须连接实例方法（而非静态方法/普通函数）：这样接收方是 QObject（本对象），
+        # 跨线程 emit 时才会以 QueuedConnection 回到本对象所属的主线程执行。
+        self._invoke.connect(self._run)
+
+    def _run(self, fn):
+        try:
+            fn()
+        except Exception:
+            logging.exception("主线程调度回调执行失败")
+
+
+_scheduler = None
+_scheduler_lock = threading.Lock()
+
+
+def _get_scheduler():
+    """惰性创建主线程调度器（保证首次创建发生在 GUI 主线程）。"""
+    global _scheduler
+    if _scheduler is None:
+        with _scheduler_lock:
+            if _scheduler is None:
+                _scheduler = _MainThreadScheduler()
+    return _scheduler
 
 
 #  帮助在后台运行阻塞任务并将结果传回主线程
@@ -29,7 +62,9 @@ def run_in_background(func, on_done=None, on_error=None):
     可读性？不存在的
     """
     result = {'res': None, 'err': None}
-    # TODO(audit): [low] result 字典在工作线程与主线程间无锁共享，虽在 CPython/GIL 下通常安全，但跨实现存在数据竞争；建议用 queue.Queue 或 threading.Event 传递结果
+    # 用 Event 作为「工作线程完成」的同步点：done.set() 与 done.is_set() 提供
+    # 内存屏障，主线程读到已完成后才安全读取 result，避免跨线程数据竞争。
+    done = threading.Event()
 
     def _worker():              # 何意味
         try:
@@ -37,12 +72,14 @@ def run_in_background(func, on_done=None, on_error=None):
         except Exception as e:
             logging.exception("后台任务发生异常")
             result['err'] = e
+        finally:
+            done.set()
 
     t = threading.Thread(target=_worker, daemon=True)
     t.start()
 
     def _poll():
-        if t.is_alive():
+        if not done.is_set():
             QTimer.singleShot(50, _poll)
             return
         if result.get('err') and on_error:
@@ -57,8 +94,8 @@ def run_in_background(func, on_done=None, on_error=None):
                 except Exception:
                     logging.exception("on_done 回调执行时发生异常")
 
-    # TODO(audit): [medium] QTimer.singleShot 必须从 GUI 主线程调用；若 run_in_background 在后台线程被调用，轮询定时器不会触发，导致 on_done/on_error 永不执行
-    QTimer.singleShot(50, _poll)
+    # 经主线程单例信号把首次轮询排队到主线程事件循环执行
+    _get_scheduler()._invoke.emit(_poll)
     return t
 
 def clear_log_files(log_dir):

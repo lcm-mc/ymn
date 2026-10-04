@@ -18,6 +18,7 @@ limitations under the License.
 
 import json
 import os
+import sys
 import copy
 import logging
 import tempfile
@@ -108,9 +109,8 @@ class ConfigManager:
                     raise
                 logging.debug("配置已保存: %s", self.config_file_path)
                 return True
-            # TODO(audit): [medium] 仅捕获 IOError：json.dump 遇到不可序列化值会抛 TypeError（未被捕获，会在后台线程崩溃）；print 与 logging 混用，建议统一用 logging
-            except IOError as e:
-                print(f"无法保存配置文件: {e}")
+            # 捕获 OSError（含 IOError）与 TypeError（不可序列化值），避免后台线程崩溃
+            except (OSError, TypeError) as e:
                 logging.error("保存配置失败: %s", e)
                 return False
 
@@ -119,8 +119,11 @@ class ConfigManager:
         获取配置值
         """
         with self._lock:
-            # TODO(audit): [low] 直接返回内部可变对象（如 recent_files/supported_formats 列表），调用方就地修改会污染内部状态；建议返回 copy.deepcopy
-            return self.config.get(key, default)
+            value = self.config.get(key, default)
+            # 可变对象返回深拷贝，避免调用方就地修改污染内部状态
+            if isinstance(value, (dict, list, set)):
+                return copy.deepcopy(value)
+            return value
     
     def set(self, key: str, value: Any) -> bool:
         """
@@ -161,6 +164,22 @@ class ConfigManager:
                                                                             #不嘻嘻
 
 
-# 创建全局配置实例
-# TODO(audit): [medium] 默认 config.json 为相对路径，依赖进程 CWD（源码运行/打包运行/插件子进程 CWD 不同时配置会落到不同文件）；建议改为基于 __file__ 或 QStandardPaths 的绝对路径
-config_manager = ConfigManager()
+def _default_config_path() -> str:
+    """返回默认配置文件的绝对路径，不依赖进程 CWD。"""
+    override = os.environ.get("YUNMO_CONFIG_PATH")
+    if override:
+        return os.path.abspath(override)
+    try:
+        # 源码树布局：src/config.json（本文件位于 src/app/）。
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        # 打包后 __file__ 位于应用内部目录，回退到可执行文件所在目录，
+        # 避免把配置写进打包临时目录。
+        if getattr(sys, 'frozen', False):
+            base = os.path.dirname(sys.executable)
+    except Exception:
+        base = os.getcwd()
+    return os.path.join(base, 'config.json')
+
+
+# 创建全局配置实例（默认路径基于源码位置，避免不同 CWD 下配置散落多处）
+config_manager = ConfigManager(_default_config_path())

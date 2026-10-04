@@ -166,7 +166,11 @@ class LanguageManager:
         返回：
             bool: 加载成功返回 True，否则返回 False
         """
-        # TODO(audit): [low] load_language 未校验 language_code（仅 change_language 校验），传入含 ../ 的值可路径穿越读取任意 .json
+        # 校验 language_code：拒绝含路径分隔符/父目录标记的值，防止路径穿越读取任意 .json
+        if not isinstance(language_code, str) or not language_code or \
+                os.path.basename(language_code) != language_code:
+            logging.warning("非法的语言代码被拒绝: %r", language_code)
+            return False
         lang_file = os.path.join(self.lang_dir, f'{language_code}.json')
         
         if not os.path.exists(lang_file):
@@ -221,9 +225,8 @@ class LanguageManager:
             str: 格式化后的文本
         """
         try:
-            # TODO(audit): [low] str.format 的占位符 {} 无实参时抛 IndexError，仅捕获 KeyError/ValueError 不够，异常会向上冒泡
             return text.format(**kwargs)
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, IndexError, AttributeError):
             return text
     
     def t(self, *keys, default=None, **kwargs) -> str:

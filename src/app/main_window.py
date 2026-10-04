@@ -419,8 +419,22 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes)
             if res == QMessageBox.StandardButton.Yes:
-                # TODO(audit): [high] saveFile() 是后台异步保存，随后立即 removeTab/deleteLater；保存可能未落盘即销毁编辑器，后台线程会访问已删除对象
-                self.saveFile()
+                # 同步保存到落盘后再关闭标签，避免后台异步保存与 removeTab/deleteLater
+                # 竞争（后台线程访问已删除对象 / 数据未落盘）。
+                path = getattr(editor, 'current_file_path', '') or ''
+                if not path:
+                    file_path, _ = QFileDialog.getSaveFileName(
+                        self, self.lang_mgr.t('dialogs', 'save_file'), '',
+                        self._getFileFilters())
+                    if not file_path:
+                        return  # 用户取消另存为 → 放弃关闭
+                    path = file_path
+                if not editor.save_file(path):
+                    QMessageBox.warning(
+                        self, self.lang_mgr.t('messages', 'warning', default='警告'),
+                        self.lang_mgr.t('messages', 'file_save_failed', default='保存文件失败'))
+                    return  # 保存失败 → 不关闭
+                editor.current_file_path = path
         page = self.tabs.widget(idx)
         self.tabs.removeTab(idx)
         if page is not None:
@@ -1204,18 +1218,25 @@ class MainWindow(QMainWindow):
 
         self.current_file_path = path
 
-        # TODO(audit): [medium] _save 在后台线程调用 editor.save_file()，其内部访问 toPlainText()/document().setModified() 等 Qt 对象，跨线程操作 GUI 有崩溃风险
-        def _save():
-            return editor.save_file()
+        # 主线程先捕获文档状态（toPlainText/isModified 等 GUI 访问），后台仅做文件 I/O
+        try:
+            state = editor._capture_save_state()
+        except Exception as e:
+            QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e))
+            return
 
-        def _on_done(result):
-            if result:
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=path))
-                self._update_active_tab_title(editor)
-                self._update_window_title_from_state()
-                logging.info(f"文件已保存: {path}")
-            else:
-                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
+        def _save():
+            return editor._write_save_state(path, state)
+
+        def _on_done(wrote_doc):
+            try:
+                editor._finalize_save(wrote_doc)
+            except Exception:
+                logging.exception('保存后更新文档状态失败')
+            self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=path))
+            self._update_active_tab_title(editor)
+            self._update_window_title_from_state()
+            logging.info(f"文件已保存: {path}")
 
         run_in_background(_save, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
@@ -1233,35 +1254,42 @@ class MainWindow(QMainWindow):
         if not file_path:
             return
 
-        # TODO(audit): [medium] _save 在后台线程调用 editor.save_file()，其内部访问 toPlainText()/document().setModified() 等 Qt 对象，跨线程操作 GUI 有崩溃风险
-        def _save():
-            return editor.save_file(file_path)
+        # 主线程先捕获文档状态，后台仅做文件 I/O
+        try:
+            state = editor._capture_save_state()
+        except Exception as e:
+            QMessageBox.critical(self, self.lang_mgr.t('messages', 'error', default='错误'), str(e))
+            return
 
-        def _on_done(result):
-            if result:
-                editor.current_file_path = file_path
-                self.current_file_path = file_path
-                file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
-                self._update_active_tab_title(editor)
-                self._update_window_title_from_state()
-                self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
-                self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
-                # 用承载该编辑器的页（而非 currentWidget，它可能是别的标签），
-                # 另存为后让这个页的预览按新扩展名自动选引擎
-                page = getattr(editor, 'parent', lambda: None)()
-                while page is not None and not hasattr(page, 'preview_panel'):
-                    page = page.parent()
-                panel = getattr(page, 'preview_panel', None)
-                if panel is not None:
-                    try:
-                        panel.set_format(file_ext)
-                    except Exception:
-                        logging.exception('设置预览格式失败: %s', file_ext)
-                config_manager.update_recent_files(file_path)
-                self.updateRecentFilesMenu()
-                logging.info(f"文件已保存: {file_path}")
-            else:
-                QMessageBox.warning(self, self.lang_mgr.t('messages','warning', default='警告'), self.lang_mgr.t('messages','file_save_failed', default='保存文件失败'))
+        def _save():
+            return editor._write_save_state(file_path, state)
+
+        def _on_done(wrote_doc):
+            try:
+                editor._finalize_save(wrote_doc)
+            except Exception:
+                logging.exception('保存后更新文档状态失败')
+            editor.current_file_path = file_path
+            self.current_file_path = file_path
+            file_ext = os.path.splitext(file_path)[1].lstrip('.').lower()
+            self._update_active_tab_title(editor)
+            self._update_window_title_from_state()
+            self.status_label.setText(self.lang_mgr.t('status_bar', 'saved', path=file_path))
+            self.format_label.setText(f"{self.lang_mgr.t('status_bar', 'format')}: {file_ext}")
+            # 用承载该编辑器的页（而非 currentWidget，它可能是别的标签），
+            # 另存为后让这个页的预览按新扩展名自动选引擎
+            page = getattr(editor, 'parent', lambda: None)()
+            while page is not None and not hasattr(page, 'preview_panel'):
+                page = page.parent()
+            panel = getattr(page, 'preview_panel', None)
+            if panel is not None:
+                try:
+                    panel.set_format(file_ext)
+                except Exception:
+                    logging.exception('设置预览格式失败: %s', file_ext)
+            config_manager.update_recent_files(file_path)
+            self.updateRecentFilesMenu()
+            logging.info(f"文件已保存: {file_path}")
 
         run_in_background(_save, on_done=_on_done, on_error=lambda e: QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), str(e)))
 
@@ -1334,9 +1362,9 @@ class MainWindow(QMainWindow):
             logging.info(f"用户设置字体: {font.family()} {font.pointSize()}pt")
 
     def performSyntaxCheck(self):
-        """执行语法检查（后台线程执行，避免大文件阻塞 UI；结果在主线程弹出并同步返回）。
+        """执行语法检查（后台线程执行，避免大文件阻塞 UI；结果在主线程弹出）。
 
-        返回 (is_valid, messages)，与历史行为保持一致。
+        结果异步送达（见 _on_syntax_check_done）；空文档等少数情况同步返回结果。
         """
         # 主线程安全读取内容与格式快照，纯计算交给后台线程
         try:
@@ -1366,13 +1394,14 @@ class MainWindow(QMainWindow):
                 logging.exception("语法检查执行时发生异常")
                 return False, [str(e)]
 
-        # 后台执行，避免阻塞 UI；on_done 经主线程回调
-        run_in_background(_check, on_done=lambda res: self._on_syntax_check_done(res))
-        # TODO(audit): [low] 语法检查实际为异步执行，此处同步返回 (True, []) 会把尚未完成的检查误报为成功
-        return True, []
+        # 后台执行，避免阻塞 UI；on_done 经主线程回调。结果异步送达，此处不再
+        # 同步返回 (True, [])，避免把尚未完成的检查误报为成功。
+        run_in_background(_check, on_done=lambda res: self._on_syntax_check_done(res, fmt))
+        return None
 
-    def _on_syntax_check_done(self, res):
-        """语法检查主线程回调：弹出结果并更新状态栏。"""
+    def _on_syntax_check_done(self, res, fmt=''):
+        """语法检查主线程回调：弹出结果并更新状态栏。fmt 为检查发起时的格式，
+        避免异步期间用户切换标签后取到别的文档格式。"""
         is_valid = True
         messages = []
         if isinstance(res, tuple) and len(res) == 2:
@@ -1382,13 +1411,6 @@ class MainWindow(QMainWindow):
 
         logging.info(f"语法检查结果: is_valid={is_valid}, messages_count={len(messages) if messages else 0}")
         self.on_syntax_check_result(is_valid, messages)
-
-        fmt = ''
-        try:
-            # TODO(audit): [low] 异步回调期间用户可能已切换标签，self.text_edit 已指向别的文档，取到错误格式用于结果提示
-            fmt = self.text_edit.get_current_file_format()
-        except Exception:
-            pass
 
         if is_valid and not messages:
             # 语法通过提示
@@ -1577,8 +1599,9 @@ class MainWindow(QMainWindow):
 
     def insert_text(self, text:str):
         if self.text_edit:
-            # TODO(audit): [medium] textCursor() 返回副本，未 setTextCursor 回写，插入文本会被静默丢弃
-            self.text_edit.textCursor().insertText(text)
+            cursor = self.text_edit.textCursor()
+            cursor.insertText(text)
+            self.text_edit.setTextCursor(cursor)
 
     def get_editor_path(self):
         return getattr(self, 'current_file_path', '') or ''
@@ -1604,8 +1627,8 @@ class MainWindow(QMainWindow):
             item = self.plugin_panel_layout.takeAt(0)
             w = item.widget()
             if w is not None:
-                # TODO(audit): [low] 仅 setParent(None) 而未 deleteLater，控件泄漏；spacerItem 也从不删除，反复清空会累积内存
                 w.setParent(None)
+                w.deleteLater()
         self.plugin_panel_layout.addStretch(1)
         if getattr(self, 'plugin_panel_container', None):
             self.plugin_panel_container.setVisible(False)
@@ -1671,8 +1694,8 @@ class MainWindow(QMainWindow):
             return
         cursor = self.text_edit.textCursor()
         cursor.setPosition(int(position))
-        # TODO(audit): [medium] cursor 是副本，未 setTextCursor 回写，插入文本会被静默丢弃
         cursor.insertText(str(text))
+        self.text_edit.setTextCursor(cursor)
 
     def get_character_count(self):
         if not self.text_edit:
@@ -1789,19 +1812,17 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event:QCloseEvent):
         """关闭事件处理"""
-        # TODO(audit): [medium] 在确认保存前即停止监控/插件；若用户取消关闭(event.ignore)则监控与插件不会重启，窗口停留但功能已停摆
-        # 停止系统监控
-        self.stop_system_monitoring()
-        logging.info("系统监控已停止")
-
-        # 停止正在运行的 Node.js 插件
-        self.stopActivePlugins()
-
-        # 检查是否有未保存的更改（覆盖所有文档标签页）
+        # 先确认是否可关闭（含未保存更改提示）；用户取消则直接返回，
+        # 避免提前停掉监控/插件导致取消后功能停摆。
         logging.info("检查文档是否有未保存的更改")
         if not self._confirm_save_all():
             event.ignore()
             return
+
+        # 确认关闭后，再停止系统监控与正在运行的 Node.js 插件
+        self.stop_system_monitoring()
+        logging.info("系统监控已停止")
+        self.stopActivePlugins()
 
         # 保存窗口尺寸到配置（放在确认之后，避免用户取消退出时仍写入配置）
         config_manager.set("window_width", self.width())

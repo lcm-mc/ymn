@@ -18,6 +18,9 @@
 * Version 2, as published by Sam Hocevar. See http://www.wtfpl.net/ for details.
 */
 
+/* ---------- 权限声明：pyImport 现在需要 @permission exec ---------- */
+// @permission exec            // pyImport（调用外部 Python 库）
+
 'use strict';
 
 const os = require('os');   // Node.js 扩展

@@ -273,17 +273,25 @@ def _download_to_file(url: str, dest: str, proxies: Optional[dict] = None):
     import requests
     log = logging.getLogger(__name__)
     log.info("正在下载 LanguageTool: %s", url)
-    with requests.get(url, stream=True, timeout=60, proxies=proxies) as r:
-        r.raise_for_status()
-        tmp = dest + ".part"
-        got = 0
-        # TODO(audit): [low] 下载中途异常会遗留 .part 文件且未被清理（占用磁盘、可能被误判）
-        with open(tmp, "wb") as f:
-            for chunk in r.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
-                    got += len(chunk)
+    tmp = dest + ".part"
+    try:
+        with requests.get(url, stream=True, timeout=60, proxies=proxies) as r:
+            r.raise_for_status()
+            got = 0
+            with open(tmp, "wb") as f:
+                for chunk in r.iter_content(chunk_size=1024 * 1024):
+                    if chunk:
+                        f.write(chunk)
+                        got += len(chunk)
         os.replace(tmp, dest)
+    except BaseException:
+        # 下载中途异常时清理残留的 .part 文件，避免占用磁盘/被误判
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
     log.info("下载完成: %d MB -> %s", got // (1024 * 1024), dest)
 
 
@@ -291,10 +299,10 @@ def _try_sources(pack_dir: str, zip_path: str) -> bool:
     """依次试镜像/直连下载 zip 并解包，返回是否最终安装成功。"""
     order = [_canonical_release_url(),
              "https://v4.gh-proxy.org/" + _canonical_release_url()]
-    # 若 pack 下(或上层)已有该版本 zip，优先离线
-    # TODO(audit): [low] zip_path 已是绝对路径，os.path.join(父目录, zip_path) 仍返回 zip_path 本身，“上层目录”候选是无效重复项
+    # 若 pack 下(或上一级目录)已有该版本 zip，优先离线
+    zip_name = os.path.basename(zip_path)
     offline = [p for p in (zip_path,
-                           os.path.join(os.path.dirname(pack_dir), zip_path))
+                           os.path.join(os.path.dirname(pack_dir), zip_name))
                if os.path.isfile(p)]
     if offline:
         try:
@@ -360,16 +368,17 @@ class LanguageToolChecker:
         self._last_error: Optional[str] = None
 
     def _ensure_tool(self):
-        # TODO(audit): [medium] _ensure_tool 未持有 _lock 就检查/写入 self._tool：并发 check_text 会重复创建 LanguageTool（泄漏 Java 进程），close()/错误置 None 也与读取存在竞争
-        if self._tool is None:
-            # 让 LT 使用 pack 目录（可能已下载）；否则 LT 会回落到 ~/.cache 找不到引擎
-            try:
-                _set_lt_env(_resolve_pack_dir())
-            except Exception:
-                pass
-            from language_tool_python import LanguageTool
-            self._tool = LanguageTool(language=self.tag)
-        return self._tool
+        # 持锁做 check-then-create，避免并发 check_text 重复创建 LanguageTool（泄漏 Java 进程）
+        with self._lock:
+            if self._tool is None:
+                # 让 LT 使用 pack 目录（可能已下载）；否则 LT 会回落到 ~/.cache 找不到引擎
+                try:
+                    _set_lt_env(_resolve_pack_dir())
+                except Exception:
+                    pass
+                from language_tool_python import LanguageTool
+                self._tool = LanguageTool(language=self.tag)
+            return self._tool
 
     def check_text(self, content: str, limit: int = 400) -> List[Tuple[int, int, str]]:
         """在后台线程检查给定文本，返回 [(start, length, message), ...]。
@@ -390,8 +399,14 @@ class LanguageToolChecker:
                 matches = tool.check(content)
         except Exception as e:
             self._last_error = str(e)
-            # TODO(audit): [medium] 异常路径直接 self._tool = None 而未调用 close()，底层 Java 服务器子进程可能泄漏
-            self._tool = None  # 服务器失效时置空便于下次重连
+            # 异常路径关闭底层 server 再置空，避免 Java 子进程泄漏
+            with self._lock:
+                tool, self._tool = self._tool, None
+            if tool is not None:
+                try:
+                    tool.close()
+                except Exception:
+                    pass
             logging.warning("LT 检查失败 tag=%s: %s", self.tag, e)
             return []
         out = []
@@ -410,7 +425,9 @@ class LanguageToolChecker:
         return out
 
     def close(self):
-        tool, self._tool = self._tool, None
+        # 持锁交换并置空，保证与 check_text/_ensure_tool 无竞争
+        with self._lock:
+            tool, self._tool = self._tool, None
         if tool is not None:
             try:
                 tool.close()

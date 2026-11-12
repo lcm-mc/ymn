@@ -13,3 +13,4 @@ src/pi.txt
 *.log
 src/log
 tools/i18ntool.py
+.dsh-drop

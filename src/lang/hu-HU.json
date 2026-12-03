@@ -313,8 +313,8 @@
         "photo_library_desc": "A Yunmo Note‑nak hozzáférésre van szüksége a fényképtárhoz a képek beszúrásához"
     },
     "welcome": {
-        "morning": "J? reggelt",
-        "noon": "J? napot",
-        "evening": "J? est?t"
+        "morning": "Jó reggelt",
+        "noon": "Jó napot",
+        "evening": "Jó estét"
     }
 }

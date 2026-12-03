@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note zahteva pristup biblioteci slika za umetanje slika"
     },
     "welcome": {
-        "morning": "????? ?????",
-        "noon": "????? ???",
-        "evening": "????? ????"
+        "morning": "Добро јутро",
+        "noon": "Добар дан",
+        "evening": "Добро вече"
     }
 }

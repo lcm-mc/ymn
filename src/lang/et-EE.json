@@ -314,7 +314,7 @@
     },
     "welcome": {
         "morning": "Tere hommikust",
-        "noon": "Tere p?evast",
-        "evening": "Tere ?htust"
+        "noon": "Tere päevast",
+        "evening": "Tere õhtust"
     }
 }

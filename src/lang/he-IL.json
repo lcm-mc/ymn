@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note דורש גישה לספריית התמונות כדי להכניס תמונות"
     },
     "welcome": {
-        "morning": "???? ???",
-        "noon": "?????? ?????",
-        "evening": "??? ???"
+        "morning": "בוקר טוב",
+        "noon": "צהריים טובים",
+        "evening": "ערב טוב"
     }
 }

@@ -313,8 +313,8 @@
         "misc_saved": "고급 옵션이 저장되었습니다."
     },
     "welcome": {
-        "morning": "?? ?????",
-        "noon": "?????",
-        "evening": "?????"
+        "morning": "좋은 아침",
+        "noon": "좋은 오후",
+        "evening": "좋은 저녁"
     }
 }

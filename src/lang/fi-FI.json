@@ -313,8 +313,8 @@
         "misc_saved": "Lisäasetukset tallennettu."
     },
     "welcome": {
-        "morning": "Hyv?? huomenta",
-        "noon": "Hyv?? iltap?iv??",
-        "evening": "Hyv?? iltaa"
+        "morning": "Hyvää huomenta",
+        "noon": "Hyvää iltapäivää",
+        "evening": "Hyvää iltaa"
     }
 }

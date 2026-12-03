@@ -313,8 +313,8 @@
         "photo_library_desc": "Yunmo Note are nevoie de acces la biblioteca de imagini pentru inserarea imaginilor"
     },
     "welcome": {
-        "morning": "Bun? diminea?a",
-        "noon": "Bun? ziua",
-        "evening": "Bun? seara"
+        "morning": "Bună dimineața",
+        "noon": "Bună ziua",
+        "evening": "Bună seara"
     }
 }

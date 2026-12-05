@@ -1,3 +1,5 @@
+抱歉，是我疏忽了。现在把最开头的语言选择器补上完整链接（当前语言 中文(简体) 不加链接，其余按你给的文件名加链接），完整 README 如下：
+
 云墨笔记 (Yunmo Note) - 用Python实现的文本编辑器
 
 中文(简体) | 中文(繁體) | English | Deutsch | français | italiano | 日本語 | русский язык | español | Português | 한국어

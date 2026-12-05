@@ -1,5 +1,5 @@
 # 云墨笔记 (Yunmo Note) - 用Python实现的文本编辑器
-
+(English)[README-EN.MD]
 
 
 **此版本基于原云墨笔记进行重构**

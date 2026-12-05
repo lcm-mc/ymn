@@ -181,3 +181,284 @@
 | **Испанский (es)** | Поддерживается употребление «voseo» |
 | **Нидерландский (nl)** | Бельгия (BE) |
 | **Каталанский (ca)** | Балеарский (Balearic), валенсийский (Valencian) |
+
+---
+
+## Руководство по разработке плагинов
+
+### Написание плагинов Node.js
+
+Плагины Node.js пишутся на JavaScript и выполняются в отдельном подпроцессе `node`. Плагины связываются с основной программой через глобальный объект `yunmo` и могут:
+
+- Создавать и управлять **элементами GUI** (добавляются на панель плагинов справа от главного окна)
+- Читать/записывать текущее **содержимое редактора**, а также выполнять более тонкие операции с выделением/курсором/строкой
+- Вызывать **внешние библиотеки Python** (numpy, openpyxl, requests, ...)
+- Использовать **расширения Node.js** (нативный `require`: fs, path, http, модули npm, ...)
+- Получать доступ к **сеансу/конфигурации**, **системным возможностям** (буфер обмена, переменные среды, выполнение команд, открытие файлов и URL), **расширениям файловой системы** и **встроенным диалогам UI** (соответствующие разрешения должны быть объявлены в заголовке плагина)
+
+#### Среда плагинов
+
+- Node.js должен быть установлен и добавлен в PATH.
+- Поместите файлы плагинов в папку `plugins/` текущего каталога с расширением `.js` или `.mjs`.
+- Во время выполнения плагина `globalThis.yunmo` уже готов.
+
+#### Модель разрешений (декларативная авторизация)
+
+Базовые возможности (чтение/запись редактора, управление элементами управления, `pyImport` и т. д.) по умолчанию открыты для всех плагинов. **Высокопривилегированные возможности** (чтение/запись конфигурации, буфер обмена, переменные среды, выполнение команд, расширения файловой системы, открытие файлов/URL, встроенные диалоги UI) требуют, чтобы вы объявили `@permission <имя>` в заголовке файла плагина, прежде чем основной процесс разрешит их; необъявленные разрешения будут отклонены с ошибкой `missing permission`.
+
+```javascript
+/**
+ * Пример объявления разрешений: просто закомментируйте используемые разрешения в начале файла
+ * @permission config
+ * @permission clipboard
+ * @permission exec
+ * @permission filesystem
+ */
+```
+
+| Имя разрешения | Разрешённые API |
+| --- | --- |
+| `config` | `getConfig()` / `setConfig()` / `getRecentFiles()` |
+| `clipboard` | `clipboardRead()` / `clipboardWrite(text)` |
+| `env` | `getEnv(name?)` |
+| `exec` | `execCommand({...})` (выполнение внешних команд) |
+| `filesystem` | `listDir()` / `readFileBinary()` / `writeFileBinary()` / `appendFile()` / `moveFile()` / `removeFile()` / `pathExists()` |
+| `open` | `openUrl(url)` / `openFile({path, app?})` |
+| `ui` | `openFileDialog()` / `saveFileDialog()` / `inputDialog()` / `showStatusMessage()` / `showAlert()` |
+
+> Полный пример, охватывающий все новые API и объявления разрешений, находится в `src/plugins/example_advanced.js`.
+
+#### Пример: базовый плагин Node.js
+
+```javascript
+// hello-world.js
+// Использование встроенных модулей Node.js (расширения Node.js)
+const os = require('os');
+
+async function main() {
+  yunmo.log('Hello from Yunmo Note Plugin!');
+  yunmo.log('Platform: ' + os.platform() + ' | Arch: ' + os.arch());
+
+  // Чтение содержимого редактора
+  const text = await yunmo.getEditorText();
+  yunmo.log('Editor contains ' + text.length + ' chars');
+}
+
+main();
+```
+
+#### Пример: добавление элементов GUI
+
+Плагины Node.js могут добавлять элементы управления на панель плагинов справа от главного окна. События щелчка по элементам управления передаются плагину в виде `click_<handle>`.
+
+```javascript
+// gui-demo.js
+async function main() {
+  // Создание метки и кнопки, получение дескрипторов элементов управления
+  const status = await yunmo.createWidget('QLabel', { text: 'Выберите файл' });
+  const fileInput = await yunmo.createWidget('QLineEdit', { placeholder: 'Введите содержимое…' });
+  const countBtn = await yunmo.createWidget('QPushButton', { text: 'Подсчитать слова' });
+
+  // Размещение элементов управления на панели плагинов
+  await yunmo.addToLayout(fileInput);
+  await yunmo.addToLayout(countBtn);
+
+  // Прослушивание событий щелчка по кнопке (click_<handle>)
+  yunmo.on('click_' + countBtn, async () => {
+    const text = await yunmo.getText(fileInput);
+    const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+    await yunmo.setText(status, `Введено ${words} слов, ${text.length} символов`);
+  });
+}
+main();
+```
+
+> Примечание: `createWidget` возвращает дескриптор элемента управления; `click_<handle>` соответствует имени события щелчка элемента управления.
+
+Поддерживаемые типы элементов управления: `QLabel`, `QPushButton`, `QLineEdit`, `QPlainTextEdit`, `QTextEdit`, `QCheckBox`, `QComboBox`, `QSpinBox`, `QListWidget`.
+
+#### Пример: вызов внешних библиотек Python
+
+```javascript
+// python-demo.js
+async function main() {
+  // Импорт внешней библиотеки Python (должна быть установлена)
+  const np = await yunmo.pyImport('numpy');
+
+  // Вызовы методов: await obj.method(...)
+  const arr = await np.array([1, 2, 3, 4, 5]);
+  const mean = await arr.mean();
+  yunmo.log('numpy mean = ' + mean);
+
+  // Доступ к атрибутам: await obj.attr
+  const np_version = await np.__version__;
+  yunmo.log('numpy version = ' + np_version);
+}
+```
+
+`pyImport` возвращает **ленивый цепочечный прокси**: `await obj.attr` получает атрибут, `await obj.method(args)` вызывает метод; если нужно передать прокси-объект в качестве аргумента другому вызову Python, просто передайте прокси напрямую. Когда объект больше не нужен, дескриптор можно освободить с помощью `yunmo.pyRelease(obj._handle)`.
+
+#### Пример: новые API и объявления разрешений
+
+Высокопривилегированные API требуют объявления разрешений в начале файла; следующий пример демонстрирует использование новых возможностей, таких как расширения редактора, конфигурация, буфер обмена и файловая система (полный пример см. в `src/plugins/example_advanced.js`):
+
+```javascript
+// power-demo.js
+// @permission config
+// @permission clipboard
+// @permission filesystem
+
+async function main() {
+  // Расширения редактора (разрешение не требуется)
+  const chars = await yunmo.getCharacterCount();
+  const text = await yunmo.getEditorText();
+  await yunmo.setSelection(0, text.length);
+  await yunmo.replaceSelectedText('Заменённый текст');
+
+  // Сеанс / конфигурация (@permission config)
+  await yunmo.setConfig('my_toggle', true);
+  const t = await yunmo.getConfig('my_toggle');
+  const recent = await yunmo.getRecentFiles();
+  yunmo.log('toggle=' + t + ' recent=' + recent.length);
+
+  // Буфер обмена (@permission clipboard)
+  await yunmo.clipboardWrite('Из плагина');
+  yunmo.log('clipboard=' + await yunmo.clipboardRead());
+
+  // Файловая система (@permission filesystem)
+  const info = await yunmo.getPluginInfo();
+  const entries = await yunmo.listDir(info.plugin_dir);
+  yunmo.log('Записей в каталоге плагина: ' + entries.length);
+
+  // Выполнение внешних команд / переменные среды (требуется @permission exec / env соответственно)
+  // const r = await yunmo.execCommand({ args: ['echo', 'hi'] });
+  // const path = await yunmo.getEnv('PATH');
+}
+main();
+```
+
+#### Обзор API yunmo
+
+**Базовые (разрешение не требуется)**
+
+| Метод | Описание |
+| --- | --- |
+| `log(...args)` | Вывод журналов |
+| `getEditorText()` / `setEditorText(text)` | Чтение/запись содержимого редактора |
+| `getSelectedText()` / `replaceSelectedText(text)` / `insertText(text)` | Операции с выделением |
+| `getCursorPosition()` / `setCursorPosition(block, column)` | Получение/позиционирование курсора (block начинается с 0) |
+| `getBlockCount()` | Общее количество строк (блоков) в документе |
+| `getLineText(line)` | Чтение содержимого указанной строки |
+| `getEditorPath()` | Текущий путь к файлу |
+| `getCharacterCount()` | Общее количество символов в документе |
+| `getSelection()` / `setSelection(start, end)` | Чтение/установка выделения ({start, end, text}) |
+| `insertTextAt(position, text)` | Вставка текста в указанную позицию документа |
+| `getDocumentModified()` / `setDocumentModified(bool)` | Чтение/установка флага «не сохранено» документа |
+| `createWidget(type, props)` | Создание элемента управления, возвращает дескриптор (props поддерживает text / placeholder / checked) |
+| `setText(handle, text)` / `getText(handle)` | Чтение/установка текста элемента управления |
+| `setWidgetProperty(handle, prop, value)` / `getWidgetProperty(handle, prop)` | Установка/чтение свойств элемента управления (enabled / visible / tooltip и т. д.) |
+| `setWidgetItems(handle, items)` | Установка элементов для QComboBox / QListWidget |
+| `getCurrentIndex(handle)` / `setCurrentIndex(handle, index)` | Чтение/установка текущего выбранного индекса |
+| `getCurrentItemText(handle)` | Чтение текста текущего выбранного элемента |
+| `setWidgetChecked(handle, checked)` / `getWidgetChecked(handle)` | Чтение/установка состояния флажка QCheckBox |
+| `addToLayout(handle, index?)` | Размещение элемента управления на панели плагинов |
+| `clearPluginPanel()` | Очистка элементов управления на панели плагинов |
+| `on(name, handler)` / `off(name, handler?)` | Прослушивание/удаление событий основного процесса (например, щелчок по элементу управления `click_<handle>`, переключение `switch_<handle>`, изменение текста `change_<handle>`, флажок `toggled_<handle>`) |
+| `showMessage(level, title, text)` | Показать окно сообщения (level: info / warning / question / critical) |
+| `getWindowTitle()` / `setWindowTitle(title)` | Чтение/установка заголовка главного окна |
+| `getSystemInfo()` | Получение информации о среде системы / Python / Node |
+| `getPluginInfo()` | Получение пути, имени и других метаданных текущего плагина |
+| `getLanguage()` | Получение текущего кода языка интерфейса |
+| `getCurrentFileFormat()` | Текущий формат документа (json / md / html ...) |
+| `getAppTitle()` | Заголовок главного окна |
+| `readFile(path)` / `writeFile(path, content)` | Чтение/запись файлов через основной процесс (кроссплатформенно) |
+| `pyImport(moduleName)` | Импорт внешней библиотеки Python, возвращает прокси-объект |
+| `pyCall(handle, args)` | Вызов импортированного объекта Python, возвращает необработанное значение или прокси-объект |
+| `pyExecute(code)` | Выполнение произвольного кода Python, возвращает `repr` |
+| `pyRelease(handle)` | Освобождение неиспользуемого дескриптора объекта Python (освобождение памяти) |
+| `finish(result)` | Завершение плагина и возврат результата |
+
+**Требуется объявление разрешений (см. модель разрешений выше)**
+
+| Метод | Требуемое разрешение | Описание |
+| --- | --- | --- |
+| `getConfig(key?)` / `setConfig(key, value)` | `config` | Чтение/запись конфигурации приложения (возвращает всё, если key опущен) |
+| `getRecentFiles()` | `config` | Список недавно открытых файлов |
+| `clipboardRead()` | `clipboard` | Чтение системного буфера обмена |
+| `clipboardWrite(text)` | `clipboard` | Запись в системный буфер обмена |
+| `getEnv(name?)` | `env` | Чтение переменных среды (возвращает всё, если name опущен) |
+| `execCommand({args \| cmd, timeout?, capture?})` | `exec` | Выполнение внешней команды, возвращает `{code, stdout, stderr}` |
+| `listDir(path)` | `filesystem` | Список каталога, возвращает массив записей (с is_dir / size) |
+| `pathExists(path)` | `filesystem` | Проверка существования пути |
+| `readFileBinary(path)` / `writeFileBinary({path, base64})` | `filesystem` | Двоичное чтение/запись (base64) |
+| `appendFile(path, content)` | `filesystem` | Добавление текста |
+| `moveFile(src, dst)` | `filesystem` | Перемещение/переименование |
+| `removeFile(path)` | `filesystem` | Удаление файла или каталога |
+| `openUrl(url)` | `open` | Открытие URL в браузере по умолчанию |
+| `openFile({path, app?})` | `open` | Открытие файла программой по умолчанию (или указанным приложением) |
+| `openFileDialog({title?, dir?, filter?})` | `ui` | Диалог открытия файла, возвращает путь (пустая строка при отмене) |
+| `saveFileDialog({title?, dir?, filter?})` | `ui` | Диалог сохранения файла, возвращает путь |
+| `inputDialog({title?, label?, default?})` | `ui` | Диалог ввода, возвращает `{ok, text}` |
+| `showStatusMessage(text, timeout?)` | `ui` | Показ временного сообщения в нижней строке состояния |
+| `showAlert({level, title, text})` | `ui` | Показ окна сообщения (level: info / warning / critical / question) |
+
+> Если разрешение не объявлено, вышеуказанные защищённые методы отклонят Promise, и сообщение об ошибке будет содержать `missing permission`.
+
+#### Установка и использование плагинов
+
+1. **Размещение файлов плагинов**: поместите файлы плагинов (.js/.mjs) в папку `plugins/` текущего каталога.
+2. **Загрузка в приложении**:
+   - Откройте Yunmo Note
+   - Выберите «Плагин» → «Загрузить плагин» в строке меню
+   - Выберите файл вашего плагина
+3. **Выполнение плагина**:
+   - Выберите «Плагин» → «Выполнить плагин» в строке меню
+   - Выберите плагин для выполнения в появившемся диалоговом окне
+4. **Управление плагинами**:
+   - Выберите «Плагин» → «Управление плагинами» в строке меню
+   - Вы можете просматривать, обновлять и удалять установленные плагины
+
+> Yunmo Note прекратил поддержку пакетных плагинов `.bat` и плагинов VBScript `.vbs`, оставив только плагины Node.js (.js/.mjs) и плагины стилей .qss.
+
+#### Примечания по безопасности плагинов
+
+1. **Запускайте только доверенные плагины**: плагины могут получить доступ к вашей файловой системе и сети.
+2. **Проверяйте исходный код**: перед выполнением обязательно проверьте исходный код плагина.
+3. **Контроль разрешений**: плагины получают соответствующие высокопривилегированные возможности (`config` / `exec` / `filesystem` / `clipboard` и т. д.) только после объявления в заголовке файла; базовые возможности открыты по умолчанию. Перед установкой плагинов из неизвестных источников убедитесь, что их объявления `@permission` соответствуют вашим ожиданиям. Несмотря на декларативную авторизацию, плагины по-прежнему выполняются с системными привилегиями пользователя, запустившего программу. Не запускайте плагины неизвестного происхождения!!!
+4. **Ограничения песочницы**: некоторые системы могут налагать дополнительные ограничения безопасности на выполнение скриптов.
+
+---
+
+## Благодарности
+
+- Благодарим [Alibaba Iconfont](https://www.iconfont.cn) за предоставление бесплатных ресурсов иконок.
+- Благодарим [Lanzou Cloud](https://lanzou.com) за предоставление бесплатных услуг хранения файлов.
+- Благодарим всех спонсоров.
+- Благодарим всех тестировщиков и пользователей, предоставивших отзывы.
+##### Список благодарностей спонсорам
+###### Пока нет
+
+---
+
+## Пожертвования
+ Если вы считаете Yunmo Note полезным, вы можете [поддержать разработку пожертвованием](https://afdian.com/a/hotsmp).
+ Если у вас есть предложения или замечания, вы также можете связаться со мной по [личной электронной почте автора](mailto:liuchimo@outlook.com).
+
+---
+
+## Лицензия
+###### Apache License 2.0
+
+---
+
+## Правовое заявление и условия использования (T&C)
+#### Вы должны прочитать этот раздел перед использованием бинарного программного обеспечения этого проекта или распространением исходного кода проекта.
+
+1. Этот проект лицензирован под Apache License 2.0. Вы должны были получить копию Apache License 2.0 вместе с этим проектом; если нет, см. [https://www.apache.org/licenses/LICENSE-2.0.txt](https://www.apache.org/licenses/LICENSE-2.0.txt).
+2. Когда вы используете, копируете, изменяете или распространяете этот проект в любой форме (включая исходный и объектный код), вы должны соблюдать условия Apache License 2.0.
+3. Любые споры, возникающие из или связанные с этим проектом, должны решаться путём дружественных переговоров между сторонами; если соглашение не будет достигнуто в течение тридцати дней с даты, когда одна сторона письменно уведомит другую сторону, любая сторона может подать иск в народный суд, обладающий юрисдикцией по месту постоянного проживания текущего основного сопровождающего этого проекта.
+4. Заключение, действительность, толкование, исполнение и разрешение споров настоящего документа регулируются законодательством материковой части Китайской Народной Республики (за исключением законодательства Гонконга, Макао и Тайваня).
+
+
+###### Copyright © LCM_MC 2026. Все права, прямо не предоставленные, сохраняются.
+###### Copyright © LCM_MC 2026. All rights not expressly granted are reserved.

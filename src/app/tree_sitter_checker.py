@@ -36,6 +36,15 @@ _GRAMMAR_MODULES = {
     "python": "tree_sitter_python",
     "javascript": "tree_sitter_javascript",
     "css": "tree_sitter_css",
+    "html": "tree_sitter_html",
+    "xml": "tree_sitter_xml",
+    "markdown": "tree_sitter_markdown",
+    "batch": "tree_sitter_batch",
+}
+
+# 个别语法包的入口函数不叫 language()（如 tree-sitter-xml 提供 language_xml/language_dtd）
+_LANGUAGE_ACCESSORS = {
+    "xml": "language_xml",
 }
 
 # 文件格式别名 -> 规范格式名
@@ -49,7 +58,19 @@ _FORMAT_ALIASES = {
     "js": "javascript",
     "mjs": "javascript",
     "css": "css",
+    "qss": "css",
+    "html": "html",
+    "htm": "html",
+    "xml": "xml",
+    "markdown": "markdown",
+    "md": "markdown",
+    "batch": "batch",
+    "bat": "batch",
+    "cmd": "batch",
 }
+
+# 少数语法包（tree-sitter-batch）要求文本以换行结尾，否则会把合法内容误判为错误
+_EOF_NEWLINE_FORMATS = {"batch"}
 
 # 单次检查最多报告的错误数，避免病态文件刷屏
 _MAX_ERRORS = 50
@@ -80,7 +101,8 @@ def _load_language(fmt):
             import tree_sitter
 
             grammar = importlib.import_module(module_name)
-            raw = grammar.language()
+            accessor = _LANGUAGE_ACCESSORS.get(fmt)
+            raw = getattr(grammar, accessor)() if accessor else grammar.language()
             # 不同版本的语法包可能直接返回 Language，也可能返回 PyCapsule
             lang = raw if isinstance(raw, tree_sitter.Language) else tree_sitter.Language(raw)
         except Exception:
@@ -150,7 +172,7 @@ def _default_message(line, col, node):
 def check_syntax(file_format, content, message_builder=None):
     """用 tree-sitter 语法树检查文本。
 
-    :param file_format: 文件格式（支持 json/yaml/py/js/css 及其别名）
+    :param file_format: 文件格式（支持 json/yaml/python/javascript/css/qss/html/xml/markdown/batch 及其别名）
     :param content: 文本内容
     :param message_builder: 可选，签名 (line, col, node) -> str，用于自定义提示文案
     :return:
@@ -168,6 +190,8 @@ def check_syntax(file_format, content, message_builder=None):
         content = ""
     if not isinstance(content, str):
         content = str(content)
+    if fmt in _EOF_NEWLINE_FORMATS and not content.endswith("\n"):
+        content += "\n"
 
     try:
         import tree_sitter

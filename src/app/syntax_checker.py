@@ -688,10 +688,12 @@ class SyntaxChecker:
         checker = SyntaxChecker()
         fmt = file_format.lower()
 
-        # 优先使用 tree-sitter 语法树检查（json/yaml/javascript/css；缺失依赖或语法包时
-        # 返回 None，自动回退下方传统检查器）。Python 例外：交给下方 compile()，
-        # 它比 tree-sitter 更严格，能发现“return/yield 出现在函数外”“重复参数”等
-        # 编译期错误，不能被宽松的语法树解析覆盖。
+        # 优先使用 tree-sitter 语法树检查（json/yaml/javascript/css/qss/html/xml/bat；
+        # 缺失依赖或语法包时返回 None，自动回退下方传统检查器）。Python 例外：
+        # 交给下方 compile()，它比 tree-sitter 更严格，能发现“return/yield 出现
+        # 在函数外”“重复参数”等编译期错误，不能被宽松的语法树解析覆盖。
+        # markdown 例外：语法树几乎从不报错，仅在它报错时采用，否则仍走传统检查器
+        # 以保留“代码围栏未闭合”等提示。
         if fmt not in ('py', 'python'):
             try:
                 try:
@@ -703,7 +705,10 @@ class SyntaxChecker:
                 logging.debug("tree-sitter 检查不可用，回退传统检查器", exc_info=True)
                 ts_result = None
             if ts_result is not None:
-                return ts_result
+                # tree-sitter 判定为错误时直接返回；markdown 判定通过时仍走下方
+                # 传统检查器（其“代码围栏/标题”等规则比语法树更严格）。
+                if ts_result[0] or fmt not in ('md', 'markdown'):
+                    return ts_result
 
         if fmt == 'json':
             return checker.check_json_syntax(content)

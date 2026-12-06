@@ -112,4 +112,3 @@ class PluginManagementDialog(QDialog):
                 except Exception as e:
                     QMessageBox.critical(self, self.lang_mgr.t('messages','error', default='错误'), self.lang_mgr.t('messages','plugin_delete_failed', error=str(e), default=f'删除插件失败: {str(e)}'))
                     logging.error(f"删除插件 {plugin_name} 失败: {str(e)}")
-

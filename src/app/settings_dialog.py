@@ -319,7 +319,6 @@ class SettingsDialog(QDialog):
             from app import lt_integration as lti
             inst = lti.is_installed()
             size = lti.pack_size_mb()
-            save = self.lang_mgr.t('messages', 'success', default='成功')
             if inst:
                 text = (self._t('settings', 'lt_installed',
                                 default='引擎已就绪（本地占用约 {size} MB），可自动检查所选语言。')
@@ -398,7 +397,6 @@ class SettingsDialog(QDialog):
         def _done(res):
             self.center_rich_btn.setEnabled(True)
             reset_lt_ready_flag()          #  让编辑器能立刻识别引擎就绪
-            from app import lt_integration as lti
             try:
                 ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
                 err = res[1] if isinstance(res, tuple) and len(res) > 1 else ''
@@ -436,7 +434,7 @@ class SettingsDialog(QDialog):
             it.setCheckState(Qt.CheckState.Unchecked)
         try:
             lti.remove_all_packs()
-        except Exception as e:
+        except Exception:
             logging.exception('移除 LT 失败')
         self._refresh_lt_status()
 
@@ -642,7 +640,7 @@ class SettingsDialog(QDialog):
             return
         try:
             ok = system_integration.register_file_associations()
-        except Exception as e:
+        except Exception:
             logging.exception('注册文件关联失败')
             ok = False
         if ok:
@@ -663,7 +661,7 @@ class SettingsDialog(QDialog):
             return
         try:
             ok = system_integration.unregister_file_associations()
-        except Exception as e:
+        except Exception:
             logging.exception('注销文件关联失败')
             ok = False
         if ok:

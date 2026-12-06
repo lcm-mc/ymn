@@ -39,8 +39,8 @@ import threading
 
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment
 from PySide6.QtWidgets import (
-    QVBoxLayout, QPushButton, QLabel, QLineEdit, QPlainTextEdit,
-    QCheckBox, QComboBox, QSpinBox, QHBoxLayout, QListWidget, QTextEdit,
+    QPushButton, QLabel, QLineEdit, QPlainTextEdit,
+    QCheckBox, QComboBox, QSpinBox, QListWidget, QTextEdit,
 )
 
 logger = logging.getLogger(__name__)
@@ -699,12 +699,6 @@ class NodePluginHost(QObject):
     @staticmethod
     def _coerce_prop_value(setter, value):
         """根据 setter 签名对值做粗略类型转换，避免 QSpinBox.setValue 期待 int 等情况。"""
-        try:
-            import inspect
-            pname = next((n for n in setter.__doc__.split() if n in ('bool', 'int', 'str')), None) \
-                if setter.__doc__ else None
-        except Exception:
-            pname = None
         if isinstance(value, bool):
             return value
         if isinstance(value, (int, float)):
@@ -836,7 +830,6 @@ class NodePluginHost(QObject):
             'arch': platform.machine(),
             'cwd': os.getcwd(),
         }
-        pid = getattr(self.proc, 'processId', None)
         try:
             info['node_pid'] = self.proc.processId() if self.proc.state() != QProcess.ProcessState.NotRunning else None
         except Exception:

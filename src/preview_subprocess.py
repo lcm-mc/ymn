@@ -11,7 +11,6 @@
 
 import sys
 import os
-import time
 import logging
 
 # 尝试导入 PySide6 WebEngine，回退到 QTextBrowser
@@ -76,7 +75,7 @@ def main(html_path):
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        print('Usage: preview_subprocess.py <html_file_path>')
+        print('Usage: preview_subprocess.py <html_file_path>', file=sys.stderr)
         sys.exit(2)
     html_path = sys.argv[1]
     main(html_path)

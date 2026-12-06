@@ -18,7 +18,6 @@ limitations under the License.
 
 
 import os
-import logging
 from typing import List
 from .config_manager import config_manager
 from .logger import get_logger

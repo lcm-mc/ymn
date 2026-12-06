@@ -18,14 +18,9 @@ limitations under the License.
 
 import sys
 import os
-import re
-import threading
-import time
 import logging
 import subprocess
 import shutil
-import platform
-from logging.handlers import RotatingFileHandler
 from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtCore import *
@@ -35,9 +30,7 @@ from app.syntax_checker import SyntaxChecker
 from app.config_manager import *
 from app.plugin_manager import *
 from app import plugin_manager
-from app.preview_window import PreviewPanel
 from app.system_integration import *
-from language_manager import *
 from language_manager import get_language_manager
 from app.app_utils import run_in_background, clear_log_files
 from app.find_replace_dialog import FindReplaceDialog
@@ -142,7 +135,7 @@ class MainWindow(QMainWindow):
         #  应用全局 qss 样式（主题可由 config['theme'] 指定并在设置窗口中即时切换）。
         #  'default' 主题等价于 src/style.qss；其余预设位于 src/qss/*.qss。
         try:
-            from app.settings_dialog import current_theme_safe, load_theme_qss, get_src_dir
+            from app.settings_dialog import current_theme_safe, load_theme_qss
             theme = current_theme_safe()
             qss = load_theme_qss(theme) or ''
             app = QApplication.instance()
@@ -730,7 +723,7 @@ class MainWindow(QMainWindow):
 
         #  记录图标路径供外部使用（如测试/主题刷新）
         self._settings_icon_path = icon_path
-    
+
     def _getFileFilters(self):
         """获取文件过滤器字符串"""
         return (
@@ -761,7 +754,7 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'qt_style') + ';;' +
             self.lang_mgr.t('file_filters', 'all_files')
         )
-    
+
     def changeLanguage(self, language_code:str):
         """切换语言并立即重启应用，避免弹框阻塞导致看起来像“点击了但没有反应”。"""
         logging.info("用户切换语言: %s", language_code)
@@ -1829,4 +1822,3 @@ class MainWindow(QMainWindow):
         config_manager.set("window_height", self.height())      #都看到这了不给个STAR吗
         logging.info(f"窗口尺寸已保存: {self.width()}x{self.height()}")
         event.accept()
-

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript nebyl nalezen"
     },
     "file_filters": {
-        "all_supported": "Všechny podporované formáty (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Všechny podporované formáty (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON soubory (*.json)",
         "yaml": "YAML soubory (*.yaml *.yml)",
         "xml": "XML soubory (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Protokolovací soubory (*.log)",
         "dat": "DAT soubory (*.dat)",
         "text": "Textové soubory (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python soubory (*.py)",
         "all_files": "Všechny soubory (*)",
         "plugin_files": "Soubory zásuvných modulů (*.js *.mjs *.qss)",

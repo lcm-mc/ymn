@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ei leitud"
     },
     "file_filters": {
-        "all_supported": "Kõik toetatud vormingud (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Kõik toetatud vormingud (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-failid (*.json)",
         "yaml": "YAML-failid (*.yaml *.yml)",
         "xml": "XML-failid (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Logifailid (*.log)",
         "dat": "DAT-failid (*.dat)",
         "text": "Tekstifailid (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Pythoni failid (*.py)",
         "all_files": "Kõik failid (*)",
         "plugin_files": "Pistikprogrammide failid (*.js *.mjs *.qss)",

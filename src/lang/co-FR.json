@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript micca trovu"
     },
     "file_filters": {
-        "all_supported": "Tutti i furmati supportati (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Tutti i furmati supportati (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Schedarii JSON (*.json)",
         "yaml": "Schedarii YAML (*.yaml *.yml)",
         "xml": "Schedarii XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Schedarii di log (*.log)",
         "dat": "Schedarii DAT (*.dat)",
         "text": "Schedarii di testu (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Schedarii Python (*.py)",
         "all_files": "Tutti i schedarii (*)",
         "plugin_files": "Schedarii di plugin (*.js *.mjs *.qss)",

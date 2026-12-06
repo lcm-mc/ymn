@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript betg chattà"
     },
     "file_filters": {
-        "all_supported": "Tuts ils formats supportads (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Tuts ils formats supportads (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Datotecas JSON (*.json)",
         "yaml": "Datotecas YAML (*.yaml *.yml)",
         "xml": "Datotecas XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Datotecas da protocol (*.log)",
         "dat": "Datotecas DAT (*.dat)",
         "text": "Datotecas da text (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Datotecas Python (*.py)",
         "all_files": "Tut las datotecas (*)",
         "plugin_files": "Datotecas da plugin (*.js *.mjs *.qss)",

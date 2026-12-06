@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Kāore i kitea te cscript"
     },
     "file_filters": {
-        "all_supported": "Ngā hōputu tautoko katoa (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Ngā hōputu tautoko katoa (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Kōnae JSON (*.json)",
         "yaml": "Kōnae YAML (*.yaml *.yml)",
         "xml": "Kōnae XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Kōnae rangitaki (*.log)",
         "dat": "Kōnae DAT (*.dat)",
         "text": "Kōnae kuputuhi (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Kōnae Python (*.py)",
         "all_files": "Ngā kōnae katoa (*)",
         "plugin_files": "Ngā kōnae pūmono (*.js *.mjs *.qss)",

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript hittades inte"
     },
     "file_filters": {
-        "all_supported": "Alla format som stöds (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Alla format som stöds (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-filer (*.json)",
         "yaml": "YAML-filer (*.yaml *.yml)",
         "xml": "XML-filer (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Loggfiler (*.log)",
         "dat": "DAT-filer (*.dat)",
         "text": "Textfiler (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python-filer (*.py)",
         "all_files": "Alla filer (*)",
         "plugin_files": "Insticksprogramsfiler (*.js *.mjs *.qss)",

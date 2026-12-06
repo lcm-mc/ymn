@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript পাওয়া যায়নি"
     },
     "file_filters": {
-        "all_supported": "সব সমর্থিত ফরম্যাট (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "সব সমর্থিত ফরম্যাট (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ফাইল (*.json)",
         "yaml": "YAML ফাইল (*.yaml *.yml)",
         "xml": "XML ফাইল (*.xml)",
@@ -228,6 +228,7 @@
         "log": "লগ ফাইল (*.log)",
         "dat": "DAT ফাইল (*.dat)",
         "text": "টেক্সট ফাইল (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ফাইল (*.py)",
         "all_files": "সব ফাইল (*)",
         "plugin_files": "প্লাগইন ফাইল (*.js *.mjs *.qss)",

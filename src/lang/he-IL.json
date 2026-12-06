@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript לא נמצא"
     },
     "file_filters": {
-        "all_supported": "כל הפורמטים הנתמכים (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "כל הפורמטים הנתמכים (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "קבצי JSON (*.json)",
         "yaml": "קבצי YAML (*.yaml *.yml)",
         "xml": "קבצי XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "קבצי יומן (*.log)",
         "dat": "קבצי DAT (*.dat)",
         "text": "קבצי טקסט (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "קבצי Python (*.py)",
         "all_files": "כל הקבצים (*)",
         "plugin_files": "קבצי תוסף (*.js *.mjs *.qss)",

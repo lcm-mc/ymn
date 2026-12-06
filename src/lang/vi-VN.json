@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Không tìm thấy cscript"
     },
     "file_filters": {
-        "all_supported": "Tất cả các định dạng được hỗ trợ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Tất cả các định dạng được hỗ trợ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Tập tin JSON (*.json)",
         "yaml": "Tập tin YAML (*.yaml *.yml)",
         "xml": "Tập tin XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Tập tin nhật ký (*.log)",
         "dat": "Tập tin DAT (*.dat)",
         "text": "Tập tin văn bản (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Tập tin Python (*.py)",
         "all_files": "Tất cả tập tin (*)",
         "plugin_files": "Tập tin plugin (*.js *.mjs *.qss)",

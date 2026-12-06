@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "未覓cscript"
     },
     "file_filters": {
-        "all_supported": "所有支援之格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "所有支援之格式 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON 卷帙 (*.json)",
         "yaml": "YAML 卷帙 (*.yaml *.yml)",
         "xml": "XML 卷帙 (*.xml)",
@@ -199,6 +199,7 @@
         "log": "日誌卷帙 (*.log)",
         "dat": "DAT 卷帙 (*.dat)",
         "text": "文字卷帙 (*.txt)",
+        "docx": "文字文档 (*.doc *.docx *.docm *.dotx)",
         "python": "Python 卷帙 (*.py)",
         "all_files": "所有卷帙 (*)",
         "plugin_files": "插件卷帙 (*.js *.mjs *.qss)",

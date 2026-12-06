@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Leʻi maua le cscript"
     },
     "file_filters": {
-        "all_supported": "Ituaiga uma lagolagoina (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Ituaiga uma lagolagoina (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Faila JSON (*.json)",
         "yaml": "Faila YAML (*.yaml *.yml)",
         "xml": "Faila XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Faila Log (*.log)",
         "dat": "Faila DAT (*.dat)",
         "text": "Faila tusitusi (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Faila Python (*.py)",
         "all_files": "Faila uma (*)",
         "plugin_files": "Faila polokalama faaopoopo (*.js *.mjs *.qss)",

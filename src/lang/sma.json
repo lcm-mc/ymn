@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ij sjïehtesjovve"
     },
     "file_filters": {
-        "all_supported": "Gïjse stödde håårhkoem (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Gïjse stödde håårhkoem (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON‑daatoh (*.json)",
         "yaml": "YAML‑daatoh (*.yaml *.yml)",
         "xml": "XML‑daatoh (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Log‑daatoh (*.log)",
         "dat": "DAT‑daatoh (*.dat)",
         "text": "Tekst‑daatoh (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python‑daatoh (*.py)",
         "all_files": "Gïjse daatoh (*)",
         "plugin_files": "Plugïjne‑daatoh (*.js *.mjs *.qss)",

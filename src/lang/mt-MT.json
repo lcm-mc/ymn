@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ma nstabx"
     },
     "file_filters": {
-        "all_supported": "Il-Formati Kollha Appoġġjati (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Il-Formati Kollha Appoġġjati (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Fajls JSON (*.json)",
         "yaml": "Fajls YAML (*.yaml *.yml)",
         "xml": "Fajls XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Fajls tal-Log (*.log)",
         "dat": "Fajls DAT (*.dat)",
         "text": "Fajls tat-Test (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Fajls Python (*.py)",
         "all_files": "Il-Fajls Kollha (*)",
         "plugin_files": "Fajls tal-Plugins (*.js *.mjs *.qss)",

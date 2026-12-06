@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Níor aimsíodh cscript"
     },
     "file_filters": {
-        "all_supported": "Gach Formáid Tacaithe (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Gach Formáid Tacaithe (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Comhaid JSON (*.json)",
         "yaml": "Comhaid YAML (*.yaml *.yml)",
         "xml": "Comhaid XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Comhaid Loga (*.log)",
         "dat": "Comhaid DAT (*.dat)",
         "text": "Comhaid Téacs (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Comhaid Python (*.py)",
         "all_files": "Gach Comhad (*)",
         "plugin_files": "Comhaid Bhreiseán (*.js *.mjs *.qss)",

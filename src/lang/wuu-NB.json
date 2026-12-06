@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript wei zau-dau"
     },
     "file_filters": {
-        "all_supported": "So-ieu chy-tshih ke kah-sheh (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "So-ieu chy-tshih ke kah-sheh (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ven-chieh (*.json)",
         "yaml": "YAML ven-chieh (*.yaml *.yml)",
         "xml": "XML ven-chieh (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Zeh-cy ven-chieh (*.log)",
         "dat": "DAT ven-chieh (*.dat)",
         "text": "Ven-pun ven-chieh (*.txt)",
+        "docx": "文字文档 (*.doc *.docx *.docm *.dotx)",
         "python": "Python ven-chieh (*.py)",
         "all_files": "So-ieu ven-chieh (*)",
         "plugin_files": "Chah-chieh ven-chieh (*.js *.mjs *.qss)",

@@ -104,6 +104,9 @@ _NL_FORMAT_SET = frozenset(
      "es-es", "es", "pl-pl", "pl", "fi-fi", "fi", "txt", "text"}
 )
 
+# Word 文档格式名（advanced_text_edit.detect_file_type 产出）
+_WORD_DOC_FORMATS = frozenset({"docx", "doc"})
+
 
 def is_code_format(file_format: str) -> bool:
     """判断 file_format 是否代码结构（JSON/脚本等），代码文件不做 LT 语法红线。"""
@@ -112,22 +115,51 @@ def is_code_format(file_format: str) -> bool:
     f = str(file_format).lower().strip()
     if f in _NL_FORMAT_SET:
         return False
+    # Word 文档（.docx/.doc）是自然语言文本，不属于代码
+    if f in _WORD_DOC_FORMATS:
+        return False
     # 未知扩展名（非文本类）视为代码/未知，跳过 LT 以免误报
     return True
 
 
 def format_to_lt(file_format: str) -> Optional[str]:
-    """把内部格式名转成 LT tag；无映射或非文本则返回 None。"""
+    """把内部格式名转成 LT tag；无映射或非文本则返回 None。
+
+    Word 文档（docx/doc）本身不含语言信息，按正文内容判定：
+    配置里的启用语言优先，否则用中文（简体）兜底。"""
     if not file_format:
         return None
     key = str(file_format).lower().replace("_", "-")
     if key in LANG_TO_LT:
         return LANG_TO_LT[key]
+    if key in _WORD_DOC_FORMATS:
+        return _preferred_nl_tag()
     # 处理 basename 化的长码，如 "english-uk"
     for alias, tag in sorted(LANG_TO_LT.items(), key=lambda x: -len(x[0])):
         if key.startswith(alias):
             return tag
     return None
+
+
+def is_word_doc_format(file_format: str) -> bool:
+    """是否为 Word 文档格式名（docx/doc）。"""
+    if not file_format:
+        return False
+    return str(file_format).lower().replace("_", "-").strip() in _WORD_DOC_FORMATS
+
+
+def _preferred_nl_tag() -> str:
+    """Word 文档等“无原生语言”的格式：取用户启用的第一个 LT 语言，缺省 zh-CN。"""
+    try:
+        from app.config_manager import config_manager
+        enabled = config_manager.get("lt_enabled_format_langs", []) or []
+    except Exception:
+        enabled = []
+    for fmt in enabled:
+        tag = LANG_TO_LT.get(str(fmt).lower().replace("_", "-"))
+        if tag:
+            return tag
+    return LANG_TO_LT["zh-cn"]
 
 
 def show_language_label(file_format: str) -> str:

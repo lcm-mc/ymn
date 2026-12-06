@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Το cscript δεν βρέθηκε"
     },
     "file_filters": {
-        "all_supported": "Όλες οι υποστηριζόμενες μορφές (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Όλες οι υποστηριζόμενες μορφές (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Αρχείο JSON (*.json)",
         "yaml": "Αρχείο YAML (*.yaml *.yml)",
         "xml": "Αρχείο XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Αρχείο καταγραφής (*.log)",
         "dat": "Αρχείο DAT (*.dat)",
         "text": "Αρχείο κειμένου (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Αρχείο Python (*.py)",
         "all_files": "Όλα τα αρχεία (*)",
         "plugin_files": "Αρχεία προσθηκών (*.js *.mjs *.qss)",

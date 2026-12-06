@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript mboujmiz"
     },
     "file_filters": {
-        "all_supported": "Swzgiuj caez (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Swzgiuj caez (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON swzgiuj (*.json)",
         "yaml": "YAML swzgiuj (*.yaml *.yml)",
         "xml": "XML swzgiuj (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Log swzgiuj (*.log)",
         "dat": "DAT swzgiuj (*.dat)",
         "text": "Saw swzgiuj (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python swzgiuj (*.py)",
         "all_files": "Swzgiuj caez (*)",
         "plugin_files": "Buhgya swzgiuj (*.js *.mjs *.qss)",

@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript akū"
     },
     "file_filters": {
-        "all_supported": "Eiten budai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Eiten budai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON bithe (*.json)",
         "yaml": "YAML bithe (*.yaml *.yml)",
         "xml": "XML bithe (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Šanggiyan bithe (*.log)",
         "dat": "DAT bithe (*.dat)",
         "text": "Bithe (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python bithe (*.py)",
         "all_files": "Eiten bithe (*)",
         "plugin_files": "Nonggihe i bithe (*.js *.mjs *.qss)",

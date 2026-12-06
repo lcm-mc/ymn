@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ᏱᏍᏗ ᎦᏟᏗ"
     },
     "file_filters": {
-        "all_supported": "ᏱᏍᏗ ᏧᏂᏎᏍᏗ ᎠᏓᏅᏙ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "ᏱᏍᏗ ᏧᏂᏎᏍᏗ ᎠᏓᏅᏙ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ᎤᏓᏟᎶᏍ (*.json)",
         "yaml": "YAML ᎤᏓᏟᎶᏍ (*.yaml *.yml)",
         "xml": "XML ᎤᏓᏟᎶᏍ (*.xml)",
@@ -228,6 +228,7 @@
         "log": "ᎶᎦ ᎤᏓᏟᎶᏍ (*.log)",
         "dat": "DAT ᎤᏓᏟᎶᏍ (*.dat)",
         "text": "ᏖᎦᏍᏗ ᎤᏓᏟᎶᏍ (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ᎤᏓᏟᎶᏍ (*.py)",
         "all_files": "ᏱᏍᏗ ᎤᏓᏟᎶᏍ (*)",
         "plugin_files": "ᏒᎵᎩᏃ ᎤᏓᏟᎶᏍ (*.js *.mjs *.qss)",

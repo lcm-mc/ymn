@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript net fonnt"
     },
     "file_filters": {
-        "all_supported": "All ënnerstëtzt Formater (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "All ënnerstëtzt Formater (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-Fichieren (*.json)",
         "yaml": "YAML-Fichieren (*.yaml *.yml)",
         "xml": "XML-Fichieren (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Log-Fichieren (*.log)",
         "dat": "DAT-Fichieren (*.dat)",
         "text": "Textfichieren (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python-Fichieren (*.py)",
         "all_files": "All Fichieren (*)",
         "plugin_files": "Plugin-Fichieren (*.js *.mjs *.qss)",

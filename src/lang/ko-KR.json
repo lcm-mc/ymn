@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript를 찾을 수 없습니다"
     },
     "file_filters": {
-        "all_supported": "모든 지원 형식 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "모든 지원 형식 (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON 파일 (*.json)",
         "yaml": "YAML 파일 (*.yaml *.yml)",
         "xml": "XML 파일 (*.xml)",
@@ -199,6 +199,7 @@
         "log": "로그 파일 (*.log)",
         "dat": "DAT 파일 (*.dat)",
         "text": "텍스트 파일 (*.txt)",
+        "docx": "Word 문서 (*.doc *.docx *.docm *.dotx)",
         "python": "Python 파일 (*.py)",
         "all_files": "모든 파일 (*)",
         "plugin_files": "플러그인 파일 (*.js *.mjs *.qss)",

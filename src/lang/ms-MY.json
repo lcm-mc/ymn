@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript tidak dijumpai"
     },
     "file_filters": {
-        "all_supported": "Semua format yang disokong (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Semua format yang disokong (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Fail JSON (*.json)",
         "yaml": "Fail YAML (*.yaml *.yml)",
         "xml": "Fail XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Fail log (*.log)",
         "dat": "Fail DAT (*.dat)",
         "text": "Fail teks (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Fail Python (*.py)",
         "all_files": "Semua fail (*)",
         "plugin_files": "Fail pemalam (*.js *.mjs *.qss)",

@@ -739,6 +739,7 @@ class MainWindow(QMainWindow):
             self.lang_mgr.t('file_filters', 'log') + ';;' +
             self.lang_mgr.t('file_filters', 'dat') + ';;' +
             self.lang_mgr.t('file_filters', 'text') + ';;' +
+            self.lang_mgr.t('file_filters', 'docx', default='Word 文档 (*.doc *.docx *.docm *.dotx)') + ';;' +
             self.lang_mgr.t('file_filters', 'python') + ';;' +
             self.lang_mgr.t('file_filters', 'javascript') + ';;' +
             self.lang_mgr.t('file_filters', 'vbs') + ';;' +

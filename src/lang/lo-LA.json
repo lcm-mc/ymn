@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "ບໍ່ພົບ cscript"
     },
     "file_filters": {
-        "all_supported": "ທຸກຮູບແບບທີ່ຮອງຮັບ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "ທຸກຮູບແບບທີ່ຮອງຮັບ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "ໄຟລ໌ JSON (*.json)",
         "yaml": "ໄຟລ໌ YAML (*.yaml *.yml)",
         "xml": "ໄຟລ໌ XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "ໄຟລ໌ບັນທຶກ (*.log)",
         "dat": "ໄຟລ໌ DAT (*.dat)",
         "text": "ໄຟລ໌ຂໍ້ຄວາມ (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "ໄຟລ໌ Python (*.py)",
         "all_files": "ທຸກໄຟລ໌ (*)",
         "plugin_files": "ໄຟລ໌ປລັກອິນ (*.js *.mjs *.qss)",

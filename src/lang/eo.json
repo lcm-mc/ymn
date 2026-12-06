@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript ne trovita"
     },
     "file_filters": {
-        "all_supported": "Ĉiuj subtenataj formoj (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Ĉiuj subtenataj formoj (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-dosieroj (*.json)",
         "yaml": "YAML-dosieroj (*.yaml *.yml)",
         "xml": "XML-dosieroj (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Protokolaj dosieroj (*.log)",
         "dat": "DAT-dosieroj (*.dat)",
         "text": "Tekstaj dosieroj (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python-dosieroj (*.py)",
         "all_files": "Ĉiuj dosieroj (*)",
         "plugin_files": "Kromprogramaj dosieroj (*.js *.mjs *.qss)",

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript கிடைக்கவில்லை"
     },
     "file_filters": {
-        "all_supported": "அனைத்து ஆதரிக்கப்படும் வடிவங்கள் (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "அனைத்து ஆதரிக்கப்படும் வடிவங்கள் (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON கோப்புகள் (*.json)",
         "yaml": "YAML கோப்புகள் (*.yaml *.yml)",
         "xml": "XML கோப்புகள் (*.xml)",
@@ -228,6 +228,7 @@
         "log": "பதிவு கோப்புகள் (*.log)",
         "dat": "DAT கோப்புகள் (*.dat)",
         "text": "உரை கோப்புகள் (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python கோப்புகள் (*.py)",
         "all_files": "அனைத்து கோப்புகள் (*)",
         "plugin_files": "செருகுநிரல் கோப்புகள் (*.js *.mjs *.qss)",

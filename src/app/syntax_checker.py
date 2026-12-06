@@ -749,6 +749,12 @@ class SyntaxChecker:
             return checker.check_polish_syntax(content)
         elif fmt in ['fi-fi', 'fi', 'finnish']:
             return checker.check_finnish_syntax(content)
+        elif fmt in ['docx', 'doc']:
+            # Word 文档没有结构语法可校验：错别字/拼写交给 LanguageTool 红线。
+            # 这里只做“空文档”这类整篇层面的提醒，保持与其它格式一致的返回类型。
+            if not content.strip():
+                return False, [_ui_t('syntax_messages', 'empty_document', default='文档内容为空')]
+            return True, []
         else:
             # 对于不支持的格式，返回成功（无语法检查）
             return True, [_ui_t('syntax_messages', 'unsupported_format', file_format=file_format,

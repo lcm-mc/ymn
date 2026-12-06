@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript མ་རྙེད།"
     },
     "file_filters": {
-        "all_supported": "རྒྱབ་སྐྱོར་ཡིག་ཆ་ཡོངས། (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "རྒྱབ་སྐྱོར་ཡིག་ཆ་ཡོངས། (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ཡིག་ཆ། (*.json)",
         "yaml": "YAML ཡིག་ཆ། (*.yaml *.yml)",
         "xml": "XML ཡིག་ཆ། (*.xml)",
@@ -199,6 +199,7 @@
         "log": "ཐོ་ཡིག། (*.log)",
         "dat": "DAT ཡིག་ཆ། (*.dat)",
         "text": "ཡིག་ཆ་རྙིང་པ། (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ཡིག་ཆ། (*.py)",
         "all_files": "ཡིག་ཆ་ཡོངས། (*)",
         "plugin_files": "སྒྲིག་ཆས་ཡིག་ཆ། (*.js *.mjs *.qss)",

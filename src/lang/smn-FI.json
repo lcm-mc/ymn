@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ij kavnum"
     },
     "file_filters": {
-        "all_supported": "Puoh tiäđuh (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Puoh tiäđuh (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-tiätuvuárkkáh (*.json)",
         "yaml": "YAML-tiätuvuárkkáh (*.yaml *.yml)",
         "xml": "XML-tiätuvuárkkáh (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Loggâ-tiätuvuárkkáh (*.log)",
         "dat": "DAT-tiätuvuárkkáh (*.dat)",
         "text": "Teevstâtiätuvuárkkáh (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python-tiätuvuárkkáh (*.py)",
         "all_files": "Puoh tiätuvuárkkáh (*)",
         "plugin_files": "Plugin-tiätuvuárkkáh (*.js *.mjs *.qss)",

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript కనుగొనబడలేదు"
     },
     "file_filters": {
-        "all_supported": "మద్దతు ఉన్న అన్ని ఫార్మాట్లు (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "మద్దతు ఉన్న అన్ని ఫార్మాట్లు (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ఫైళ్లు (*.json)",
         "yaml": "YAML ఫైళ్లు (*.yaml *.yml)",
         "xml": "XML ఫైళ్లు (*.xml)",
@@ -228,6 +228,7 @@
         "log": "లాగ్ ఫైళ్లు (*.log)",
         "dat": "DAT ఫైళ్లు (*.dat)",
         "text": "టెక్స్ట్ ఫైళ్లు (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ఫైళ్లు (*.py)",
         "all_files": "అన్ని ఫైళ్లు (*)",
         "plugin_files": "ప్లగిన్ ఫైళ్లు (*.js *.mjs *.qss)",

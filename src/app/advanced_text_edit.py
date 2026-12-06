@@ -40,6 +40,11 @@ SOFTWRAP_WIDTH = 2048                    # 软分段每段宽度（字符）
 # LT 自动红线的大小上限：超过该字符数的文档不做「输入停顿自动检查」，
 # 避免每次停顿都复制整篇文本并排队一次远程语言检查（手动检查不受影响）。
 LT_AUTO_CHECK_MAX_CHARS = 200_000
+# LT 单次请求的字符上限。LanguageTool 服务端单次能稳定处理的就是这个量级，
+# 超过后耗时/内存线性恶化且容易超时；超过时按段落边界切成多段（见
+# _split_lt_chunks），各段并行在同一个后台线程里顺序请求同一台 Java 服务，
+# 结果偏移由 _offset_ranges 换算回整篇坐标，因此大文档也能出自动红线。
+LT_CHUNK_CHARS = 40_000
 
 from PySide6.QtGui import QTextCursor
 import os
@@ -48,12 +53,14 @@ import time
 
 from language_manager import get_language_manager
 
+
 def _ui_t(*keys, default=None, **kwargs):
     """便捷获取当前语言的 UI 文案翻译（找不到时回退到 default）"""
     try:
         return get_language_manager().t(*keys, default=default, **kwargs)
     except Exception:
         return default or '.'.join(keys)
+
 
 # 普通 import（用户明确要求不使用动态导入 import_module_from_path）
 from app.syntax_highlighter import SyntaxHighlighter
@@ -86,6 +93,40 @@ def reset_lt_ready_flag():
 
 _lt_checker_cache = {}
 _lt_checker_cache_lock = threading.Lock()
+
+
+def _split_lt_chunks(text, limit):
+    """按段落边界把文本切成 [(start, chunk_text), ...]，每段不超过 limit 字符。
+
+    切分只影响“一次请求多大”，不影响结果坐标：LanguageTool 对单段返回的
+    offset 是段内偏移，调用方用 start 加回去即得整篇坐标。没有任何段落边界
+    （或单段本身就超长）时退化为硬切，保证一定能在有限步内结束。
+    """
+    n = len(text) if text else 0
+    if n <= limit:
+        return [(0, text)]
+    chunks = []
+    start = 0
+    while start < n:
+        end = start + limit
+        if end >= n:
+            chunks.append((start, text[start:]))
+            break
+        cut = text.rfind('\n', start + (limit >> 1), end)
+        if cut <= start:
+            cut = end          # 没有可用的换行：硬切
+        chunks.append((start, text[start:cut]))
+        start = cut + 1        # 跳过被消费掉的换行，避免重复计算同一字符
+        if start >= n:
+            break
+    return chunks
+
+
+def _offset_ranges(ranges, base):
+    """把段内 (start, length) 平移到整篇坐标。"""
+    if not base:
+        return ranges
+    return [(s + base, ln) for (s, ln) in ranges]
 
 
 def _get_lt_checker(lt_tag, fmt):
@@ -154,6 +195,36 @@ def _detect_euro_language(s):
     return None
 
 
+_WORD_DOC_EXTS = ('docx', 'docm', 'dotx', 'doc')
+
+
+def _is_word_document(file_path):
+    """按扩展名判断是否为 Word 文档（.docx/.docm/.dotx/.doc）。"""
+    if not file_path:
+        return False
+    _, ext = os.path.splitext(str(file_path))
+    return ext.lstrip('.').lower() in _WORD_DOC_EXTS
+
+
+def _read_text_file(file_path):
+    """读取文本文件：先按 UTF-8，失败时回退到 UTF-8 替换解码（绝不抛出）。"""
+    try:
+        with open(file_path, 'r', encoding='utf-8') as fh:
+            return fh.read()
+    except UnicodeDecodeError:
+        with open(file_path, 'rb') as bf:
+            return bf.read().decode('utf-8', errors='replace')
+
+
+def _read_word_document(file_path):
+    """提取 Word 文档正文（.docx 走 zip 流式解析，.doc 走系统转换器）。"""
+    try:
+        from app.doc_support import extract_word_text
+    except ImportError:
+        from doc_support import extract_word_text
+    return extract_word_text(file_path)
+
+
 def detect_file_type(content, file_path=None):
     """基于内容和（可选）文件路径尝试识别文件类型：html/json/markdown/other
     返回小写格式名（例如 'html', 'json', 'md', 'text'）
@@ -181,6 +252,7 @@ def detect_file_type(content, file_path=None):
         'vbs': 'vbs', 'vbscript': 'vbs',
         'bat': 'bat', 'cmd': 'bat',
         'sh': 'sh', 'bash': 'sh', 'sql': 'sql',
+        'docx': 'docx', 'docm': 'docx', 'dotx': 'docx', 'doc': 'doc',
     }
     if declared in _EXPLICIT_BY_EXT:
         return _EXPLICIT_BY_EXT[declared]
@@ -454,7 +526,17 @@ class AdvancedTextEdit(QPlainTextEdit):
         except Exception:
             return False
         fmt = (fmt or '').lower().replace('_', '-')
-        return fmt in enabled
+        if fmt in enabled:
+            return True
+        # Word 文档（.docx/.doc）本身不带语言信息，默认参与自动检查
+        # （具体检查语言见 lt_integration.format_to_lt 的 _preferred_nl_tag 兜底）。
+        try:
+            from app.lt_integration import is_word_doc_format
+        except Exception:
+            return False
+        if is_word_doc_format(fmt):
+            return True
+        return False
 
     def _trigger_auto_lt_check_async(self):
         """防抖后触发：仅当文档是非代码 & 该语言已启用 LT & 已下载 pack 时，
@@ -482,27 +564,44 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 仍要复制整篇文本（toPlainText 对大文档是明显开销），且截断结果对用户也
         # 没有意义。超过阈值直接跳过自动红线（手动语法检查仍可用）。
         try:
-            if self.document().characterCount() > LT_AUTO_CHECK_MAX_CHARS:
-                return
+            too_big = self.document().characterCount() > LT_AUTO_CHECK_MAX_CHARS
         except Exception:
-            pass
-        # 空文无意义
+            too_big = False
+        if too_big:
+            return
         content = self.toPlainText()
         if not content or not content.strip():
             self._apply_lt_ranges_main([])
             return
+        # 一次 toPlainText 的结果既用来判断空文档，也作为本次检查的快照；
+        # 快照之后用户继续打字由 seq 机制丢弃陈旧结果，不会出现错位红线。
+        chunks = _split_lt_chunks(content, LT_CHUNK_CHARS)
         # 每次内容变化 seq++，用于丢弃陈旧结果
         self._lt_seq = getattr(self, '_lt_seq', 0) + 1
         seq = self._lt_seq
         self._lt_worker_busy = True
         content_snapshot = content
+        chunk_specs = chunks
 
         def _worker():
             ranges = []
             try:
                 chk = _get_lt_checker(lt_tag, low)
-                raw = chk.check_text(content_snapshot)
-                ranges = [(s, ln) for (s, ln, _m) in raw]
+                # 小文档一次请求即可（绝大多数情况）；大文档按段落切段，
+                # 分段既让单次请求保持 LanguageTool 的最优处理量级，也让
+                # Java 侧内存峰值可控。各段顺序复用同一个 server。
+                if len(chunk_specs) == 1:
+                    raw = chk.check_text(content_snapshot)
+                    ranges = [(s, ln) for (s, ln, _m) in raw]
+                else:
+                    collected = []
+                    for base, piece in chunk_specs:
+                        if not piece.strip():
+                            continue
+                        raw = chk.check_text(piece)
+                        collected.extend(_offset_ranges(
+                            [(s, ln) for (s, ln, _m) in raw], base))
+                    ranges = collected
             except Exception as e:
                 logging.debug('LT 自动检查异常: %s', e)
                 ranges = []
@@ -626,6 +725,9 @@ class AdvancedTextEdit(QPlainTextEdit):
                 logging.exception('setPlainText 失败')
             try:
                 self.current_file_path = file_path
+                # 二进制容器格式（.docx/.doc）不能把磁盘原始字节原样写回：
+                # 换文件时先清掉标记，Word 文档再按扩展名重新记下
+                self._loaded_word_path = file_path if _is_word_document(file_path) else None
                 detected = detect_file_type(content, file_path)
                 self.set_syntax_highlighting_for_format(detected)
                 self._last_text_snapshot = content
@@ -840,20 +942,25 @@ class AdvancedTextEdit(QPlainTextEdit):
             size = os.path.getsize(file_path)
         except Exception:
             size = None
+        # Word 文档（.docx/.doc）：从容器中提取正文。解析成本与文件大小不成正比
+        # （.docx 是 zip 压缩，.doc 还需拉起 Word/转换器），一律放后台线程，
+        # 避免打开文档时卡住 UI。错误交给 _apply_loaded_content 的调用方提示。
+        word_doc = _is_word_document(file_path)
+        if word_doc:
+            if size is not None and size > LARGE_FILE_STREAM_THRESHOLD:
+                err = _ui_t('messages', 'word_file_too_large',
+                            default='Word 文档过大，暂不支持打开')
+                self._run_in_main(lambda msg=err: QMessageBox.critical(
+                    None, _ui_t('messages', 'error', default='错误'), msg))
+                return False
+
         # 优先处理 HTML 文件：仅小文件在主线程整读（避免预览子进程/流式加载导致编辑器空白）；
         # 大 HTML 走与其它格式一致的阈值分流，避免超大 HTML 卡死 UI。
         _, ext = os.path.splitext(file_path)
         ext = ext.lstrip('.').lower()
         if ext in ('html', 'htm') and (size is None or size <= 1_000_000):
             try:
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
-                except Exception:
-                    # 回退：二进制读取并替换错误以确保不会抛出
-                    with open(file_path, 'rb') as bf:
-                        content = bf.read().decode('utf-8', errors='replace')
-                return self._apply_loaded_content(file_path, content)
+                return self._apply_loaded_content(file_path, _read_text_file(file_path))
             except Exception as e:
                 # 注意：Python 会在 except 块结束时隐式 `del e`，而 _run_in_main 的
                 # 回调是延迟执行的 —— 直接在 lambda 里引用 e，会在回调真正运行时抛
@@ -864,10 +971,9 @@ class AdvancedTextEdit(QPlainTextEdit):
                 return False
 
         # 小于 1MB 同步读取以避免异步调度问题
-        if size is not None and size <= 1_000_000:
+        if size is not None and size <= 1_000_000 and not word_doc:
             try:
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    content = f.read()                                  #这个项目咋样? A.很好 B.非常好 C.我见过最好的项目
+                content = _read_text_file(file_path)
                 return self._apply_loaded_content(file_path, content)
             except Exception as e:
                 # 同上：先把异常文本固化到局部变量，避免闭包捕获已被删除的 e。
@@ -890,8 +996,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         # 其它大文件但不超出流阈值：后台一次性读取
         def worker():
             try:
-                with open(file_path, 'r', encoding='utf-8') as file:
-                    content = file.read()
+                content = _read_word_document(file_path) if word_doc else _read_text_file(file_path)
             except Exception as e:
                 err = str(e)
                 self._run_in_main(lambda: QMessageBox.critical(None, _ui_t('messages', 'error', default='错误'), _ui_t('messages', 'file_open_failed', error=err, default=f'无法打开文件: {err}')))
@@ -918,6 +1023,27 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         返回 wrote_document_content（True 表示写了文档内容、需失效原始分片缓存）。"""
         raw_pieces, raw, is_modified, text = state
+        # Word 文档：磁盘上是 OOXML/二进制容器，不能原样回写纯文本，
+        # 统一按正文重新打包成 .docx（已无损且未改动时也直接读到内存后重打包，
+        # 这样 .doc 另存为 .docx 的“转换”也能走同一条路径）。
+        if _is_word_document(save_path) or _is_word_document(getattr(self, '_loaded_word_path', None)):
+            if not _is_word_document(save_path):
+                raise ValueError(_ui_t('messages', 'word_save_needs_docx', default='Word 文档必须保存为 .docx 文件'))
+            try:
+                from app.doc_support import text_to_docx_bytes
+            except ImportError:
+                from doc_support import text_to_docx_bytes
+            body = text
+            if body is None:
+                if raw_pieces:
+                    body = ''.join(raw_pieces)
+                else:
+                    body = raw or ''
+            title = os.path.splitext(os.path.basename(save_path))[0]
+            data = text_to_docx_bytes(body, title)
+            with open(save_path, 'wb') as file:
+                file.write(data)
+            return True
         if (raw_pieces or raw) and not is_modified:
             # newline='' = 不做换行翻译：磁盘原文是什么换行就写回什么。
             with open(save_path, 'w', encoding='utf-8', newline='') as file:

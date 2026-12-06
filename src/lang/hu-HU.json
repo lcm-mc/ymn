@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "A cscript nem található"
     },
     "file_filters": {
-        "all_supported": "Minden támogatott formátum (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Minden támogatott formátum (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON‑fájl (*.json)",
         "yaml": "YAML‑fájl (*.yaml *.yml)",
         "xml": "XML‑fájl (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Naplófájl (*.log)",
         "dat": "DAT‑fájl (*.dat)",
         "text": "Szövegfájl (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python‑fájl (*.py)",
         "all_files": "Minden fájl (*)",
         "plugin_files": "Bővítményfájlok (*.js *.mjs *.qss)",

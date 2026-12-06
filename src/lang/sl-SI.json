@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ni bil najden"
     },
     "file_filters": {
-        "all_supported": "Vse podprte oblike (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Vse podprte oblike (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON datoteke (*.json)",
         "yaml": "YAML datoteke (*.yaml *.yml)",
         "xml": "XML datoteke (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Dnevniške datoteke (*.log)",
         "dat": "DAT datoteke (*.dat)",
         "text": "Besedilne datoteke (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python datoteke (*.py)",
         "all_files": "Vse datoteke (*)",
         "plugin_files": "Datoteke vtičnikov (*.js *.mjs *.qss)",

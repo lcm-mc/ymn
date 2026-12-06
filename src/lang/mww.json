@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "Tsis pom cscript"
     },
     "file_filters": {
-        "all_supported": "Txhua hom ntawv txais (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Txhua hom ntawv txais (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ntawv (*.json)",
         "yaml": "YAML ntawv (*.yaml *.yml)",
         "xml": "XML ntawv (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Cov ntawv sau (*.log)",
         "dat": "DAT ntawv (*.dat)",
         "text": "Ntawv (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ntawv (*.py)",
         "all_files": "Txhua ntawv (*)",
         "plugin_files": "Ntxiv cov ntawv (*.js *.mjs *.qss)",

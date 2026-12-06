@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript കണ്ടെത്തിയില്ല"
     },
     "file_filters": {
-        "all_supported": "പിന്തുണയ്ക്കുന്ന എല്ലാ ഫോർമാറ്റുകളും (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "പിന്തുണയ്ക്കുന്ന എല്ലാ ഫോർമാറ്റുകളും (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ഫയലുകൾ (*.json)",
         "yaml": "YAML ഫയലുകൾ (*.yaml *.yml)",
         "xml": "XML ഫയലുകൾ (*.xml)",
@@ -228,6 +228,7 @@
         "log": "ലോഗ് ഫയലുകൾ (*.log)",
         "dat": "DAT ഫയലുകൾ (*.dat)",
         "text": "ടെക്സ്റ്റ് ഫയലുകൾ (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ഫയലുകൾ (*.py)",
         "all_files": "എല്ലാ ഫയലുകളും (*)",
         "plugin_files": "പ്ലഗിൻ ഫയലുകൾ (*.js *.mjs *.qss)",

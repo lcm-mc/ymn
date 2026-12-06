@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ಕಂಡುಬಂದಿಲ್ಲ"
     },
     "file_filters": {
-        "all_supported": "ಎಲ್ಲಾ ಬೆಂಬಲಿತ ಸ್ವರೂಪಗಳು (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "ಎಲ್ಲಾ ಬೆಂಬಲಿತ ಸ್ವರೂಪಗಳು (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON ಫೈಲ್ಗಳು (*.json)",
         "yaml": "YAML ಫೈಲ್ಗಳು (*.yaml *.yml)",
         "xml": "XML ಫೈಲ್ಗಳು (*.xml)",
@@ -228,6 +228,7 @@
         "log": "ಲಾಗ್ ಫೈಲ್ಗಳು (*.log)",
         "dat": "DAT ಫೈಲ್ಗಳು (*.dat)",
         "text": "ಪಠ್ಯ ಫೈಲ್ಗಳು (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python ಫೈಲ್ಗಳು (*.py)",
         "all_files": "ಎಲ್ಲಾ ಫೈಲ್ಗಳು (*)",
         "plugin_files": "ಪ್ಲಗಿನ್ ಫೈಲ್ಗಳು (*.js *.mjs *.qss)",

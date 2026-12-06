@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ikki funnin"
     },
     "file_filters": {
-        "all_supported": "Øll studd snið (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Øll studd snið (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON-fílur (*.json)",
         "yaml": "YAML-fílur (*.yaml *.yml)",
         "xml": "XML-fílur (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Logg-fílur (*.log)",
         "dat": "DAT-fílur (*.dat)",
         "text": "Tekst-fílur (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python-fílur (*.py)",
         "all_files": "Allar fílur (*)",
         "plugin_files": "Viðbótarfílur (*.js *.mjs *.qss)",

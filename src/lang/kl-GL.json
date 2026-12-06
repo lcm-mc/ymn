@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript nassaarneqanngilaq"
     },
     "file_filters": {
-        "all_supported": "Tamarmik atuuttut formatit (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Tamarmik atuuttut formatit (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON‑allaffik (*.json)",
         "yaml": "YAML‑allaffik (*.yaml *.yml)",
         "xml": "XML‑allaffik (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Log‑allaffik (*.log)",
         "dat": "DAT‑allaffik (*.dat)",
         "text": "Tekst‑allaffik (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python‑allaffik (*.py)",
         "all_files": "Tamarmik allaffit (*)",
         "plugin_files": "Plugin‑allaffit (*.js *.mjs *.qss)",

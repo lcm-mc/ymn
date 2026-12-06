@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript nerastas"
     },
     "file_filters": {
-        "all_supported": "Visi palaikomi formatai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Visi palaikomi formatai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON failai (*.json)",
         "yaml": "YAML failai (*.yaml *.yml)",
         "xml": "XML failai (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Žurnalo failai (*.log)",
         "dat": "DAT failai (*.dat)",
         "text": "Tekstiniai failai (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python failai (*.py)",
         "all_files": "Visi failai (*)",
         "plugin_files": "Papildinių failai (*.js *.mjs *.qss)",

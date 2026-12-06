@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "ไม่พบ cscript"
     },
     "file_filters": {
-        "all_supported": "รูปแบบที่รองรับทั้งหมด (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "รูปแบบที่รองรับทั้งหมด (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "ไฟล์ JSON (*.json)",
         "yaml": "ไฟล์ YAML (*.yaml *.yml)",
         "xml": "ไฟล์ XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "ไฟล์บันทึก (*.log)",
         "dat": "ไฟล์ DAT (*.dat)",
         "text": "ไฟล์ข้อความ (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "ไฟล์ Python (*.py)",
         "all_files": "ไฟล์ทั้งหมด (*)",
         "plugin_files": "ไฟล์ปลั๊กอิน (*.js *.mjs *.qss)",

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Ny gavsons cscript"
     },
     "file_filters": {
-        "all_supported": "Oll an furvow skorrys (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Oll an furvow skorrys (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Restrow JSON (*.json)",
         "yaml": "Restrow YAML (*.yaml *.yml)",
         "xml": "Restrow XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Restrow kovadh (*.log)",
         "dat": "Restrow DAT (*.dat)",
         "text": "Restrow teksten (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Restrow Python (*.py)",
         "all_files": "Oll restrow (*)",
         "plugin_files": "Restrow plugins (*.js *.mjs *.qss)",

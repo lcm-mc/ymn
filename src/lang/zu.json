@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "I-cscript ayitholakali"
     },
     "file_filters": {
-        "all_supported": "Zonke izinhlobo ezisekelwayo (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Zonke izinhlobo ezisekelwayo (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Amafayela e-JSON (*.json)",
         "yaml": "Amafayela e-YAML (*.yaml *.yml)",
         "xml": "Amafayela e-XML (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Amafayela amarekhodi (*.log)",
         "dat": "Amafayela e-DAT (*.dat)",
         "text": "Amafayela ombhalo (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Amafayela e-Python (*.py)",
         "all_files": "Wonke amafayela (*)",
         "plugin_files": "Amafayela ezixhumanisi (*.js *.mjs *.qss)",

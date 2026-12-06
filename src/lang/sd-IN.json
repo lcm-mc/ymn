@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript نه مليو"
     },
     "file_filters": {
-        "all_supported": "سڀ سپورٽ ٿيل فارميٽ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "سڀ سپورٽ ٿيل فارميٽ (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON فائل (*.json)",
         "yaml": "YAML فائل (*.yaml *.yml)",
         "xml": "XML فائل (*.xml)",
@@ -228,6 +228,7 @@
         "log": "لاگ فائل (*.log)",
         "dat": "DAT فائل (*.dat)",
         "text": "ٽيڪسٽ فائل (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "پائٿون فائل (*.py)",
         "all_files": "سڀ فائلون (*)",
         "plugin_files": "پلگ ان فائلون (*.js *.mjs *.qss)",

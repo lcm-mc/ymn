@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Ni chafwyd hyd i cscript"
     },
     "file_filters": {
-        "all_supported": "Pob Fformat a Gefnogir (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Pob Fformat a Gefnogir (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Ffeiliau JSON (*.json)",
         "yaml": "Ffeiliau YAML (*.yaml *.yml)",
         "xml": "Ffeiliau XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Ffeiliau Log (*.log)",
         "dat": "Ffeiliau DAT (*.dat)",
         "text": "Ffeiliau Testun (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Ffeiliau Python (*.py)",
         "all_files": "Pob Ffeil (*)",
         "plugin_files": "Ffeiliau Ategyn (*.js *.mjs *.qss)",

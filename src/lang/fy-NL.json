@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript net fûn"
     },
     "file_filters": {
-        "all_supported": "Alle stipe formaten (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Alle stipe formaten (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON‑bestân (*.json)",
         "yaml": "YAML‑bestân (*.yaml *.yml)",
         "xml": "XML‑bestân (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Log‑bestân (*.log)",
         "dat": "DAT‑bestân (*.dat)",
         "text": "Tekstbestân (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python‑bestân (*.py)",
         "all_files": "Alle bestannen (*)",
         "plugin_files": "Pluginbestannen (*.js *.mjs *.qss)",

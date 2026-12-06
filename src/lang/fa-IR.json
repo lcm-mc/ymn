@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript یافت نشد"
     },
     "file_filters": {
-        "all_supported": "همه قالب‌های پشتیبانی شده (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "همه قالب‌های پشتیبانی شده (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "پرونده‌های JSON (*.json)",
         "yaml": "پرونده‌های YAML (*.yaml *.yml)",
         "xml": "پرونده‌های XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "پرونده‌های گزارش (*.log)",
         "dat": "پرونده‌های DAT (*.dat)",
         "text": "پرونده‌های متنی (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "پرونده‌های Python (*.py)",
         "all_files": "همه پرونده‌ها (*)",
         "plugin_files": "پرونده‌های افزونه (*.js *.mjs *.qss)",

@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript फेला परेन"
     },
     "file_filters": {
-        "all_supported": "सबै समर्थित ढाँचाहरू (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "सबै समर्थित ढाँचाहरू (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON फाइलहरू (*.json)",
         "yaml": "YAML फाइलहरू (*.yaml *.yml)",
         "xml": "XML फाइलहरू (*.xml)",
@@ -228,6 +228,7 @@
         "log": "लग फाइलहरू (*.log)",
         "dat": "DAT फाइलहरू (*.dat)",
         "text": "पाठ फाइलहरू (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python फाइलहरू (*.py)",
         "all_files": "सबै फाइलहरू (*)",
         "plugin_files": "प्लगइन फाइलहरू (*.js *.mjs *.qss)",

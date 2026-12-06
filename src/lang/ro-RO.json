@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript negăsit"
     },
     "file_filters": {
-        "all_supported": "Toate formatele acceptate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Toate formatele acceptate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Fișier JSON (*.json)",
         "yaml": "Fișier YAML (*.yaml *.yml)",
         "xml": "Fișier XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Fișier jurnal (*.log)",
         "dat": "Fișier DAT (*.dat)",
         "text": "Fișier text (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Fișier Python (*.py)",
         "all_files": "Toate fișierele (*)",
         "plugin_files": "Fișiere plugin‑uri (*.js *.mjs *.qss)",

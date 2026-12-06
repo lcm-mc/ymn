@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "N'eo bet kavet cscript"
     },
     "file_filters": {
-        "all_supported": "An holl furmadoù skoret (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "An holl furmadoù skoret (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Restroù JSON (*.json)",
         "yaml": "Restroù YAML (*.yaml *.yml)",
         "xml": "Restroù XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Restroù marilh (*.log)",
         "dat": "Restroù DAT (*.dat)",
         "text": "Restroù testenn (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Restroù Python (*.py)",
         "all_files": "An holl restroù (*)",
         "plugin_files": "Restroù stlennad (*.js *.mjs *.qss)",

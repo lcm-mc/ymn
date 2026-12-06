@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Cha deach cscript a lorg"
     },
     "file_filters": {
-        "all_supported": "Gach Fòrmat le Taic (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Gach Fòrmat le Taic (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Faidhlichean JSON (*.json)",
         "yaml": "Faidhlichean YAML (*.yaml *.yml)",
         "xml": "Faidhlichean XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Faidhlichean Loga (*.log)",
         "dat": "Faidhlichean DAT (*.dat)",
         "text": "Faidhlichean Teacsa (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Faidhlichean Python (*.py)",
         "all_files": "Gach Faidhle (*)",
         "plugin_files": "Faidhlichean Plugain (*.js *.mjs *.qss)",

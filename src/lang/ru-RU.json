@@ -187,7 +187,7 @@
         "plugin_cscript_not_found": "cscript не найден"
     },
     "file_filters": {
-        "all_supported": "Все поддерживаемые форматы (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Все поддерживаемые форматы (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON файлы (*.json)",
         "yaml": "YAML файлы (*.yaml *.yml)",
         "xml": "XML файлы (*.xml)",
@@ -199,6 +199,7 @@
         "log": "Лог файлы (*.log)",
         "dat": "DAT файлы (*.dat)",
         "text": "Текстовые файлы (*.txt)",
+        "docx": "Документ Word (*.doc *.docx *.docm *.dotx)",
         "python": "Python файлы (*.py)",
         "all_files": "Все файлы (*)",
         "plugin_files": "Файлы плагинов (*.js *.mjs *.qss)",

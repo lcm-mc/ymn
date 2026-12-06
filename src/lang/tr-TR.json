@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript bulunamadı"
     },
     "file_filters": {
-        "all_supported": "Tüm desteklenen biçimler (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Tüm desteklenen biçimler (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON dosyaları (*.json)",
         "yaml": "YAML dosyaları (*.yaml *.yml)",
         "xml": "XML dosyaları (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Günlük dosyaları (*.log)",
         "dat": "DAT dosyaları (*.dat)",
         "text": "Metin dosyaları (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python dosyaları (*.py)",
         "all_files": "Tüm dosyalar (*)",
         "plugin_files": "Eklenti dosyaları (*.js *.mjs *.qss)",

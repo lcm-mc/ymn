@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript ii gávdnon"
     },
     "file_filters": {
-        "all_supported": "Buot doarjjun hámit (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Buot doarjjun hámit (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON fiillat (*.json)",
         "yaml": "YAML fiillat (*.yaml *.yml)",
         "xml": "XML fiillat (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Loggafiillat (*.log)",
         "dat": "DAT fiillat (*.dat)",
         "text": "Teakstafiillat (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python fiillat (*.py)",
         "all_files": "Buot fiillat (*)",
         "plugin_files": "Plugiidnofiillat (*.js *.mjs *.qss)",

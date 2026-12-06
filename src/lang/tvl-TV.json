@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "Ne se iloa te cscript"
     },
     "file_filters": {
-        "all_supported": "Nā fōma katoa e fesoasoani mai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Nā fōma katoa e fesoasoani mai (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Nā Faile JSON (*.json)",
         "yaml": "Nā Faile YAML (*.yaml *.yml)",
         "xml": "Nā Faile XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Nā Faile Logi (*.log)",
         "dat": "Nā Faile DAT (*.dat)",
         "text": "Nā Faile Tusi (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Nā Faile Python (*.py)",
         "all_files": "Nā Faile Katoa (*)",
         "plugin_files": "Nā Faile Plugin (*.js *.mjs *.qss)",

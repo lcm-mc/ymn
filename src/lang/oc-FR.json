@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript es pas trobat"
     },
     "file_filters": {
-        "all_supported": "Totes los formats suportats (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Totes los formats suportats (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Fichièr JSON (*.json)",
         "yaml": "Fichièr YAML (*.yaml *.yml)",
         "xml": "Fichièr XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Jornal (*.log)",
         "dat": "Fichièr DAT (*.dat)",
         "text": "Fichièr de tèxte (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Fichièr Python (*.py)",
         "all_files": "Totes los fichièrs (*)",
         "plugin_files": "Fichièrs de complementaris (*.js *.mjs *.qss)",

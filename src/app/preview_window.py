@@ -227,7 +227,14 @@ class PreviewPanel(QWidget):
     def set_format(self, file_format):
         """按当前文件格式自动决定渲染引擎：html/htm → HTML 原样，其余 → Markdown。"""
         fmt = (file_format or '').lower()
-        self._kind = 'html' if fmt in ('html', 'htm') else 'markdown'
+        if fmt in ('html', 'htm'):
+            self._kind = 'html'
+        elif fmt in ('docx', 'doc'):
+            # Word 文档的正文是纯文本：按 Markdown 渲染会让 *、# 等字符变形，
+            # 用 plain 类型保持原样显示（仅转义 + 保留换行）。
+            self._kind = 'plain'
+        else:
+            self._kind = 'markdown'
         if self.isVisible():
             self.refresh_current()
 

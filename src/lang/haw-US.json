@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "ʻAʻole i loaʻa ka cscript"
     },
     "file_filters": {
-        "all_supported": "Nā kinohi i kākoʻo ʻia a pau (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Nā kinohi i kākoʻo ʻia a pau (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "Nā Waihona JSON (*.json)",
         "yaml": "Nā Waihona YAML (*.yaml *.yml)",
         "xml": "Nā Waihona XML (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Nā Waihona Moʻolelo (*.log)",
         "dat": "Nā Waihona DAT (*.dat)",
         "text": "Nā Waihona Kikokikona (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Nā Waihona Python (*.py)",
         "all_files": "Nā Waihona a Pau (*)",
         "plugin_files": "Nā Waihona Pākuhi (*.js *.mjs *.qss)",

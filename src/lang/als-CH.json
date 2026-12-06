@@ -216,7 +216,7 @@
         "plugin_cscript_not_found": "cscript nid gfunde"
     },
     "file_filters": {
-        "all_supported": "Alli unterstützte Formate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py)",
+        "all_supported": "Alli unterstützte Formate (*.json *.yaml *.yml *.xml *.html *.css *.qss *.md *.markdown *.ini *.log *.dat *.txt *.py *.doc *.docx *.docm *.dotx)",
         "json": "JSON‑Datei (*.json)",
         "yaml": "YAML‑Datei (*.yaml *.yml)",
         "xml": "XML‑Datei (*.xml)",
@@ -228,6 +228,7 @@
         "log": "Log‑Datei (*.log)",
         "dat": "DAT‑Datei (*.dat)",
         "text": "Text‑Datei (*.txt)",
+        "docx": "Word Document (*.doc *.docx *.docm *.dotx)",
         "python": "Python‑Datei (*.py)",
         "all_files": "Alli Dateie (*)",
         "plugin_files": "Ergänzige‑Dateie (*.js *.mjs *.qss)",

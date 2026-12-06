@@ -60,7 +60,7 @@ class ConfigManager:
             ]
         }
         self.config = self.load_config()
-    
+
     def load_config(self) -> Dict[str, Any]:
         """
         加载配置文件，如果不存在则创建默认配置
@@ -86,7 +86,7 @@ class ConfigManager:
             self.save_config(self.default_config)
             logging.debug("配置文件不存在，已创建默认配置: %s", self.config_file_path)
             return copy.deepcopy(self.default_config)
-    
+
     def save_config(self, config: Dict[str, Any] = None) -> bool:
         """
         保存配置到文件。加锁并采用“写临时文件再替换”的原子写入，
@@ -124,7 +124,7 @@ class ConfigManager:
             if isinstance(value, (dict, list, set)):
                 return copy.deepcopy(value)
             return value
-    
+
     def set(self, key: str, value: Any) -> bool:
         """
         设置配置值
@@ -133,7 +133,7 @@ class ConfigManager:
             self.config[key] = value
             logging.debug("配置更新: %s = %r", key, value)
             return self.save_config()
-    
+
     def update_recent_files(self, file_path: str):
         """
         更新最近打开的文件列表
@@ -153,7 +153,7 @@ class ConfigManager:
             self.config["recent_files"] = recent_files
             self.save_config()
             logging.debug("最近打开的文件列表已更新（共 %d 项）", len(recent_files))
-    
+
     def get_recent_files(self):
         """
         获取最近打开的文件列表

@@ -407,7 +407,6 @@ class FindReplaceDialog(QDialog):
             return
 
         if self._matches and self._query == query:
-            matches = self._matches
             cursor = self._current_cursor()
             if cursor is None:
                 return
@@ -807,5 +806,3 @@ class FindReplaceDialog(QDialog):
             self.close()
             return
         super().keyPressEvent(event)
-
-

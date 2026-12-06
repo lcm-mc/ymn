@@ -270,9 +270,11 @@ class SyntaxChecker:
         :param content: Python代码字符串
         :return: (is_valid, errors_list)
         """
-        import ast
         try:
-            ast.parse(content)
+            # 用 compile 而不是 ast.parse：ast.parse 以 PyCF_ONLY_AST 运行，会跳过
+            # “return/yield 出现在函数外”“重复参数”等编译期语义检查，导致漏报。
+            # compile 只编译不执行，能完整复现解释器会拒绝的语法错误。
+            compile(content, '<syntax-check>', 'exec', dont_inherit=True)
             return True, []
         except SyntaxError as e:
             msg = _ui_t('syntax_messages', 'python_syntax_error', line=e.lineno or '?', col=e.offset or '', msg=e.msg,
@@ -685,6 +687,23 @@ class SyntaxChecker:
         """
         checker = SyntaxChecker()
         fmt = file_format.lower()
+
+        # 优先使用 tree-sitter 语法树检查（json/yaml/javascript/css；缺失依赖或语法包时
+        # 返回 None，自动回退下方传统检查器）。Python 例外：交给下方 compile()，
+        # 它比 tree-sitter 更严格，能发现“return/yield 出现在函数外”“重复参数”等
+        # 编译期错误，不能被宽松的语法树解析覆盖。
+        if fmt not in ('py', 'python'):
+            try:
+                try:
+                    from app.tree_sitter_checker import check_syntax as _ts_check_syntax
+                except ImportError:
+                    from tree_sitter_checker import check_syntax as _ts_check_syntax
+                ts_result = _ts_check_syntax(fmt, content)
+            except Exception:
+                logging.debug("tree-sitter 检查不可用，回退传统检查器", exc_info=True)
+                ts_result = None
+            if ts_result is not None:
+                return ts_result
 
         if fmt == 'json':
             return checker.check_json_syntax(content)

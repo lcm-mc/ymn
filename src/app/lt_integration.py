@@ -169,8 +169,12 @@ def resolve_java() -> Optional[str]:
 
 
 def _set_lt_env(pack_dir: str) -> None:
-    """把语言_tool 的下载目录指到 pack_dir（在首次 import language_tool 前调用）。"""
-    os.environ.setdefault("LTP_PATH", pack_dir)
+    """把 language_tool 的下载/安装目录指到 pack_dir（须在首次 import language_tool 前调用）。
+
+    用直接赋值而非 setdefault：配置页里的 pack 路径可能在运行期改变，
+    setdefault 会让第一次写入的默认路径永久生效，导致库去错误目录找引擎。
+    """
+    os.environ["LTP_PATH"] = pack_dir
     # 若 pack 内已解包出一版，则让 LT 直接使用，避免重复探测
     sub = installed_lt_dirs(pack_dir)
     if sub:
@@ -254,17 +258,51 @@ def _canonical_release_url():
 
 
 def _extract_zip_into(zip_path: str, pack_dir: str) -> bool:
-    """用与 LanguageTool 库相同的 SafeZipExtractor 把 zip 解包到 pack/。
-    返回是否成功（解出可用 LanguageTool-*/ 目录）。"""
+    """把 zip 解包到 pack/，返回是否解出可用的 LanguageTool-*/ 目录。
+
+    优先复用 language_tool_python 的 SafeZipExtractor（与其内部解包布局一致，
+    保证后续库能找到引擎）；该私有接口可能随库版本升级消失，此时退回标准库
+    zipfile 的安全解包（拒绝绝对路径与 ".."，按 realpath 校验落点，防止 zip-slip）。
+    """
     import tempfile
     import zipfile
     from pathlib import Path
-    from language_tool_python.download_lt import _SAFE_ZIP_EXTRACTOR
 
     with tempfile.TemporaryDirectory(dir=pack_dir) as td, \
          zipfile.ZipFile(zip_path, "r") as zf:
-        _SAFE_ZIP_EXTRACTOR.extractall(zf, Path(pack_dir), work_dir=Path(td))
+        try:
+            from language_tool_python.download_lt import _SAFE_ZIP_EXTRACTOR
+            _SAFE_ZIP_EXTRACTOR.extractall(zf, Path(pack_dir), work_dir=Path(td))
+        except Exception:
+            logging.debug("SafeZipExtractor 不可用，改用标准库安全解包", exc_info=True)
+            if not _safe_extract_zip(zf, pack_dir):
+                return False
     return is_installed()
+
+
+def _safe_extract_zip(zf, pack_dir: str) -> bool:
+    """标准库 zip 安全解包：拒绝绝对路径与 ".."，并校验落点仍在 pack/ 内。"""
+    root = os.path.realpath(pack_dir)
+    try:
+        for member in zf.infolist():
+            name = member.filename.replace("\\", "/")
+            if not name or name.startswith("/") or ".." in name.split("/"):
+                logging.warning("跳过可疑 zip 成员: %s", member.filename)
+                continue
+            dest = os.path.realpath(os.path.join(root, name))
+            if dest != root and not dest.startswith(root + os.sep):
+                logging.warning("跳过越界 zip 成员: %s", member.filename)
+                continue
+            if member.is_dir():
+                os.makedirs(dest, exist_ok=True)
+            else:
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with zf.open(member) as src, open(dest, "wb") as out:
+                    shutil.copyfileobj(src, out)
+    except Exception:
+        logging.exception("标准库解包 zip 失败: %s", zf.filename)
+        return False
+    return True
 
 
 def _download_to_file(url: str, dest: str, proxies: Optional[dict] = None):
@@ -334,7 +372,8 @@ def download_lt_now() -> bool:
     pack_dir = _resolve_pack_dir()
     _set_lt_env(pack_dir)
     if not resolve_java():
-        raise RuntimeError("未找到 Java(>=17)，请先安装并配置 JAVA 路径。")
+        raise RuntimeError("未找到 Java（LanguageTool 6.8 需要 Java 17 及以上，推荐 21）。"
+                           "请先安装 Java 并通过 PAC 环境变量 YUNMO_JAVA 或系统 PATH 配置。")
     zip_name = f"LanguageTool-{_DOWNLOAD_VERSION}.zip"
     zip_path = os.path.join(pack_dir, zip_name)
     ok = _try_sources(pack_dir, zip_path)

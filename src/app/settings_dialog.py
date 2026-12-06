@@ -387,8 +387,8 @@ class SettingsDialog(QDialog):
         from app.app_utils import run_in_background
 
         def _work():
-            from app import lt_integration as lti
             try:
+                from app import lt_integration as lti
                 ok = lti.download_lt_now()
             except Exception as e:
                 return False, str(e)
@@ -410,7 +410,8 @@ class SettingsDialog(QDialog):
             else:
                 QMessageBox.warning(
                     self, self._t('settings', 'section_lt', default='语法检查'),
-                    self._t('settings', 'lt_failed', default='下载失败：{err}').format(err=err or '?'))
+                    self._t('settings', 'lt_failed', default='下载失败：{err}').format(
+                        err=err or self._t('settings', 'lt_unknown_error', default='未知错误')))
             self._refresh_lt_status()
 
         run_in_background(_work, on_done=_done)

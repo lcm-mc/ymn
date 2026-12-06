@@ -18,10 +18,9 @@ limitations under the License.
 """
 import logging
 import os
-import re
 import shutil
 import threading
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 _DOWNLOAD_VERSION = "6.8"
 

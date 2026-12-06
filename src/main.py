@@ -78,7 +78,7 @@ def main():
     app.setOrganizationName('Yunmo')            #Noway
     logging.info("正在启动")
     logging.info("加载配置文件")
-    
+
     # 初始化语言管理器
 
     current_lang = config_manager.get("language", "zh-CN")

@@ -25,7 +25,7 @@ from typing import Dict, Any
 
 class LanguageManager:
     """语言管理器类，负责加载和切换语言"""
-    
+
     # 支持的语言列表
     SUPPORTED_LANGUAGES = {
         'zh-CN': '简体中文', #简体中文
@@ -122,7 +122,7 @@ class LanguageManager:
         'chr-US': 'ᏣᎳᎩ',  # 切罗基语（美国）
         "wuu-NB":"Nin-poh-wo" # 宁波话（标准吴语拼音）
     }
-    
+
     def __init__(self, default_language:str='zh-CN'):
         """
         初始化语言管理器
@@ -137,7 +137,7 @@ class LanguageManager:
         # 命中，但在 Linux/macOS 上 'Lang' 找不到 'lang'，会直接导致所有语言加载
         # 失败并回退到硬编码文案。这里按实际存在的目录名解析。
         self.lang_dir = self._resolve_lang_dir()
-        
+
         # 加载默认语言
         self.load_language(default_language)
 
@@ -151,11 +151,11 @@ class LanguageManager:
                 return candidate
         # 都不存在时返回传统路径（load_language 会给出明确警告）
         return os.path.join(base, 'lang')
-    
+
     def get_available_languages(self) -> Dict[str, str]:
         """获取所有可用语言"""
         return self.SUPPORTED_LANGUAGES.copy()
-    
+
     def load_language(self, language_code: str) -> bool:
         """
         加载指定语言文件
@@ -172,12 +172,11 @@ class LanguageManager:
             logging.warning("非法的语言代码被拒绝: %r", language_code)
             return False
         lang_file = os.path.join(self.lang_dir, f'{language_code}.json')
-        
+
         if not os.path.exists(lang_file):
-            print(f"警告：语言文件不存在 - {lang_file}")
             logging.warning("语言文件不存在: %s", lang_file)
             return False
-        
+
         try:
             with open(lang_file, 'r', encoding='utf-8') as f:
                 self.translations = json.load(f)
@@ -185,14 +184,12 @@ class LanguageManager:
             logging.info("已加载语言: %s", language_code)
             return True
         except json.JSONDecodeError as e:
-            print(f"错误：解析语言文件失败 - {e}")
             logging.error("解析语言文件失败 %s: %s", lang_file, e)
             return False
         except Exception as e:
-            print(f"错误：加载语言文件失败 - {e}")
             logging.error("加载语言文件失败 %s: %s", lang_file, e)
             return False
-    
+
     def get_text(self, *keys, default=None) -> str:
         """
         获取翻译文本
@@ -210,9 +207,9 @@ class LanguageManager:
                 current = current[key]
             else:
                 return default if default is not None else '.'.join(keys)
-        
+
         return current if isinstance(current, str) else str(current)
-    
+
     def format_text(self, text: str, **kwargs) -> str:
         """
         格式化文本（替换占位符）
@@ -228,7 +225,7 @@ class LanguageManager:
             return text.format(**kwargs)
         except (KeyError, ValueError, IndexError, AttributeError):
             return text
-    
+
     def t(self, *keys, default=None, **kwargs) -> str:
         """
         便捷方法：获取并格式化翻译文本
@@ -245,7 +242,7 @@ class LanguageManager:
         if kwargs:
             return self.format_text(text, **kwargs)
         return text
-    
+
     def change_language(self, language_code: str) -> bool:
         """
         切换语言
@@ -257,11 +254,10 @@ class LanguageManager:
             bool: 切换成功返回 True
         """
         if language_code not in self.SUPPORTED_LANGUAGES:
-            print(f"错误：不支持的语言 - {language_code}")
             logging.warning("不支持的语言: %s", language_code)
             return False
         #你知道吗。乱提交Issues的是Gay
-        
+
         logging.debug("语言切换: %s", language_code)
         return self.load_language(language_code)
 

@@ -17,10 +17,9 @@ limitations under the License.
 """
 import logging
 
-from PySide6.QtWidgets import QPlainTextEdit, QMessageBox, QFileDialog
+from PySide6.QtWidgets import QPlainTextEdit, QMessageBox
 from PySide6.QtCore import Signal, QTimer, Qt
 from PySide6.QtWidgets import QCompleter
-from PySide6.QtCore import QStringListModel
 import threading
 
 MAX_AUTO_HIGHLIGHT_LINES = 5000
@@ -44,7 +43,6 @@ LT_AUTO_CHECK_MAX_CHARS = 200_000
 
 from PySide6.QtGui import QTextCursor
 import os
-import sys
 import re
 import time
 
@@ -58,7 +56,7 @@ def _ui_t(*keys, default=None, **kwargs):
         return default or '.'.join(keys)
 
 # 普通 import（用户明确要求不使用动态导入 import_module_from_path）
-from app.syntax_highlighter import SyntaxHighlighter, get_syntax_highlighter_for_file
+from app.syntax_highlighter import SyntaxHighlighter
 from app.syntax_checker import SyntaxChecker
 
 # ---------------------------------------------------------------------------
@@ -92,7 +90,6 @@ _lt_checker_cache_lock = threading.Lock()
 
 def _get_lt_checker(lt_tag, fmt):
     """取得 (并按需重建) 对应语言的 LanguageToolChecker；保留最近至多 N 台 server。"""
-    global _lt_checker_cache
     key = (lt_tag, fmt)
     with _lt_checker_cache_lock:
         chk = _lt_checker_cache.get(key)
@@ -117,7 +114,6 @@ def _get_lt_checker(lt_tag, fmt):
 
 def shutdown_lt_checkers():
     """应用退出/关停 LT 时批量关闭所有缓存的 Java 服务器。"""
-    global _lt_checker_cache
     with _lt_checker_cache_lock:
         items = list(_lt_checker_cache.values())
         _lt_checker_cache.clear()
@@ -373,7 +369,7 @@ class AdvancedTextEdit(QPlainTextEdit):
     """
     # 定义信号，用于通知语法检查结果
     syntax_check_result = Signal(bool, list)  # (is_valid, messages)
-    
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.current_file_path = ''
@@ -387,12 +383,12 @@ class AdvancedTextEdit(QPlainTextEdit):
         self._highlighting_in_progress = False
         # 分块高亮期间又有编辑发生 → 链结束后需补做一次高亮
         self._highlight_pending = False
-        
+
         # 启用语法检查定时器
         self.syntax_check_timer = QTimer(self)
         self.syntax_check_timer.setSingleShot(True)  # 单次触发
         self.syntax_check_timer.timeout.connect(self._coalesce_highlight)
-        
+
         # 自动补全器（按文件类型启用）
         self.completer = QCompleter()
         self.completer.setWidget(self)
@@ -413,7 +409,7 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         # 配置定时器延迟（毫秒）
         self.update_delay = 300  # 300ms 延迟后更新
-    
+
     def _on_text_changed(self):
         """每字符变化重启防抖定时器（延迟后做高亮与可选 LT 检查）"""
         # 后台分块高亮进行中时，本次编辑无法立即触发高亮（_coalesce_highlight 会
@@ -504,7 +500,6 @@ class AdvancedTextEdit(QPlainTextEdit):
         def _worker():
             ranges = []
             try:
-                from app import lt_integration
                 chk = _get_lt_checker(lt_tag, low)
                 raw = chk.check_text(content_snapshot)
                 ranges = [(s, ln) for (s, ln, _m) in raw]
@@ -619,7 +614,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             return True
         # 全部在可见范围内，同步完成
         return False
-    
+
     def _apply_loaded_content(self, file_path, content):
         """在主线程设置编辑器文本、应用语法高亮并保存快照（线程安全）。"""
         def apply():
@@ -905,7 +900,7 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         threading.Thread(target=worker, daemon=True).start()
         return True
-    
+
     def _capture_save_state(self):
         """主线程调用：捕获保存所需的全部文档状态，避免后台线程跨线程访问 GUI 对象。
 
@@ -974,7 +969,7 @@ class AdvancedTextEdit(QPlainTextEdit):
                 _ui_t('messages', 'file_save_failed_detail', error=msg, default=f'无法保存文件: {msg}')
             ))
             return False
-    
+
     def set_syntax_highlighting_for_file(self, file_path, content=None):
         """
         根据文件路径或可选内容设置相应的语法高亮（内容优先）
@@ -986,7 +981,7 @@ class AdvancedTextEdit(QPlainTextEdit):
             _, ext = os.path.splitext(file_path)
             fmt = ext.lstrip('.').lower()
         self.set_syntax_highlighting_for_format(fmt)
-    
+
     def set_syntax_highlighting_for_format(self, file_format):
         """
         直接根据文件格式设置语法高亮
@@ -1004,13 +999,13 @@ class AdvancedTextEdit(QPlainTextEdit):
                 old.deleteLater()
             except Exception:
                 pass
-        
+
         # 更新当前文件格式
         self.current_file_format = file_format.lower()
-        
+
         # 创建新的语法高亮器
         self.highlighter = SyntaxHighlighter(self.document(), self.current_file_format)
-        
+
         # 立即重新高亮（受限于行数）
         try:
             if self.document().blockCount() <= MAX_AUTO_HIGHLIGHT_LINES:
@@ -1019,7 +1014,7 @@ class AdvancedTextEdit(QPlainTextEdit):
         except Exception:
             if self.highlighter:
                 self.highlighter.rehighlight()
-    
+
     def check_syntax(self):
         """
         检查当前文档的语法（在主线程触发）
@@ -1202,28 +1197,14 @@ class AdvancedTextEdit(QPlainTextEdit):
 
         # 否则保留原行为并提供补全
         super().keyPressEvent(event)
-        try:
-            fmt = self.current_file_format
-        except Exception:
-            fmt = 'text'
-        cursor = self.textCursor()
-        cursor.select(QTextCursor.SelectionType.WordUnderCursor)
-        prefix = cursor.selectedText()
-        # HTML 补全（当输入 '<' 或单词为标签时）
-        if fmt in ('html', 'htm'):
-            # 自动弹窗提示已禁用（以前在这里触发补全弹窗），保留未来手动触发的可能性
-            pass
-        # JSON 补全（常量/常用键）
-        elif fmt in ('json','js'):
-            # 自动弹窗提示已禁用（以前在这里触发补全弹窗）
-            pass
-    
+        # 自动补全弹窗已禁用（原按文件格式触发补全弹窗的逻辑已移除）
+
     def get_current_file_format(self):
         """
         获取当前文件格式
         """
         return self.current_file_format
-    
+
     def get_file_path(self):
         """
         获取当前文件路径

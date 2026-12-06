@@ -32,7 +32,7 @@ from app.plugin_manager import *
 from app import plugin_manager
 from app.system_integration import *
 from language_manager import get_language_manager
-from app.app_utils import run_in_background, clear_log_files
+from app.app_utils import run_in_background, clear_log_files, app_executable
 from app.find_replace_dialog import FindReplaceDialog
 from app.plugin_management_dialog import PluginManagementDialog
 
@@ -773,7 +773,7 @@ class MainWindow(QMainWindow):
         # 立即重启，不再弹出模态消息框阻塞主事件循环；否则点击后会出现
         # “看起来没有反应”的假象，且新进程启动会被延后。
         try:
-            cmd = [sys.executable] + sys.argv[1:]
+            cmd = [app_executable()] + sys.argv[1:]
             if not cmd or not cmd[0]:
                 cmd = [sys.argv[0]] if sys.argv else []
             if cmd:
@@ -895,11 +895,86 @@ class MainWindow(QMainWindow):
         self.ram_cpu_label = QLabel()
         self.status_bar.addPermanentWidget(self.ram_cpu_label)
 
+        # LanguageTool 引擎下载进度条（默认隐藏，仅在下载/解包时出现）
+        self.lt_progress_label = QLabel()
+        self.lt_progress_bar = QProgressBar()
+        self.lt_progress_bar.setRange(0, 100)
+        self.lt_progress_bar.setValue(0)
+        self.lt_progress_bar.setFixedWidth(180)
+        self.lt_progress_bar.setTextVisible(True)
+        self.lt_progress_label.setVisible(False)
+        self.lt_progress_bar.setVisible(False)
+        self.status_bar.addPermanentWidget(self.lt_progress_label)
+        self.status_bar.addPermanentWidget(self.lt_progress_bar)
+        self._lt_progress_active = False
+        self._lt_progress_timer = QTimer(self)
+        self._lt_progress_timer.setInterval(300)
+        self._lt_progress_timer.timeout.connect(self._update_lt_download_progress)
+
         # 每个标签的编辑器将在 _make_page 里连接 cursorPositionChanged
 
         # 启动系统监控定时器
         self.start_system_monitoring()
         logging.debug("状态栏创建完成")
+
+    def _update_lt_download_progress(self):
+        """状态栏 LanguageTool 下载进度刷新（后台线程只写进度快照，此处主线程读取）。"""
+        try:
+            from app import lt_integration as lti
+            p = lti.get_download_progress()
+        except Exception:
+            return
+        stage = str(p.get('stage') or '')
+        done = int(p.get('done') or 0)
+        total = int(p.get('total') or 0)
+        if stage not in ('downloading', 'extracting', 'starting'):
+            self._hide_lt_download_progress()
+            return
+        self._lt_progress_active = True
+        self.lt_progress_label.setVisible(True)
+        self.lt_progress_bar.setVisible(True)
+        if stage == 'downloading' and total > 0:
+            pct = max(0, min(100, int(done * 100 / total)))
+            self.lt_progress_bar.setRange(0, 100)
+            self.lt_progress_bar.setValue(pct)
+            self.lt_progress_bar.setFormat(f'{pct}%')
+        elif stage == 'extracting':
+            self.lt_progress_bar.setRange(0, 0)
+            self.lt_progress_bar.setFormat(self.lang_mgr.t(
+                'status_bar', 'lt_extracting', default='解包…'))
+        else:
+            self.lt_progress_bar.setRange(0, 0)
+            self.lt_progress_bar.setFormat(self.lang_mgr.t(
+                'status_bar', 'lt_preparing', default='准备中…'))
+        label_text = (self.lang_mgr.t('status_bar', 'lt_downloading',
+                                      default='LanguageTool 下载中')
+                      if stage != 'extracting'
+                      else self.lang_mgr.t('status_bar', 'lt_installing', default='LanguageTool 解包中'))
+        self.lt_progress_label.setText(label_text)
+
+    def _hide_lt_download_progress(self):
+        """隐藏并复位状态栏下载进度条（完成后自动消失）。"""
+        if not self._lt_progress_active:
+            return
+        self._lt_progress_active = False
+        self._lt_progress_timer.stop()
+        self.lt_progress_label.setVisible(False)
+        self.lt_progress_bar.setVisible(False)
+        self.lt_progress_bar.setRange(0, 100)
+        self.lt_progress_bar.setValue(0)
+
+    def start_lt_download_progress(self):
+        """开始（或复用）状态栏进度显示；由设置页/编辑器在发起下载时调用。"""
+        logging.info("状态栏 LanguageTool 进度条启动")
+        self._lt_progress_active = True
+        self.lt_progress_label.setVisible(True)
+        self.lt_progress_bar.setVisible(True)
+        self.lt_progress_bar.setRange(0, 0)
+        self.lt_progress_bar.setFormat(self.lang_mgr.t(
+            'status_bar', 'lt_preparing', default='准备中…'))
+        self.lt_progress_label.setText(self.lang_mgr.t(
+            'status_bar', 'lt_downloading', default='LanguageTool 下载中'))
+        self._lt_progress_timer.start()
 
     def update_version_info(self):
         """更新版本信息"""

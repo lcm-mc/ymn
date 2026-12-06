@@ -14,3 +14,7 @@ src/pi.txt
 src/log
 tools/i18ntool.py
 .dsh-drop
+*.exe
+*.dll
+*.pyd
+build_nuitka

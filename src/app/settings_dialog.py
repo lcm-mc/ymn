@@ -266,6 +266,7 @@ class SettingsDialog(QDialog):
             'settings', 'lt_hint',
             default='LanguageTool 提供严谨的语法/拼写检查。需下载一次引擎到本地 pack 目录'
                     '（含约 25 种语言规则）。勾选要检查的语言并点击“下载并启用”即可。'
+                    '下载优先走 gh-proxy 加速，主窗口底部状态栏会显示进度。'
                     '未下载时应用不联网、不驻留 Java。'))
         hint.setWordWrap(True)
         v.addWidget(hint)
@@ -274,6 +275,14 @@ class SettingsDialog(QDialog):
         self.lt_status = QLabel('...')
         self.lt_status.setWordWrap(True)
         v.addWidget(self.lt_status)
+
+        #  下载进度条（与主窗口状态栏同步刷新）
+        self.lt_progress_bar = QProgressBar()
+        self.lt_progress_bar.setRange(0, 100)
+        self.lt_progress_bar.setValue(0)
+        self.lt_progress_bar.setTextVisible(True)
+        self.lt_progress_bar.setVisible(False)
+        v.addWidget(self.lt_progress_bar)
 
         #  语言候选（checkbox 列表）
         v.addWidget(QLabel(self._t('settings', 'lt_pick', default='要启用 LanguageTool 检查的语言：')))
@@ -380,9 +389,28 @@ class SettingsDialog(QDialog):
         self.center_rich_btn.setText(self._t('settings', 'lt_downloading',
                                              default='正在下载引擎（约 200MB，请等待首次完成）...'))
         self.center_rich_btn.setEnabled(False)
-        hint = self._t('settings', 'lt_download_log',
-                       default='下载与解包需数分钟，请勿关闭设置窗口。可在终端观察进度；完成后会给出提示。')
-        self.lt_status.setText(hint)
+        self.lt_status.setText(self._t(
+            'settings', 'lt_download_log',
+            default='下载与解包需数分钟，请勿关闭设置窗口；进度同时显示在主窗口状态栏。'))
+        self.lt_progress_bar.setRange(0, 100)
+        self.lt_progress_bar.setValue(0)
+        self.lt_progress_bar.setFormat('0%')
+        self.lt_progress_bar.setVisible(True)
+
+        #  主窗口状态栏同步显示进度条
+        try:
+            parent_window = getattr(self, 'parent_window', None)
+            if parent_window is not None and hasattr(parent_window, 'start_lt_download_progress'):
+                parent_window.start_lt_download_progress()
+        except Exception:
+            logging.exception('启动状态栏下载进度失败')
+
+        #  进度轮询：后台线程只写快照，主线程定时读取后更新控件（避免跨线程操作 UI）
+        if getattr(self, '_lt_progress_timer', None) is None:
+            self._lt_progress_timer = QTimer(self)
+            self._lt_progress_timer.setInterval(300)
+            self._lt_progress_timer.timeout.connect(self._update_lt_progress)
+        self._lt_progress_timer.start()
 
         from app.app_utils import run_in_background
 
@@ -395,7 +423,15 @@ class SettingsDialog(QDialog):
             return ok, ''
 
         def _done(res):
+            timer = getattr(self, '_lt_progress_timer', None)
+            if timer is not None:
+                timer.stop()
             self.center_rich_btn.setEnabled(True)
+            self.lt_progress_bar.setVisible(False)
+            try:
+                self.parent_window._hide_lt_download_progress()
+            except Exception:
+                pass
             reset_lt_ready_flag()          #  让编辑器能立刻识别引擎就绪
             try:
                 ok = bool(res[0]) if isinstance(res, tuple) else bool(res)
@@ -415,6 +451,41 @@ class SettingsDialog(QDialog):
             self._refresh_lt_status()
 
         run_in_background(_work, on_done=_done)
+
+    def _update_lt_progress(self):
+        """把后台下载进度快照刷新到状态标签与进度条（主线程定时调用）。"""
+        try:
+            from app import lt_integration as lti
+            p = lti.get_download_progress()
+        except Exception:
+            return
+        stage = str(p.get('stage') or '')
+        done = int(p.get('done') or 0)
+        total = int(p.get('total') or 0)
+        if stage == 'downloading':
+            if total > 0:
+                pct = max(0, min(100, int(done * 100 / total)))
+                self.lt_progress_bar.setRange(0, 100)
+                self.lt_progress_bar.setValue(pct)
+                self.lt_progress_bar.setFormat(f'{pct}%')
+                detail = self._t(
+                    'settings', 'lt_progress',
+                    default='正在下载引擎：{done:.1f} / {total:.1f} MB（{pct}%）…').format(
+                        done=done / (1024 * 1024), total=total / (1024 * 1024), pct=pct)
+            else:
+                self.lt_progress_bar.setRange(0, 0)     # 服务器未给总长度：滚动等待
+                self.lt_progress_bar.setFormat(f'{done / (1024 * 1024):.1f} MB')
+                detail = self._t(
+                    'settings', 'lt_progress_unknown',
+                    default='正在下载引擎：已下载 {done:.1f} MB…').format(
+                        done=done / (1024 * 1024))
+            self.lt_status.setText(detail)
+        elif stage == 'extracting':
+            self.lt_progress_bar.setRange(0, 0)
+            self.lt_progress_bar.setFormat(
+                self._t('settings', 'lt_extract_short', default='解包中…'))
+            self.lt_status.setText(self._t(
+                'settings', 'lt_extracting', default='下载完成，正在解包引擎…'))
 
     def _on_lt_remove(self):
         """移除已缓存引擎并清空启用语言（停止自动红线）。"""
@@ -438,7 +509,6 @@ class SettingsDialog(QDialog):
         except Exception:
             logging.exception('移除 LT 失败')
         self._refresh_lt_status()
-
 
     #  --------------------- 主题页 ---------------------
     def _build_theme_page(self):

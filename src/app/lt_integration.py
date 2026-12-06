@@ -20,9 +20,48 @@ import logging
 import os
 import shutil
 import threading
+import time
 from typing import List, Optional, Tuple
 
 _DOWNLOAD_VERSION = "6.8"
+_USER_AGENT = "YunmoNote-LT-Downloader/1.0 (+https://github.com/lcm-mc/)"
+_CHUNK_SIZE = 1024 * 1024
+# gh-proxy 加速前缀（优先使用，速度通常明显高于直连 GitHub）
+GH_PROXY_PREFIX = "https://v4.gh-proxy.org/"
+_GHFAST_PREFIX = "https://ghfast.top/"
+
+# 下载进度快照：后台线程写、UI 主线程定时轮询读（避免跨线程直接操作控件）。
+_progress_lock = threading.Lock()
+_progress_state = {"stage": "", "done": 0, "total": 0, "source": "", "message": ""}
+
+
+def _report_progress(stage: Optional[str] = None,
+                     done: Optional[int] = None,
+                     total: Optional[int] = None,
+                     source: Optional[str] = None,
+                     message: Optional[str] = None) -> None:
+    """更新下载进度快照（线程安全）。
+
+    stage 取值：starting / downloading / extracting / installed / failed。
+    """
+    with _progress_lock:
+        if stage is not None:
+            _progress_state["stage"] = stage
+        if done is not None:
+            _progress_state["done"] = max(0, int(done))
+        if total is not None:
+            _progress_state["total"] = max(0, int(total))
+        if source is not None:
+            _progress_state["source"] = source
+        if message is not None:
+            _progress_state["message"] = message
+
+
+def get_download_progress() -> dict:
+    """返回当前 LanguageTool 下载进度快照（供状态栏/设置页轮询）。"""
+    with _progress_lock:
+        return dict(_progress_state)
+
 
 # ---------------------------------------------------------------------------
 # 语言（内部文件格式名）→ LT language tag
@@ -116,7 +155,6 @@ OFFERED_FORMAT_LANGS = [
     ("ja-ja", "日本語"),
     ("ko-kr", "한국어"),
 ]
-
 
 
 # ---------------------------------------------------------------------------
@@ -247,14 +285,26 @@ def remove_all_packs() -> int:
 
 
 # ---------------------------------------------------------------------------
-# 下载（后台线程调用；展示用进度可选）
+# 下载（后台线程调用；进度经 _report_progress 快照给 UI 轮询）
 # 顺序：1) 离线：pack/<version>.zip 已由用户放下 → 本地解包不联网
-#      2) 默认 GitHub 直连（language_tool_python 官方下载 URL）
-#      3) 失败后再试镜像 https://v4.gh-proxy.org/{原URL}
+#      2) gh-proxy 加速（默认首选，速度明显快于直连）
+#      3) ghfast 备用镜像 → 4) GitHub 官方直连
 # ---------------------------------------------------------------------------
 def _canonical_release_url():
-    """构造 6.8 官方 GitHub release zip 链接（与库内 BASE_URL_NEW_RELEASES 一致）。"""
-    return ("https://github.com/jxmorris12/language_tool_python/releases/download/LanguageTool-6.8/LanguageTool-6.8.zip")
+    """构造官方 GitHub release zip 链接（与库内 BASE_URL_NEW_RELEASES 一致）。"""
+    ver = _DOWNLOAD_VERSION
+    return ("https://github.com/jxmorris12/language_tool_python/releases/"
+            f"download/LanguageTool-{ver}/LanguageTool-{ver}.zip")
+
+
+def _zip_name() -> str:
+    return f"LanguageTool-{_DOWNLOAD_VERSION}.zip"
+
+
+def _mirror_urls() -> List[str]:
+    """按推荐顺序返回下载源：gh-proxy 加速 → ghfast → 官方直连。"""
+    canon = _canonical_release_url()
+    return [GH_PROXY_PREFIX + canon, _GHFAST_PREFIX + canon, canon]
 
 
 def _extract_zip_into(zip_path: str, pack_dir: str) -> bool:
@@ -268,6 +318,7 @@ def _extract_zip_into(zip_path: str, pack_dir: str) -> bool:
     import zipfile
     from pathlib import Path
 
+    _report_progress(stage="extracting", done=0, total=0, source=zip_path)
     with tempfile.TemporaryDirectory(dir=pack_dir) as td, \
          zipfile.ZipFile(zip_path, "r") as zf:
         try:
@@ -277,14 +328,19 @@ def _extract_zip_into(zip_path: str, pack_dir: str) -> bool:
             logging.debug("SafeZipExtractor 不可用，改用标准库安全解包", exc_info=True)
             if not _safe_extract_zip(zf, pack_dir):
                 return False
-    return is_installed()
+    #  必须按本次的 pack_dir 校验，不能用全局 is_installed()（它走 _resolve_pack_dir）
+    return bool(installed_lt_dirs(pack_dir))
 
 
 def _safe_extract_zip(zf, pack_dir: str) -> bool:
     """标准库 zip 安全解包：拒绝绝对路径与 ".."，并校验落点仍在 pack/ 内。"""
     root = os.path.realpath(pack_dir)
     try:
-        for member in zf.infolist():
+        members = zf.infolist()
+        total = len(members)
+        for idx, member in enumerate(members, 1):
+            if idx % 200 == 0:
+                _report_progress(stage="extracting", done=idx, total=total)
             name = member.filename.replace("\\", "/")
             if not name or name.startswith("/") or ".." in name.split("/"):
                 logging.warning("跳过可疑 zip 成员: %s", member.filename)
@@ -305,61 +361,116 @@ def _safe_extract_zip(zf, pack_dir: str) -> bool:
     return True
 
 
-def _download_to_file(url: str, dest: str, proxies: Optional[dict] = None):
-    """流式下载 url 到 dest。任一步网络失败即抛异常。"""
+def _download_once(url: str, tmp: str) -> int:
+    """单次流式下载（支持断点续传）到 tmp，返回最终字节数；不完整则抛异常。
+
+    速度优化：1MB 分块 + 连接/读超时分离；若 URL 走 gh-proxy，Content-Length 由
+    代理给出，仍可做完整性比对与断点续传。
+    """
     import requests
+
     log = logging.getLogger(__name__)
-    log.info("正在下载 LanguageTool: %s", url)
+    resume_from = os.path.getsize(tmp) if os.path.exists(tmp) else 0
+    headers = {"User-Agent": _USER_AGENT}
+    if resume_from > 0:
+        headers["Range"] = f"bytes={resume_from}-"
+    with requests.get(url, stream=True, timeout=(20, 120), headers=headers) as r:
+        if r.status_code == 416 and resume_from > 0:
+            log.info("服务器返回 416，认为 .part 已完整: %s", tmp)
+            return resume_from
+        r.raise_for_status()
+        if r.status_code == 206 and resume_from > 0:
+            mode, done = "ab", resume_from
+            try:
+                total = int(r.headers.get("Content-Range", "").rsplit("/", 1)[1])
+            except (IndexError, ValueError):
+                total = 0
+        else:
+            mode, done = "wb", 0
+            try:
+                total = int(r.headers.get("Content-Length") or 0)
+            except (TypeError, ValueError):
+                total = 0
+        encoding = (r.headers.get("Content-Encoding") or "").lower()
+        if encoding and encoding != "identity":
+            total = 0
+        _report_progress(stage="downloading", done=done, total=total, source=url)
+        with open(tmp, mode) as f:
+            for chunk in r.iter_content(chunk_size=_CHUNK_SIZE):
+                if not chunk:
+                    continue
+                f.write(chunk)
+                done += len(chunk)
+                _report_progress(done=done)
+        true_size = os.path.getsize(tmp)
+        if total and true_size != total:
+            raise IOError(f"下载不完整：{true_size}/{total} 字节")
+        return true_size
+
+
+def _download_to_file(url: str, dest: str, attempts: int = 3) -> int:
+    """带自动重试与断点续传地把 url 下载到 dest，成功返回字节数。"""
+    log = logging.getLogger(__name__)
     tmp = dest + ".part"
-    try:
-        with requests.get(url, stream=True, timeout=60, proxies=proxies) as r:
-            r.raise_for_status()
-            got = 0
-            with open(tmp, "wb") as f:
-                for chunk in r.iter_content(chunk_size=1024 * 1024):
-                    if chunk:
-                        f.write(chunk)
-                        got += len(chunk)
-        os.replace(tmp, dest)
-    except BaseException:
-        # 下载中途异常时清理残留的 .part 文件，避免占用磁盘/被误判
+    last_exc = None
+    for attempt in range(1, attempts + 1):
         try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except OSError:
-            pass
-        raise
-    log.info("下载完成: %d MB -> %s", got // (1024 * 1024), dest)
+            log.info("正在下载 LanguageTool（第 %d/%d 次）: %s", attempt, attempts, url)
+            size = _download_once(url, tmp)
+            os.replace(tmp, dest)
+            log.info("下载完成: %d MB -> %s", size // (1024 * 1024), dest)
+            return size
+        except Exception as e:  # 网络/磁盘异常统一重试
+            last_exc = e
+        if attempt < attempts:
+            delay = min(8, 2 ** (attempt - 1))
+            log.warning("下载失败（第 %d 次）: %s，%d 秒后重试", attempt, last_exc, delay)
+            time.sleep(delay)
+    try:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    except OSError:
+        pass
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("下载失败")
 
 
 def _try_sources(pack_dir: str, zip_path: str) -> bool:
     """依次试镜像/直连下载 zip 并解包，返回是否最终安装成功。"""
-    order = [_canonical_release_url(),
-             "https://v4.gh-proxy.org/" + _canonical_release_url()]
-    # 若 pack 下(或上一级目录)已有该版本 zip，优先离线
     zip_name = os.path.basename(zip_path)
+    # 若 pack 下(或上一级目录)已有该版本 zip，优先离线
     offline = [p for p in (zip_path,
                            os.path.join(os.path.dirname(pack_dir), zip_name))
                if os.path.isfile(p)]
     if offline:
         try:
+            _report_progress(stage="extracting", source=offline[0])
             if _extract_zip_into(offline[0], pack_dir):
                 logging.info("使用本地 zip 离线安装成功: %s", offline[0])
+                _report_progress(stage="installed", message="offline")
                 return True
+            logging.warning("离线 zip 无效（未发现引擎目录），继续尝试联网: %s", offline[0])
         except Exception as e:
-            logging.error("离线 zip 解包失败: %s", e)
+            logging.error("离线 zip 解包失败: %s，继续尝试联网", e)
     last_err = None
-    for url in order:
+    for url in _mirror_urls():
         try:
             _download_to_file(url, zip_path)
             if _extract_zip_into(zip_path, pack_dir):
+                _report_progress(stage="installed", message=url)
                 return True
-            # 下载了能解包但没装成（损坏）则继续试下一个源
+            logging.warning("zip 解包后未发现可用引擎，继续试下一个源: %s", url)
+            try:
+                os.remove(zip_path)  # 删掉坏包，避免下次误当成离线包
+            except OSError:
+                pass
         except Exception as e:
             last_err = e
             logging.warning("源 %s 失败: %s（尝试下一个）", url, e)
     if last_err:
         logging.error("LanguageTool 未从任何源成功安装: %s", last_err)
+    _report_progress(stage="failed", message=str(last_err or ""))
     return False
 
 
@@ -367,22 +478,30 @@ def download_lt_now() -> bool:
     """下载并按优先级方案安装 LanguageTool 到 pack/。须在后台线程调用。
 
     返回是否已可用。网络不可达时会抛出带中文提示的 RuntimeError。
+    进度：get_download_progress() 轮询（状态栏/设置页显示百分比）。
     """
     logging.info("开始准备 LanguageTool ...")
+    _report_progress(stage="starting", done=0, total=0, source="", message="")
+    if is_installed():
+        logging.info("LanguageTool 已安装，无需重复下载")
+        _report_progress(stage="installed", message="already")
+        return True
     pack_dir = _resolve_pack_dir()
     _set_lt_env(pack_dir)
     if not resolve_java():
+        _report_progress(stage="failed", message="java")
         raise RuntimeError("未找到 Java（LanguageTool 6.8 需要 Java 17 及以上，推荐 21）。"
-                           "请先安装 Java 并通过 PAC 环境变量 YUNMO_JAVA 或系统 PATH 配置。")
-    zip_name = f"LanguageTool-{_DOWNLOAD_VERSION}.zip"
-    zip_path = os.path.join(pack_dir, zip_name)
+                           "请先安装 Java，并通过环境变量 YUNMO_JAVA 或系统 PATH 配置。")
+    zip_path = os.path.join(pack_dir, _zip_name())
     ok = _try_sources(pack_dir, zip_path)
-    if not ok and not is_installed():
+    installed = bool(installed_lt_dirs(pack_dir))
+    if not ok and not installed:
         raise RuntimeError(
-            "LanguageTool 下载失败：已依次尝试 GitHub 与 v4.gh-proxy.org 镜像。"
-            "如仍失败，请在有网络的机器下载 LanguageTool-6.8.zip 放到本地 "
-            f"pack 目录（{pack_dir}）后点“离线安装”重试。")
-    return is_installed()
+            "LanguageTool 下载失败：已依次尝试 gh-proxy 加速、ghfast 与 GitHub 直连，"
+            "并对网络错误自动重试/断点续传，仍未成功。"
+            f"如仍失败，请在有网络的机器下载 {_zip_name()} 放到本地 pack 目录"
+            f"（{pack_dir}）后点“下载并启用”重试（会自动离线安装）。")
+    return installed
 
 
 # ---------------------------------------------------------------------------

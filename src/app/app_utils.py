@@ -17,6 +17,7 @@ limitations under the License.
 """
 
 import os
+import sys
 import logging
 import threading
 from logging.handlers import RotatingFileHandler
@@ -160,3 +161,26 @@ def clear_log_files(log_dir):
             errors.append(f"重建日志处理器 {base_filename} 失败: {e}")           # FUUUUUUUUUUUUUUUUUUUUCK
 
     return removed_files, errors
+
+
+def is_compiled_app():
+    """是否运行在编译产物（PyInstaller / Nuitka standalone）中。"""
+    if getattr(sys, 'frozen', False):
+        return True
+    argv0 = sys.argv[0] if sys.argv else ''
+    return bool(argv0) and argv0.lower().endswith('.exe') and os.path.isfile(argv0)
+
+
+def app_executable():
+    """返回当前应用可执行文件路径。
+
+    - PyInstaller：sys.executable 即 exe；
+    - Nuitka standalone：sys.executable 指向不存在的 python.exe，真实 exe 在 argv[0]；
+    - 源码运行：sys.executable 即 python 解释器。
+    """
+    if getattr(sys, 'frozen', False):
+        return sys.executable
+    argv0 = sys.argv[0] if sys.argv else ''
+    if argv0.lower().endswith('.exe') and os.path.isfile(argv0):
+        return os.path.abspath(argv0)
+    return sys.executable

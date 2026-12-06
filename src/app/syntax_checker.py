@@ -19,7 +19,6 @@ limitations under the License.
 import json
 import yaml
 import xml.etree.ElementTree as ET
-from xml.dom import minidom
 import re
 import bisect
 import logging
@@ -57,7 +56,7 @@ class SyntaxChecker:
     """
     通用语法检查器类，支持多种文件格式
     """
-    
+
     @staticmethod
     def check_json_syntax(content):
         """
@@ -72,7 +71,7 @@ class SyntaxChecker:
             error_msg = _ui_t('syntax_messages', 'json_parse_error', lineno=e.lineno, colno=e.colno, msg=e.msg,
                               default=f"JSON解析错误: 第{e.lineno}行，第{e.colno}列 - {e.msg}")
             return False, [error_msg]
-    
+
     @staticmethod
     def check_yaml_syntax(content):
         """
@@ -86,7 +85,7 @@ class SyntaxChecker:
         except yaml.YAMLError as e:
             error_msg = _ui_t('syntax_messages', 'yaml_parse_error', msg=str(e), default=f"YAML解析错误: {str(e)}")
             return False, [error_msg]
-    
+
     @staticmethod
     def check_xml_syntax(content):
         """
@@ -105,7 +104,7 @@ class SyntaxChecker:
         except ET.ParseError as e:
             error_msg = _ui_t('syntax_messages', 'xml_parse_error', msg=str(e), default=f"XML解析错误: {str(e)}")
             return False, [error_msg]
-    
+
     @staticmethod
     def check_html_syntax(content):
         """
@@ -206,7 +205,7 @@ class SyntaxChecker:
                                        default=f"HTML语法错误: 以下标签未闭合: {', '.join(unclosed)}"))
 
         return len(parser.errors) == 0, parser.errors
-    
+
     @staticmethod
     def check_css_syntax(content):
         """
@@ -222,14 +221,14 @@ class SyntaxChecker:
             # （每次都会重建 property 表），检查大文件时重复构造会明显拖慢。
             parser = SyntaxChecker._get_css_parser(cssutils)
             sheet = parser.parseString(content)
-            
+
             # 获取错误信息
             errors = []
             for rule in sheet:
                 if hasattr(rule, 'valid') and not rule.valid:
                     errors.append(_ui_t('syntax_messages', 'css_invalid_rule', rule=rule,
                                         default=f"CSS语法错误: 无效的规则 {rule}"))
-            
+
             return len(errors) == 0, errors
         except Exception as e:
             return False, [_ui_t('syntax_messages', 'css_parse_error', msg=str(e),
@@ -245,7 +244,7 @@ class SyntaxChecker:
             parser = cssutils_module.CSSParser()
             SyntaxChecker._css_parser_local.parser = parser
         return parser
-    
+
     @staticmethod
     def check_ini_syntax(content):
         """
@@ -254,7 +253,7 @@ class SyntaxChecker:
         :return: (is_valid, errors_list)
         """
         import configparser
-        
+
         config = configparser.ConfigParser()
         try:
             # 将内容作为字符串读取
@@ -329,7 +328,7 @@ class SyntaxChecker:
         else:
             m = re.search(r':(\d+):(\d+)', err)
             if m:
-                line_no, col = m.group(1), m.group(2)
+                line_no = m.group(1)
         # 2) 取最简洁的错误描述行（SyntaxError:/ReferenceError: 等）
         m = re.search(r'^\s*([A-Za-z]+Error\s*:.*)$', err, re.M)
         if m:
@@ -675,7 +674,7 @@ class SyntaxChecker:
         """检测 Markdown 引用块的闭合（粗略启发式：引用中的文字未配对则提示）。"""
         # 目前只做很轻的补充，避免误报
         return
-    
+
     @staticmethod
     def check_syntax_by_format(file_format, content):
         """

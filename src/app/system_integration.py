@@ -20,7 +20,7 @@ limitations under the License.
 import sys
 import os
 import platform
-from PySide6.QtCore import QSettings
+import logging
 from language_manager import get_language_manager
 
 
@@ -56,10 +56,10 @@ class SystemIntegration:
     """
     系统集成类，处理跨平台的文件关联功能
     """
-    
+
     def __init__(self):
         self.system = platform.system().lower()
-    
+
     def register_file_associations(self):
         """
         注册文件关联
@@ -72,14 +72,14 @@ class SystemIntegration:
             return self._register_linux_associations()
         else:
             return False
-    
+
     def _register_windows_associations(self):
         """
         在Windows上注册文件关联
         """
         try:
             import winreg
-            
+
             # 获取当前执行文件路径
             exe_path = os.path.abspath(sys.argv[0])
             if getattr(sys, 'frozen', False):
@@ -92,38 +92,38 @@ class SystemIntegration:
                 # 使用Python解释器运行脚本
                 exe_path = f'"{sys.executable}" "{exe_path}"'
             exe_path = exe_path.replace('/', '\\')
-            
+
             # 定义支持的文件扩展名
             supported_extensions = [
-                '.txt', '.py', '.json', '.yaml', '.yml', '.xml', 
+                '.txt', '.py', '.json', '.yaml', '.yml', '.xml',
                 '.html', '.htm', '.css', '.qss', '.md', '.markdown',
                 '.ini', '.log', '.dat', '.js'
             ]
-            
+
             # 为每个扩展名注册文件关联
             for ext in supported_extensions:
                 # 创建文件类型标识符
                 file_type = f"YunmoNote.{ext[1:]}"  # 去掉点号
-                
+
                 # 在HKCU下注册文件扩展名
                 with winreg.CreateKey(winreg.HKEY_CURRENT_USER, f"Software\\Classes\\{ext}") as key:
                     winreg.SetValueEx(key, "", 0, winreg.REG_SZ, file_type)
-                
+
                 # 注册文件类型描述
                 with winreg.CreateKey(winreg.HKEY_CURRENT_USER, f"Software\\Classes\\{file_type}") as key:
                     winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f"Yunmo Note Document ({ext})")
-                
+
                 # 注册打开命令
                 command_path = f"Software\\Classes\\{file_type}\\shell\\open\\command"
                 with winreg.CreateKey(winreg.HKEY_CURRENT_USER, command_path) as key:
                     winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f'{exe_path} "%1"')
-                
+
                 # 设置图标（可选）
                 icon_path = f"Software\\Classes\\{file_type}\\DefaultIcon"
                 with winreg.CreateKey(winreg.HKEY_CURRENT_USER, icon_path) as key:
                     # 这里可以设置图标路径，暂时使用空白
                     winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "")
-            
+
             # 在"打开方式"列表中添加我们的应用
             open_with_path = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts"
             for ext in supported_extensions:
@@ -133,25 +133,24 @@ class SystemIntegration:
                         # 添加应用到打开方式列表：值名用可执行文件名（稳定、非空）
                         window_title = os.path.basename(sys.executable) or 'yunmo-note'
                         winreg.SetValueEx(key, window_title, 0, winreg.REG_SZ, "")
-                except:
+                except Exception:
                     pass  # 忽略错误
-            
+
             return True
         except Exception as e:
-            print(f"注册Windows文件关联失败: {e}")
+            logging.error("注册Windows文件关联失败: %s", e)
             return False
-    
+
     def _register_macos_associations(self):
         """
         在macOS上注册文件关联
         """
         try:
             import plistlib
-            
+
             # 获取当前工作目录
             current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            app_path = os.path.join(current_dir, "main.py")
-            
+
             # 创建Info.plist内容（如果是在.app包中）
             plist_content = {
                 'CFBundleDevelopmentRegion': 'zh_CN',
@@ -218,17 +217,17 @@ class SystemIntegration:
                     }
                 ]
             }
-            
+
             # 保存plist文件到适当的位置
             plist_path = os.path.join(current_dir, "Info.plist")
             with open(plist_path, 'wb') as f:
                 plistlib.dump(plist_content, f)
-            
+
             return True
         except Exception as e:
-            print(f"注册macOS文件关联失败: {e}")
+            logging.error("注册macOS文件关联失败: %s", e)
             return False
-    
+
     def _register_linux_associations(self):
         """
         在Linux上注册文件关联
@@ -236,20 +235,20 @@ class SystemIntegration:
         try:
             import subprocess
             import stat
-            
+
             # 获取当前工作目录
             current_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             desktop_file_path = os.path.expanduser("~/.local/share/applications/yunmo-note.desktop")
-            
+
             # 确保目录存在
             os.makedirs(os.path.dirname(desktop_file_path), exist_ok=True)
-            
+
             # 获取Python解释器路径
             python_executable = sys.executable
             # current_dir 已是 src 目录，main.py 就在其下
             main_py_path = os.path.join(current_dir, "main.py")
             main_py_path = os.path.abspath(main_py_path)
-            
+
             # 创建.desktop文件内容
             desktop_content = f"""[Desktop Entry]
 Name=Yunmo Note
@@ -262,26 +261,26 @@ MimeType=text/plain;text/x-python;text/x-script.python;application/json;applicat
 Terminal=false
 StartupNotify=true
 """
-            
+
             # 写入.desktop文件
             with open(desktop_file_path, 'w', encoding='utf-8') as f:
                 f.write(desktop_content)            #作业好多...
-            
+
             # 设置可执行权限
             os.chmod(desktop_file_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR)
-            
+
             # 更新桌面数据库
             try:
-                subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")], 
+                subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")],
                              check=True, capture_output=True)
             except (subprocess.CalledProcessError, FileNotFoundError):
                 # 命令失败或不存在时忽略，避免中断 MIME 注册
                 pass
-            
+
             # 注册MIME类型
             mime_dir = os.path.expanduser("~/.local/share/mime/packages/")
             os.makedirs(mime_dir, exist_ok=True)
-            
+
             # 创建自定义MIME类型定义
             mime_content = """<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
@@ -306,24 +305,24 @@ StartupNotify=true
   </mime-type>
 </mime-info>
 """
-            
+
             mime_file_path = os.path.join(mime_dir, "x-yunmo-note.xml")
             with open(mime_file_path, 'w', encoding='utf-8') as f:
                 f.write(mime_content)
-            
+
             # 更新MIME数据库
             try:
-                subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")], 
+                subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")],
                              check=True, capture_output=True)
             except (subprocess.CalledProcessError, FileNotFoundError):
                 # 命令失败或不存在时忽略
                 pass
-            
+
             return True
         except Exception as e:
-            print(f"注册Linux文件关联失败: {e}")
+            logging.error("注册Linux文件关联失败: %s", e)
             return False
-    
+
     def unregister_file_associations(self):
         """
         注销文件关联
@@ -336,21 +335,21 @@ StartupNotify=true
             return self._unregister_linux_associations()
         else:
             return False
-    
+
     def _unregister_windows_associations(self):
         """
         在Windows上注销文件关联
         """
         try:
             import winreg
-            
+
             # 定义之前注册的文件扩展名
             supported_extensions = [
-                '.txt', '.py', '.json', '.yaml', '.yml', '.xml', 
+                '.txt', '.py', '.json', '.yaml', '.yml', '.xml',
                 '.html', '.htm', '.css', '.qss', '.md', '.markdown',
                 '.ini', '.log', '.dat', '.js'
             ]
-            
+
             # 删除每个扩展名的注册信息
             for ext in supported_extensions:
                 file_type = f"YunmoNote.{ext[1:]}"  # 去掉点号
@@ -362,12 +361,12 @@ StartupNotify=true
                 except (FileNotFoundError, OSError):
                     # 键不存在或无法删除时跳过，避免注销中断后续扩展名
                     pass
-            
+
             return True
         except Exception as e:
-            print(f"注销Windows文件关联失败: {e}")
+            logging.error("注销Windows文件关联失败: %s", e)
             return False
-    
+
     def _unregister_macos_associations(self):
         """
         在macOS上注销文件关联
@@ -380,46 +379,45 @@ StartupNotify=true
                 os.remove(plist_path)
             return True
         except Exception as e:
-            print(f"注销macOS文件关联失败: {e}")
+            logging.error("注销macOS文件关联失败: %s", e)
             return False
-    
+
     def _unregister_linux_associations(self):
         """
         在Linux上注销文件关联
         """
         try:
             import subprocess
-            import stat
-            
+
             # 删除.desktop文件
             desktop_file_path = os.path.expanduser("~/.local/share/applications/yunmo-note.desktop")
             if os.path.exists(desktop_file_path):
                 os.remove(desktop_file_path)
-            
+
             # 删除MIME类型定义
             mime_file_path = os.path.expanduser("~/.local/share/mime/packages/x-yunmo-note.xml")
             if os.path.exists(mime_file_path):
                 os.remove(mime_file_path)
-            
+
             # 更新桌面数据库
             try:
-                subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")], 
+                subprocess.run(["update-desktop-database", os.path.expanduser("~/.local/share/applications")],
                              check=True, capture_output=True)
             except (subprocess.CalledProcessError, FileNotFoundError):
                 # 命令失败或不存在时忽略
                 pass
-            
+
             # 更新MIME数据库
             try:
-                subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")], 
+                subprocess.run(["update-mime-database", os.path.expanduser("~/.local/share/mime")],
                              check=True, capture_output=True)
             except (subprocess.CalledProcessError, FileNotFoundError):
                 # 命令失败或不存在时忽略
                 pass
-            
+
             return True
         except Exception as e:
-            print(f"注销Linux文件关联失败: {e}")
+            logging.error("注销Linux文件关联失败: %s", e)
             return False
 
 

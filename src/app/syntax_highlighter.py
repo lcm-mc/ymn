@@ -19,7 +19,7 @@ limitations under the License.
 import re
 import bisect
 import threading
-from PySide6.QtCore import QRegularExpression, QMetaObject, Qt
+from PySide6.QtCore import QMetaObject, Qt
 from PySide6.QtGui import QSyntaxHighlighter, QTextCharFormat, QColor, QFont
 
 # 各语言拼写/语法规则表（与 syntax_checker 共用，纯代码无第三方依赖）
@@ -470,8 +470,6 @@ class SyntaxHighlighter(QSyntaxHighlighter):
     # 扫描入口
     # ==================================================================
     def _scan(self, ctx, prev):
-        text = ctx.text
-        fmt = self.file_format
 
         if prev == STATE_BLOCK_COMMENT:
             self._scan_continuation_block_comment(ctx)
@@ -570,12 +568,10 @@ class SyntaxHighlighter(QSyntaxHighlighter):
 
     # ---- 普通行 ----
     def _scan_normal(self, ctx):
-        text = ctx.text
         fmt = self.file_format
         n = ctx.n
         i = ctx.i
         while i < n:
-            ch = text[i]
             # HTML
             if fmt in ('html', 'htm'):
                 r = self._parse_html_at(ctx, i)
